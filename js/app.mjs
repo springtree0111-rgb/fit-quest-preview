@@ -83,7 +83,6 @@ const startupIndex = Promise.resolve().then(() =>
   navigator.onLine && localStorage.getItem('fitquest-preview:content-auto-check') !== 'off' ? fetchIndex() : null
 ).catch(() => null);
 contentReady.then(store => {
-  if (store && tab === 'ホーム' && snapshot.state) show();
   if (store && tab === '筋トレ' && snapshot.state?.session?.encounter?.pending) show();
 });
 

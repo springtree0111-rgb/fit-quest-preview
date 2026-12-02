@@ -1,0 +1,137 @@
+import { catalog, outfits, phases, programs } from './catalog.mjs';
+import { power, trainer } from './adventure.mjs';
+import { exerciseStats } from './workout.mjs';
+import { RATE_MAX, RATE_MIN, TEMPO_MAX, TEMPO_MIN } from './storage.mjs';
+
+const escape = value => String(value).replace(/[&<>"']/g, char =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+const button = (label, action, id = '', className = '') =>
+  `<button type="button" class="${className}" data-action="${action}" data-id="${escape(id)}">${escape(label)}</button>`;
+const field = (label, id, value, limits = '') =>
+  `<label class="field">${label}<input id="${id}" type="number" ${limits} value="${escape(value)}"></label>`;
+
+function home(state) {
+  const unopened = state.rewards.filter(reward => !reward.open).length;
+  const growth = Object.entries(state.xp).map(([name, xp]) =>
+    `<div class="row">${name}<small>${xp} EXP</small></div>
+     <progress aria-label="${name}" max="500" value="${xp}"></progress>`).join('');
+  return `<section class="hero"><small>テスト用アバター・画像未実装</small>
+    <div class="avatar">♙</div><h2>${state.mode === 'game' ? 'ゲーム型' : '現実型'}アバター</h2>
+    ${button('現実型 / ゲーム型', 'mode')}</section>
+    <section><h2>トレーナーから</h2>
+    <p>${state.visits ? '今日までの積み重ね、いい調子だな。' : '初めまして。まずは普段のメニューを登録しよう。'}</p>
+    ${button('筋トレを始める', 'go', '筋トレ', 'primary')}
+    ${button('未確認報酬 ' + unopened + '件', 'go', 'コレクション')}</section>
+    <section><h2>部位別成長</h2>${growth}</section>`;
+}
+
+function workoutOverview(state) {
+  const history = state.history.slice().reverse().map(entry =>
+    `<p>${escape(entry.date)} ${escape(entry.program)} — ${entry.sets}セット</p>`).join('');
+  const body = state.body.map(entry =>
+    `<p>${escape(entry.date)}：${entry.kg} kg / ${entry.fat}%</p>`).join('');
+  return `<section><h2>プログラム選択</h2>
+    ${Object.keys(programs).map(name => button(name, 'start', name, 'primary')).join('')}</section>
+    <section><h2>実施履歴</h2>${history || '記録なし'}</section>
+    <section><h2>身体測定</h2>
+    ${field('体重 kg', 'kg', '', 'step="0.1"')}
+    ${field('体脂肪 %', 'fat', '', 'step="0.1"')}
+    ${button('保存', 'measure')}${body}</section>`;
+}
+
+function workoutExercise(state, id) {
+  const exercise = catalog[id];
+  const { count, planned, previous, next, best } = exerciseStats(state, id);
+  const memo = escape(state.memos[id] ?? '');
+  const tempo = state.tempo[id] ?? exercise.tempo;
+  const tempoFields = phases.map((phase, index) => field(phase + '（秒）',
+    `tempo-${id}-${index}`, tempo[index], `min="${TEMPO_MIN}" max="${TEMPO_MAX}" step="any"`)).join('');
+  return `<section><b>${exercise.name}</b><p>${exercise.muscle} ／ ${count} / ${planned} セット</p>
+    <small>前回：${previous.map(set => set.w + 'kg×' + set.r).join(' / ') || '記録なし'}</small>
+    <div class="row">
+    ${field('kg', 'w' + id, next.w, 'min="0" step="any" inputmode="decimal"')}
+    ${field('回', 'r' + id, next.r, 'min="1" inputmode="numeric"')}
+    ${button('セット記録', 'record', id, 'primary')}</div>
+    <small>推定1RM最高：${best === null ? '記録なし' : best.toFixed(2) + ' kg'}</small>
+    <div>${button('音声テンポ', 'tempo', id)}${button('フォームの注意', 'form', id)}
+    ${button('外す', 'remove', id)}</div>
+    <details data-detail="tempo-${id}"><summary>テンポ設定</summary>${tempoFields}
+    ${button('テンポを保存', 'saveTempo', id)}</details>
+    <details data-detail="memo-${id}"><summary>固定メモ：${memo || '未登録'}</summary>
+    <textarea id="m${id}" rows="3" aria-label="${exercise.name}の固定メモ">
+${memo}</textarea>
+    ${button('メモ保存', 'memo', id)}</details></section>`;
+}
+
+function workout(state) {
+  const session = state.session;
+  if (!session) return workoutOverview(state);
+  const retained = session.sets.filter(set => !session.ids.includes(set.i)).length;
+  return `<section><h2>${escape(session.program)} — 実施中</h2>
+    <p>重量と回数は前回の各セットを引き継ぎます。追加セットも記録できます。</p>
+    ${session.ids.map(id => workoutExercise(state, id)).join('')}
+    <label>種目 <select id="add">${catalog.map(({ name }, id) =>
+      `<option value="${id}">${name}</option>`).join('')}</select></label>
+    ${button('追加', 'add')}
+    <p>合計 ${session.sets.length}セット${retained ? '（外した種目の実績 ' + retained + 'セットを含む）' : ''}</p>
+    <label>当日メモ<textarea id="daily">
+${escape(session.note)}</textarea></label>
+    ${button('終了・報酬確定', 'finish', '', 'primary')}</section>`;
+}
+
+function exchange(state) {
+  const { bondXp, message } = trainer(state);
+  return `<section><h2>専属トレーナー（仮）</h2><div class="avatar">♟</div>
+    <p>親密度 ${state.aff}/100</p><progress aria-label="親密度" max="100" value="${state.aff}"></progress>
+    <p>絆 EXP ${bondXp}</p><p>「${message}」</p></section>
+    <section><h2>その他の出会い</h2><p>？？？ — 正式な遭遇条件・人物は未収録</p></section>`;
+}
+
+function forest(state) {
+  return `<section><h2>訓練の森</h2><p>筋トレで得た能力を使う簡易冒険。</p>
+    <p>戦力 ${power(state)} / 20</p>${button('冒険に出る', 'adventure', '', 'primary')}
+    <p>クリア回数 ${state.adventures}</p></section>`;
+}
+
+function collection(state) {
+  const rewards = state.rewards.map((reward, id) => `<p>${reward.open ?
+    escape(reward.label) : '未開封の宝箱 ' + button('開封', 'openReward', id)}</p>`).join('');
+  const shop = outfits.map(({ name, cost }, id) => `<p>${name} — ${state.owned.includes(id) ?
+    '購入済み' : cost + ' PT ' + button('購入', 'buy', id)}</p>`).join('');
+  return `<section><h2>未確認報酬</h2>${rewards || '報酬なし'}</section>
+    <section><h2>ショップ</h2>${shop}<small>衣装画像・着せ替えは未実装</small></section>
+    <section><h2>クエスト</h2><p>初回筋トレ：${Math.min(state.visits, 1)}/1</p>
+    <p>累計5回：${Math.min(state.visits, 5)}/5</p><small>クエスト個別報酬は未実装</small></section>`;
+}
+
+function settings(state) {
+  return `<section><h2>設定</h2>
+    ${state ? `<p>${field('成長倍率', 'mult', state.mult, 'min="0.1" max="3" step="any"')}
+    ${button('適用', 'mult')}</p>
+    <p>${field('読み上げ速度', 'voice-rate', state.voiceRate, `min="${RATE_MIN}" max="${RATE_MAX}" step="any"`)}
+    ${button('適用', 'voiceRate')}</p>` : ''}
+    ${button(state ? 'バックアップ出力' : '元の保存データを出力', 'backup')}
+    <p><label>JSONバックアップを取り込む <input id="restore" type="file" accept=".json,application/json"></label></p>
+    ${state ? button('試作品データ初期化', 'reset') : ''}
+    <p>クラウド同期は未実装です。</p></section>`;
+}
+
+const pages = { ホーム: home, 筋トレ: workout, 交流: exchange, 冒険: forest, コレクション: collection };
+const icons = ['⌂', '▥', '♡', '⚔', '▧'];
+const $ = id => document.getElementById(id);
+
+export function render(state, tab, notice, preserveDetails = false) {
+  const details = preserveDetails ?
+    [...$('view').querySelectorAll('details[open]')].map(element => element.dataset.detail) : [];
+  $('notice').textContent = notice;
+  $('notice').hidden = !notice;
+  $('timerbar').hidden = tab !== '筋トレ' || !state?.session;
+  $('balance').textContent = state ? state.pt + ' PT' : '';
+  $('nav').innerHTML = state ? Object.keys(pages).map((name, id) =>
+    `<button type="button" class="${tab === name ? 'active' : ''}" data-action="go" data-id="${name}"
+    ${tab === name ? 'aria-current="page"' : ''}><b aria-hidden="true">${icons[id]}</b>${name}</button>`).join('') : '';
+  $('view').innerHTML = tab === '設定' || !state ? settings(state) : pages[tab](state);
+  for (const element of $('view').querySelectorAll('details')) {
+    element.open = details.includes(element.dataset.detail);
+  }
+}

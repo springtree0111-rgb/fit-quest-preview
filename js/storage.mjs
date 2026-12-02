@@ -1,0 +1,111 @@
+import { catalog, muscles, outfits, programs } from './catalog.mjs';
+
+// この公開先専用。アプリのバージョンとは独立した名前空間を使う。
+export const SAVE_KEY = 'fitquest-preview:save';
+export const SCHEMA_VERSION = 1;
+export const TEMPO_MIN = 0.5;
+export const TEMPO_MAX = 30;
+export const RATE_MIN = 0.5;
+export const RATE_MAX = 2;
+
+export function fresh() {
+  return {
+    schemaVersion: SCHEMA_VERSION, revision: 0,
+    pt: 0, xp: Object.fromEntries(muscles.map(name => [name, 0])),
+    aff: 0, visits: 0, rewards: [], history: [], owned: [], adventures: 0,
+    mult: 1, weights: {}, memos: {}, last: {}, body: [], session: null,
+    mode: 'game', intro: false, tempo: {}, voiceRate: 1,
+  };
+}
+
+const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const string = value => typeof value === 'string';
+const boolean = value => typeof value === 'boolean';
+const finite = (value, min = 0, max = Number.MAX_VALUE) =>
+  Number.isFinite(value) && value >= min && value <= max;
+const count = value => Number.isSafeInteger(value) && value >= 0;
+const id = value => count(value) && value < catalog.length;
+const program = value => string(value) && Object.hasOwn(programs, value);
+const array = (value, check) => Array.isArray(value) && value.every(check);
+const byExercise = (value, check) => object(value) && Object.entries(value)
+  .every(([key, entry]) => String(Number(key)) === key && id(Number(key)) && check(entry));
+const reps = value => Number.isInteger(value) && value > 0;
+const set = value => object(value) && finite(value.w) && reps(value.r) &&
+  Number.isFinite(value.w * (1 + value.r / 40));
+const performed = value => set(value) && id(value.i);
+
+export function validTempo(value) {
+  return array(value, part => finite(part, TEMPO_MIN, TEMPO_MAX)) && value.length === 4;
+}
+
+export function validRate(value) {
+  return finite(value, RATE_MIN, RATE_MAX);
+}
+
+export function validateState(state) {
+  if (!object(state) || state.schemaVersion !== SCHEMA_VERSION || !count(state.revision) ||
+      !count(state.pt) || !object(state.xp) ||
+      Object.keys(state.xp).length !== muscles.length ||
+      !muscles.every(name => count(state.xp[name])) || !count(state.aff) || state.aff > 100 ||
+      !count(state.visits) || !count(state.adventures) || state.adventures > state.visits ||
+      !finite(state.mult, 0.1, 3) ||
+      !['game', 'real'].includes(state.mode) || !boolean(state.intro) ||
+      !byExercise(state.weights, finite) || !byExercise(state.memos, string) ||
+      !byExercise(state.last, value => array(value, set) && value.length > 0) ||
+      !byExercise(state.tempo, validTempo) || !validRate(state.voiceRate)) return false;
+
+  return array(state.owned, value => count(value) && value < outfits.length) &&
+    new Set(state.owned).size === state.owned.length &&
+    array(state.rewards, value => object(value) && boolean(value.open) &&
+      string(value.label) && count(value.bonus)) &&
+    array(state.body, value => object(value) && string(value.date) &&
+      finite(value.kg) && value.kg > 0 && finite(value.fat) && value.fat > 0 && value.fat < 100) &&
+    array(state.history, value => object(value) && string(value.date) && program(value.program) &&
+      string(value.note) && array(value.details, performed) &&
+      count(value.sets) && value.sets === value.details.length && value.sets > 0) &&
+    (state.session === null || (object(state.session) && program(state.session.program) &&
+      array(state.session.ids, id) && new Set(state.session.ids).size === state.session.ids.length &&
+      array(state.session.sets, performed) && string(state.session.note)));
+}
+
+export function decode(raw, allowLegacy = true) {
+  const data = JSON.parse(raw);
+  let state = data;
+  if (allowLegacy && object(data) && !Object.hasOwn(data, 'schemaVersion')) {
+    state = { ...data, schemaVersion: SCHEMA_VERSION, revision: 0, tempo: {}, voiceRate: 1 };
+  }
+  if (!validateState(state)) throw new Error('保存データの形式またはバージョンが正しくありません。');
+  return state;
+}
+
+export function createStore(storage, locks) {
+  function read() {
+    const raw = storage.getItem(SAVE_KEY);
+    try {
+      return { raw, state: raw === null ? fresh() : decode(raw, false) };
+    } catch (error) {
+      return { raw, state: null, error };
+    }
+  }
+
+  function commit(expected, change, replacement) {
+    if (!locks) return Promise.reject(new Error('この環境では安全に保存できません。HTTPSの対応ブラウザで開いてください。'));
+    return locks.request(SAVE_KEY, () => {
+      const observed = read();
+      if (observed.raw !== expected.raw) {
+        return { conflict: true };
+      }
+      if (!observed.state && !replacement) throw observed.error;
+
+      const state = structuredClone(replacement ?? observed.state);
+      if (change && !change(state)) return { snapshot: expected, changed: false };
+      state.revision = (observed.state?.revision ?? 0) + 1;
+      if (!validateState(state)) throw new Error('保存内容が不正なため、変更を保存できませんでした。');
+      const raw = JSON.stringify(state);
+      storage.setItem(SAVE_KEY, raw);
+      return { snapshot: { raw, state }, changed: true };
+    });
+  }
+
+  return { read, commit };
+}

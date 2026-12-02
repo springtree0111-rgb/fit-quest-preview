@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>FIT QUEST 0.3 — テスト環境</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./js/app.mjs"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>FIT QUEST <small>0.3</small></h1>
+      <span id="balance" class="gold"></span>
+      <button type="button" data-action="go" data-id="設定" aria-label="設定">⚙</button>
+    </header>
+    <p class="preview-banner">テスト環境 · 記録はテスト専用に保存されます</p>
+    <div id="notice" class="notice" role="alert" hidden></div>
+    <div id="timerbar" hidden>
+      <span id="clock" role="status">ガイド・休憩タイマー</span>
+      <button type="button" data-action="stop">停止</button>
+      <button type="button" data-action="rest" data-id="60">60秒</button>
+      <button type="button" data-action="rest" data-id="90">90秒</button>
+    </div>
+    <div id="view"></div>
+  </main>
+  <dialog id="remove-choice" aria-labelledby="remove-title">
+    <form method="dialog">
+      <h2 id="remove-title">記録済みの種目を外す</h2>
+      <p>このセッションの実績をどうしますか？</p>
+      <button value="keep">実績を保持</button>
+      <button value="delete">実績を削除</button>
+      <button value="cancel" autofocus>キャンセル</button>
+    </form>
+  </dialog>
+  <nav id="nav" aria-label="メインメニュー"></nav>
+</body>
+</html>

@@ -1,0 +1,279 @@
+import { adventure, adventureBlock } from './adventure.mjs';
+import { createGuide } from './audio.mjs';
+import { catalog, outfits, phases } from './catalog.mjs';
+import { buyOutfit, finishWorkout, openReward } from './progression.mjs';
+import { render } from './render.mjs';
+import { createStore, decode, fresh, SAVE_KEY, validRate, validTempo } from './storage.mjs';
+import { addExercise, recordSet, removeExercise, startWorkout } from './workout.mjs';
+
+const $ = id => document.getElementById(id);
+const today = () => new Date().toLocaleDateString('ja-JP');
+const guide = createGuide(label => { $('clock').textContent = label; });
+const conflictMessage = '別のタブで保存データが変更されました。上書きを防ぐため、ページを再読み込みしてください。';
+let store;
+let snapshot = { state: null };
+let notice = '';
+let tab = 'ホーム';
+let stale = false;
+let actionPending = false;
+let writes = Promise.resolve();
+
+function show(preserveDetails = false) {
+  render(snapshot.state, tab, notice, preserveDetails);
+}
+
+function notify(message) {
+  notice = message;
+  $('notice').textContent = message;
+  $('notice').hidden = !message;
+}
+
+function conflict() {
+  stale = true;
+  guide.stop();
+  notify(conflictMessage);
+}
+
+function save(change, replacement) {
+  const result = writes.then(async () => {
+    if (stale || !store) return false;
+    try {
+      const result = await store.commit(snapshot, change, replacement);
+      if (result.conflict) {
+        conflict();
+        return false;
+      }
+      snapshot = result.snapshot;
+      return result.changed;
+    } catch (error) {
+      notify('保存できませんでした。' + error.message);
+      return false;
+    }
+  });
+  writes = result;
+  return result;
+}
+
+function backup() {
+  const state = snapshot.state;
+  const data = state ? JSON.stringify(state, null, 2) : snapshot.raw;
+  if (data == null) return;
+  const link = document.createElement('a');
+  const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+  link.href = url;
+  link.download = state ? 'fitquest-preview-save.json' : 'fitquest-preview-recovery.json';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function askRemoval() {
+  const dialog = $('remove-choice');
+  if (typeof dialog.showModal !== 'function') {
+    if (!confirm('記録済みの種目を外しますか？')) return Promise.resolve('cancel');
+    return Promise.resolve(confirm('実績を保持しますか？ キャンセルを選ぶと実績が削除されます。') ? 'keep' : 'delete');
+  }
+  dialog.returnValue = 'cancel';
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => resolve(dialog.returnValue), { once: true });
+    dialog.showModal();
+  });
+}
+
+async function update(action, id) {
+  const state = snapshot.state;
+  const value = key => $(key).value;
+  switch (action) {
+    case 'go':
+      tab = id;
+      show();
+      return;
+    case 'backup':
+      backup();
+      return;
+    case 'stop':
+      guide.stop('停止');
+      return;
+    case 'rest':
+      guide.rest(id, state.voiceRate);
+      return;
+    case 'form':
+      guide.form(catalog[id].form, state.voiceRate);
+      return;
+    case 'tempo': {
+      const reps = Number(value('r' + id));
+      if (!Number.isInteger(reps) || reps < 1 || reps > 100) return alert('ガイドの回数は1〜100回で入力してください。');
+      guide.tempo(reps, state.tempo[id] ?? catalog[id].tempo, state.voiceRate);
+      return;
+    }
+    case 'start':
+      if (await save(draft => startWorkout(draft, id))) guide.stop();
+      break;
+    case 'record': {
+      const weight = value('w' + id);
+      const reps = value('r' + id);
+      const recorded = await save(draft => {
+        if (recordSet(draft, id, weight, reps)) return true;
+        alert('重量と回数を確認してください。0 kgの場合は0を入力してください。');
+        return false;
+      });
+      if (!recorded) return;
+      guide.rest(60, snapshot.state.voiceRate);
+      break;
+    }
+    case 'remove': {
+      let choice = 'keep';
+      if (state.session.sets.some(set => set.i === id)) choice = await askRemoval();
+      if (choice === 'cancel') return;
+      if (!await save(draft => removeExercise(draft, id, choice === 'keep'))) return;
+      break;
+    }
+    case 'add': {
+      const exercise = Number(value('add'));
+      if (!await save(draft => addExercise(draft, exercise))) return;
+      break;
+    }
+    case 'finish': {
+      if (!state.session.sets.length) return alert('セットを記録してください。');
+      const note = value('daily');
+      if (!await save(draft => {
+        draft.session.note = note;
+        return finishWorkout(draft, today());
+      })) return;
+      guide.stop();
+      tab = 'コレクション';
+      break;
+    }
+    case 'memo': {
+      const memo = value('m' + id);
+      if (!await save(draft => { draft.memos[id] = memo; return true; })) return;
+      break;
+    }
+    case 'saveTempo': {
+      const tempo = phases.map((_, phase) => Number(value(`tempo-${id}-${phase}`)));
+      if (!validTempo(tempo)) return alert('各段階を0.5〜30秒で入力してください。');
+      if (!await save(draft => { draft.tempo[id] = tempo; return true; })) return;
+      break;
+    }
+    case 'voiceRate': {
+      const rate = Number(value('voice-rate'));
+      if (!validRate(rate)) return alert('読み上げ速度を0.5〜2で入力してください。');
+      if (!await save(draft => { draft.voiceRate = rate; return true; })) return;
+      break;
+    }
+    case 'measure': {
+      const kg = Number(value('kg'));
+      const fat = Number(value('fat'));
+      if (!Number.isFinite(kg) || kg <= 0 || !Number.isFinite(fat) || fat <= 0 || fat >= 100) {
+        return alert('体重と体脂肪率を確認してください。');
+      }
+      if (!await save(draft => { draft.body.push({ date: today(), kg, fat }); return true; })) return;
+      break;
+    }
+    case 'mult': {
+      const multiplier = Number(value('mult'));
+      if (!Number.isFinite(multiplier) || multiplier < 0.1 || multiplier > 3) {
+        return alert('成長倍率を0.1〜3で入力してください。');
+      }
+      if (!await save(draft => { draft.mult = multiplier; return true; })) return;
+      break;
+    }
+    case 'mode':
+      if (!await save(draft => { draft.mode = draft.mode === 'game' ? 'real' : 'game'; return true; })) return;
+      break;
+    case 'openReward':
+      if (!await save(draft => openReward(draft, id))) return;
+      break;
+    case 'buy':
+      if (state.pt < outfits[id].cost) return alert('ポイント不足');
+      if (!await save(draft => buyOutfit(draft, id))) return;
+      break;
+    case 'adventure': {
+      const reason = adventureBlock(state);
+      if (reason) return alert(reason);
+      if (!await save(adventure)) return;
+      break;
+    }
+    case 'reset':
+      if (!confirm('現在の試作品データを初期化しますか？')) return;
+      if (!await save(null, fresh())) return;
+      guide.stop();
+      tab = 'ホーム';
+      break;
+    default:
+      return;
+  }
+  show(true);
+}
+
+document.addEventListener('click', async event => {
+  const button = event.target.closest('button[data-action]');
+  if (!button) return;
+  const { action, id } = button.dataset;
+  if (action === 'stop') {
+    guide.stop('停止');
+    return;
+  }
+  if (actionPending) return;
+  actionPending = true;
+  try {
+    const name = action === 'go' || action === 'start' ? id : Number(id);
+    await update(action, name);
+  } finally {
+    actionPending = false;
+  }
+});
+
+document.addEventListener('change', async event => {
+  const input = event.target;
+  if (input.id === 'daily') {
+    const note = input.value;
+    await save(draft => {
+      if (!draft.session || draft.session.note === note) return false;
+      draft.session.note = note;
+      return true;
+    });
+  }
+
+  if (input.id !== 'restore' || !input.files[0] || actionPending) return;
+  actionPending = true;
+  try {
+    let incoming;
+    try {
+      incoming = decode(await input.files[0].text());
+    } catch {
+      alert('有効なFIT QUEST 0.2／0.3のJSONバックアップを選択してください。');
+      return;
+    }
+    if (!confirm('バックアップでテスト環境のデータを置き換えますか？')) return;
+    if (await save(null, incoming)) {
+      guide.stop();
+      notify('バックアップを復元しました。');
+      show();
+    }
+  } finally {
+    input.value = '';
+    actionPending = false;
+  }
+});
+
+window.addEventListener('storage', event => {
+  if (event.storageArea !== window.localStorage) return;
+  if (event.key === null || event.key === SAVE_KEY) conflict();
+});
+
+try {
+  store = createStore(window.localStorage, navigator.locks);
+  snapshot = store.read();
+  if (snapshot.error) {
+    tab = '設定';
+    notice = '保存データを読み込めません。元のデータは保持されています。出力または有効なバックアップの復元ができます。';
+  } else if (!navigator.locks) {
+    notice = '安全な保存にはWeb Locks対応ブラウザが必要です。既存データはバックアップ出力できます。';
+  }
+} catch (error) {
+  tab = '設定';
+  notice = 'ブラウザの保存領域を開けません。' + error.message;
+}
+show();

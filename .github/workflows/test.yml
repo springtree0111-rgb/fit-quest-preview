@@ -47,6 +47,5 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - run: |
-          python3 -m venv /tmp/fitquest-venv
-          /tmp/fitquest-venv/bin/python -m pip install -r tests/browser/requirements.txt
-          /tmp/fitquest-venv/bin/python -B -m unittest discover -s tests/browser -v
+          python3 -m pip install --target /tmp/fitquest-python -r tests/browser/requirements.txt
+          PYTHONPATH=/tmp/fitquest-python python3 -B -m unittest discover -s tests/browser -v

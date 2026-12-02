@@ -13,7 +13,7 @@ export const publicContent = (entries, entry, state) => {
   return entry.type === 'character' ? canMeet(entries, entry, state) : presentation(entry, state) === 'full';
 };
 
-export function mountHomeSocial(host, library, player, save) {
+export function mountHomeSocial(host, library, player, save, refresh) {
   const media = createMedia(library);
   const modes = ['自分のアバター', 'パートナー', 'ツーショット', 'イベントイラスト'];
   const { entries } = library;
@@ -34,7 +34,9 @@ export function mountHomeSocial(host, library, player, save) {
         node('p', partner.name, area);
         const home = characterRules(entries, partner.id)?.home;
         media.show(area, home?.background, allow);
-        if (!media.show(area, home?.portrait ?? partner.data.portrait, allow)) node('p', '画像準備中', area);
+        const picture = node('div', undefined, area);
+        picture.className = 'home-social-picture avatar-figure';
+        if (!media.show(picture, home?.portrait ?? partner.data.portrait, allow)) node('p', '画像準備中', picture);
         if (home?.greeting) node('p', home.greeting, area);
       } else node('p', 'パートナーを選択すると表示できます。', area);
     }
@@ -55,7 +57,7 @@ export function mountHomeSocial(host, library, player, save) {
     options(mode, homeModes.map((value, i) => [value, modes[i]]));
     mode.value = p.home;
     mode.addEventListener('change', async () => {
-      if (await save(draft => { writableSocial(draft).home = mode.value; return true; })) draw();
+      if (await save(draft => { writableSocial(draft).home = mode.value; return true; })) refresh();
     });
   }
   draw();

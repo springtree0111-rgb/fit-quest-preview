@@ -17,28 +17,27 @@ function home(state) {
   const growth = Object.entries(state.xp).map(([name, xp]) =>
     `<div class="row">${name}<small>${xp} EXP</small></div>
      <progress aria-label="${name}" max="500" value="${xp}"></progress>`).join('');
-  return `<section class="hero"><small>テスト用アバター・画像未実装</small>
+  return `<section class="hero"><small>テスト用アバター</small>
     <div class="avatar">♙</div><h2>${state.mode === 'game' ? 'ゲーム型' : '現実型'}アバター</h2>
-    ${button('現実型 / ゲーム型', 'mode')}</section>
+    </section>
+    ${socialOf(state).privacy ? '' : button('現実型 / ゲーム型', 'mode') + button('身体とアバター', 'go', '身体とアバター')}
     <section><h2>トレーナーから</h2>
     <p>${state.visits ? '今日までの積み重ね、いい調子だな。' : '初めまして。まずは普段のメニューを登録しよう。'}</p>
     ${button('筋トレを始める', 'go', '筋トレ', 'primary')}
     ${button('未確認報酬 ' + unopened + '件', 'go', 'コレクション')}</section>
-    <section><h2>部位別成長</h2>${growth}</section><section id="content-host" hidden></section>`;
+    <section><h2>部位別成長</h2><small>既存のRPG用EXP</small>${growth}</section><section id="content-host" hidden></section>`;
 }
 
 function workoutOverview(state) {
   const history = state.history.slice().reverse().map(entry =>
     `<p>${escape(entry.date)} ${escape(entry.program)} — ${entry.sets}セット</p>`).join('');
-  const body = state.body.map(entry =>
-    `<p>${escape(entry.date)}：${entry.kg} kg / ${entry.fat}%</p>`).join('');
   return `<section><h2>プログラム選択</h2>
     ${Object.keys(programs).map(name => button(name, 'start', name, 'primary')).join('')}</section>
     <section><h2>実施履歴</h2>${history || '記録なし'}</section>
     <section><h2>身体測定</h2>
     ${field('体重 kg', 'kg', '', 'step="0.1"')}
     ${field('体脂肪 %', 'fat', '', 'step="0.1"')}
-    ${button('保存', 'measure')}${body}</section>`;
+    ${button('保存', 'measure')}${socialOf(state).privacy ? '' : button('詳しい身体管理', 'go', '身体とアバター')}</section>`;
 }
 
 function workoutExercise(state, id) {
@@ -116,6 +115,7 @@ function settings(state) {
     <p>${field('読み上げ速度', 'voice-rate', state.voiceRate, `min="${RATE_MIN}" max="${RATE_MAX}" step="any"`)}
     ${button('適用', 'voiceRate')}</p>` : ''}
     ${state ? button(socialOf(state).privacy ? 'プライバシーモードを解除' : 'プライバシーモードを有効にする', 'privacy') : ''}
+    ${state && !socialOf(state).privacy ? button('身体とアバター', 'go', '身体とアバター') + button('アバター検証', 'go', 'アバター検証') : ''}
     ${!state || !socialOf(state).privacy ? button('コンテンツ管理', 'go', 'コンテンツ管理') : ''}
     ${button(state ? 'バックアップ出力' : '元の保存データを出力', 'backup')}
     <p><label>JSONバックアップを取り込む <input id="restore" type="file" accept=".json,application/json"></label></p>
@@ -147,6 +147,11 @@ export function render(state, tab, notice, preserveDetails = false, entries = []
       ${character ? `<p>${escape(character.name)}</p>` : ''}
       ${dialogue && character ? `<p>${escape(dialogue.data.text)}</p>` : ''}
       ${button('筋トレへ進む', 'continueWorkout')}${button('演出をスキップ', 'continueWorkout')}</section>`;
+    return;
+  }
+  if (tab === '身体とアバター' || tab === 'アバター検証') {
+    $('view').innerHTML = `<section><h2>${tab}</h2>${button('設定へ戻る', 'go', '設定')}
+      ${privacy ? '<p>プライバシーモードが有効です。</p>' : '<div id="studio-host"></div>'}</section>`;
     return;
   }
   $('view').innerHTML = tab === 'コンテンツ管理' && !privacy

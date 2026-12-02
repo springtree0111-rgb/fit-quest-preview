@@ -2,7 +2,7 @@ import { activities, dialogueContexts } from './social-state.mjs';
 import { catalog, muscles } from './catalog.mjs';
 import { day, identifier, integer, record, referenceConditions, validCondition } from './conditions.mjs';
 
-export const APP_VERSION = '0.5.0';
+export const APP_VERSION = '0.6.0';
 export const MAX_PACKAGE_BYTES = 24 * 1024 * 1024;
 export const TYPES = {
   character: 'キャラクター', profile: 'プロフィール', portrait: '立ち絵・表情・ポーズ',
@@ -90,6 +90,15 @@ function validPayload(type, data) {
   if (type === 'seasonal') return day(data.start) && day(data.end) && data.start <= data.end &&
     condition(data.participation) && ['archive', 'rerun', 'exchange', 'permanent', 'limited'].includes(data.after) &&
     optional(data.annual, boolean) && optional(data.exchangePoints, integer);
+  if (type === 'outfit' && data.wardrobe !== undefined) {
+    const w = data.wardrobe;
+    return record(w) && ['self', 'character', 'pair'].includes(w.target) && name(w.category) &&
+      optional(w.character, identifier) && (w.target === 'self' || identifier(w.character)) &&
+      optional(w.price, integer) && optional(w.paired, identifier) && optional(w.event, identifier) &&
+      list(w.images, image => record(image) && ['front', 'side', 'back'].includes(image.view) &&
+        ['full', 'layer'].includes(image.method) && identifier(image.asset) &&
+        optional(image.pose, text) && optional(image.expression, text) && optional(image.level, integer), 80);
+  }
   if (type === 'reward') return optional(data.points, integer);
   return true;
 }
@@ -148,6 +157,13 @@ export function validateLibrary(library) {
       if (entry.data.home) checkFields(entry.data.home);
       for (const stage of [...(entry.data.stages ?? []), ...(entry.data.bondRewards ?? [])]) checkFields(stage);
     }
+    if (entry.type === 'outfit' && entry.data.wardrobe) {
+      const w = entry.data.wardrobe;
+      if (w.character) checkRef(w.character, ['character']);
+      if (w.paired) checkRef(w.paired, ['outfit']);
+      if (w.event) checkRef(w.event, ['seasonal']);
+      w.images.forEach(image => checkFields(image, true));
+    }
     if (entry.type !== 'scenario') continue;
     const ids = new Set(entry.data.scenes.map(item => item.id));
     for (const item of entry.data.scenes) {
@@ -176,7 +192,7 @@ export function parsePackage(raw) {
       !identifier(pkg.id) || !version(pkg.version) || !record(pkg.app) ||
       !version(pkg.app.min) || !version(pkg.app.max) ||
       compareVersions(pkg.app.min, pkg.app.max) > 0 || compareVersions(APP_VERSION, pkg.app.min) < 0 ||
-      (compareVersions(APP_VERSION, pkg.app.max) > 0 && pkg.app.max !== '0.4.0') ||
+      (compareVersions(APP_VERSION, pkg.app.max) > 0 && !['0.4.0', '0.5.0'].includes(pkg.app.max)) ||
       !list(pkg.entries, validEntry, 2000)) throw new Error('パッケージ形式、対応バージョン、必須項目を確認してください。');
   if (new Set(pkg.entries.map(entry => entry.id)).size !== pkg.entries.length) throw new Error('コンテンツIDが重複しています。');
   return pkg;
@@ -227,6 +243,10 @@ export function publicLibrary(library) {
       fromCondition(entry.data.encounter?.force);
       if (entry.data.home) fromFields(entry.data.home);
       for (const stage of [...(entry.data.stages ?? []), ...(entry.data.bondRewards ?? [])]) fromFields(stage);
+    }
+    if (entry.type === 'outfit' && entry.data.wardrobe) {
+      const w = entry.data.wardrobe;
+      ids.push(...[w.character, w.paired, w.event, ...w.images.map(image => image.asset)].filter(Boolean));
     }
     if (entry.type === 'scenario') {
       for (const scene of entry.data.scenes) {

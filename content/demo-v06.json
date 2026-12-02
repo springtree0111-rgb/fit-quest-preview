@@ -1,0 +1,80 @@
+{
+  "format": "fitquest-content",
+  "schemaVersion": 1,
+  "id": "demo-v06",
+  "version": "1.0.0",
+  "app": {
+    "min": "0.6.0",
+    "max": "0.6.0"
+  },
+  "entries": [
+    {
+      "id": "sample-v06-sport",
+      "type": "outfit",
+      "name": "ダミー衣装（自分）",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "wardrobe": {
+          "target": "self",
+          "category": "スポーツ",
+          "price": 30,
+          "images": [
+            {
+              "view": "front",
+              "method": "full",
+              "asset": "sample-v06-front",
+              "level": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sample-v06-trainer",
+      "type": "outfit",
+      "name": "ダミー衣装（トレーナー）",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "wardrobe": {
+          "target": "character",
+          "character": "demo-character",
+          "category": "スポーツ",
+          "price": 30,
+          "paired": "sample-v06-pair",
+          "images": []
+        }
+      }
+    },
+    {
+      "id": "sample-v06-pair",
+      "type": "outfit",
+      "name": "ダミーペア衣装",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "wardrobe": {
+          "target": "pair",
+          "character": "demo-character",
+          "category": "ペア",
+          "price": 40,
+          "paired": "sample-v06-trainer",
+          "images": []
+        }
+      }
+    },
+    {
+      "id": "sample-v06-front",
+      "type": "media",
+      "name": "ダミー衣装イラスト",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "mime": "image/png",
+        "scope": "public",
+        "base64": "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"
+      }
+    }
+  ]
+}

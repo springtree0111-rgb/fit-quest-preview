@@ -1,0 +1,410 @@
+import { muscles } from './catalog.mjs';
+import { avatarExperience, growthProgress, growthThresholds, levelsFor, todayKey } from './avatar-growth.mjs';
+import { allReadings, approveImage, daysFrom, fixedFields, generationRequest, latestImage, modes, restoreImage, styledImage,
+  updateStatus, validThresholds, views } from './avatar-model.mjs';
+import { downloadBlob, exportStudio, imageAsset, importStudio } from './avatar-files.mjs';
+import { clearUnused } from './avatar-store.mjs';
+import { choose, comparison, filePicker, input, measurementsPanel, photosPanel, readingDetails } from './body-view.mjs';
+import { button, createMedia, field, jsonDownload, node } from './content-view.mjs';
+import { canMeet } from './social.mjs';
+import { socialOf } from './social-state.mjs';
+import { availableGarments, dress, garmentImage, ownedGarment, purchaseGarment, wearingForHome } from './wardrobe.mjs';
+
+const angles = Object.entries(views).slice(0, 3);
+const modeOptions = Object.entries(modes);
+const template = view => new URL('../content/avatar/' + view + '.png', import.meta.url).href;
+const BODY_CAPTION = '画像は端末内に保存します。PNG・JPEG・WebP、8 MiB以内、各辺4096px以下・1200万画素以下。';
+
+function images(studio) {
+  const urls = new Map();
+  return {
+    clear() {
+      urls.forEach(url => URL.revokeObjectURL(url));
+      urls.clear();
+    },
+    paint(parent, id, label, fallback) {
+      const assets = studio().assets;
+      const asset = Object.hasOwn(assets, id) ? assets[id] : undefined;
+      if (!asset && !fallback) {
+        node('p', '画像が端末にありません。', parent);
+        return undefined;
+      }
+      if (asset && !urls.has(id)) urls.set(id, URL.createObjectURL(asset.blob));
+      const img = node('img', undefined, parent);
+      img.src = asset ? urls.get(id) : template(fallback);
+      img.alt = label;
+      img.className = 'studio-image';
+      return img;
+    },
+  };
+}
+
+export function mountAvatarHome(host, studio, state, library) {
+  if (socialOf(state).privacy) return () => {};
+  const media = createMedia(library);
+  const painter = images(() => studio);
+  const selected = socialOf(state).home;
+  const outfit = library.entries.find(entry => entry.id === wearingForHome(studio, state, selected) &&
+    entry.enabled && !entry.deleted && ownedGarment(entry, state));
+  const combination = garmentImage(outfit, studio.style);
+  if (selected === 'avatar') {
+    const { view } = studio.style;
+    const mode = state.mode;
+    const matched = styledImage(studio, mode);
+    const entry = matched ?? latestImage(studio, mode, view);
+    const figure = node('div', undefined, host);
+    figure.className = 'avatar-figure';
+    host.querySelector('.avatar')?.remove();
+    if (combination?.method !== 'full' || !media.show(figure, combination.asset)) {
+      painter.paint(figure, entry?.asset, modes[mode] + 'アバター ' + views[view], view);
+    }
+    if (combination?.method === 'layer') media.show(figure, combination.asset)?.classList.add('avatar-layer');
+    if (entry && !matched) node('small', '選択したポーズ・表情・背景の画像がないため、同じ視点の最新画像を表示しています。', host);
+    if (outfit && !combination) node('small', '選択した衣装の対応画像はありません。', host);
+    if (mode === 'game' && combination?.level !== undefined &&
+        Math.max(...Object.values(levelsFor(state, studio.thresholds ?? undefined))) > combination.level) {
+      node('small', '衣装画像の更新が可能です。現在の画像を表示しています。', host);
+    }
+    if (mode === 'game' && updateStatus(studio, state, view).due) node('p', '週間アバター更新を作成できます。', host);
+  } else if (outfit && ['partner', 'pair'].includes(selected)) {
+    const area = node('div', undefined, document.getElementById('content-host') ?? host);
+    node('p', outfit.name, area);
+    if (combination) {
+      const target = document.querySelector('.home-social-picture') ?? area;
+      if (combination.method === 'full') target.replaceChildren();
+      media.show(target, combination.asset)?.classList.toggle('avatar-layer', combination.method === 'layer');
+    } else node('small', '選択した衣装の対応画像はありません。', area);
+  }
+  return () => { painter.clear(); media.clear(); };
+}
+
+export function mountStudio(host, repo, getPlayer, library, savePlayer, lab) {
+  let studio;
+  let busy = false;
+  let disposed = false;
+  let tab = '成長・画像更新';
+  let mode = getPlayer().mode;
+  let view = 'front';
+  let simDate = todayKey();
+  let selectedRequest;
+  let archiveA;
+  let archiveB;
+  const painter = images(() => studio);
+  const media = createMedia(library);
+  const tabs = node('div', undefined, host);
+  const status = node('p', '読み込み中…', host);
+  status.setAttribute('role', 'status');
+  const panel = node('div', undefined, host);
+  const report = text => { status.textContent = text; };
+  function currentDay() { return lab ? simDate : todayKey(); }
+
+  async function run(operation) {
+    if (busy || disposed) return;
+    busy = true;
+    panel.inert = true;
+    try { await operation(); }
+    catch (error) {
+      if (!disposed) report(error.name === 'QuotaExceededError'
+        ? '保存容量不足です。以前のデータは維持されています。' : error.message || '処理に失敗しました。');
+    } finally { panel.inert = false; busy = false; }
+  }
+  async function commit(change, message) {
+    studio = await repo.commit(studio.revision, draft => { change(draft); return draft; });
+    if (!disposed) {
+      render();
+      report(message);
+    }
+  }
+
+  for (const name of ['成長・画像更新', '成長アルバム', '身体測定', '身体写真', '着せ替え', '設定・バックアップ']) {
+    const control = button(tabs, name, () => { if (studio && !busy) { tab = name; render(); } });
+    control.dataset.studioTab = name;
+  }
+
+  function selectors(parent) {
+    const type = choose(parent, 'アバターモード', modeOptions, mode);
+    const angle = choose(parent, 'アバターの視点', angles, view);
+    type.addEventListener('change', () => { mode = type.value; render(); });
+    angle.addEventListener('change', () => { view = angle.value; render(); });
+  }
+
+  function render() {
+    if (disposed) return;
+    painter.clear();
+    media.clear();
+    panel.replaceChildren();
+    for (const control of tabs.querySelectorAll('button')) control.setAttribute('aria-pressed', String(control.dataset.studioTab === tab));
+    if (lab) {
+      const controls = node('div', undefined, panel);
+      const date = input(controls, '検証の日付', simDate, 'date');
+      date.addEventListener('change', () => { if (date.value) { simDate = date.value; render(); } });
+      button(controls, '7日進める', () => { simDate = daysFrom(simDate, 7); render(); });
+      button(controls, '次の保存を容量不足にする', () => { repo.failNext(); report('検証用の容量不足を予約しました。'); });
+      button(controls, '次の画像取り込みを失敗させる', () => { lab.failImage = true; report('検証用の取り込み失敗を予約しました。'); });
+      const xp = input(controls, '検証用の全身XP', '180', 'number');
+      button(controls, '検証XPを設定', () => {
+        const value = Number(xp.value);
+        if (!Number.isSafeInteger(value) || value < 0) return report('0以上の整数のXPを指定してください。');
+        for (const part of muscles) lab.player.xp[part] = value;
+        render();
+      });
+      const part = choose(controls, '検証部位', muscles.map(part => [part, part]), muscles[0]);
+      const level = input(controls, '検証用レベル', '2', 'number');
+      button(controls, '検証レベルを設定', () => {
+        const thresholds = studio.thresholds ?? growthThresholds;
+        const amount = thresholds[Number(level.value)];
+        if (amount === undefined) return report('現在の上限内の整数レベルを指定してください。');
+        lab.player.xp[part.value] = amount;
+        render();
+      });
+    }
+    const context = { studio, player: getPlayer(), date: currentDay(), commit, run, paint: painter.paint };
+    if (tab === '身体測定') measurementsPanel(panel, context);
+    else if (tab === '身体写真') photosPanel(panel, context);
+    else if (tab === '成長アルバム') album();
+    else if (tab === '着せ替え') wardrobe();
+    else if (tab === '設定・バックアップ') settings();
+    else growth();
+  }
+
+  function growth() {
+    selectors(panel);
+    const state = getPlayer();
+    const previous = latestImage(studio, mode, view);
+    painter.paint(panel, previous?.asset, modes[mode] + 'の最新画像', view);
+    const pending = updateStatus(studio, state, view, currentDay());
+    if (mode === 'game') {
+      node('h3', 'ゲーム内の部位別成長', panel);
+      node('p', pending.due ? '週間更新が可能です。' : pending.changed ? '更新まで ' + pending.daysLeft + ' 日' : '画像に反映するレベル変化はありません。', panel);
+      const list = node('ul', undefined, panel);
+      for (const part of muscles) {
+        const { xp, level, nextXp, cap } = growthProgress(avatarExperience(state)[part], studio.thresholds ?? undefined);
+        const last = (previous?.levels ?? studio.initialLevels)[part];
+        node('li', `${part} · ${xp} XP · Lv.${level}/${cap} · 次まで ${nextXp} XP · 前回 Lv.${last} · 差 ${level - last}`, list);
+      }
+      if (pending.due) button(panel, '週間リクエストを作成', () => create(false));
+    } else node('p', 'リアル画像は手動で更新します。身体測定値で自動変形しません。', panel);
+    button(panel, '手動リクエストを作成', () => create(true));
+
+    function create(manual) {
+      run(() => commit(draft => {
+        const request = generationRequest(draft, state, mode, view, currentDay(), crypto.randomUUID(), manual);
+        draft.requests.push(request);
+        selectedRequest = request.id;
+      }, '生成リクエストを作成しました。'));
+    }
+
+    node('h3', '生成リクエスト履歴', panel);
+    const rows = studio.requests.filter(request => request.mode === mode && request.view === view).slice().reverse();
+    if (!rows.length) return;
+    const states = { pending: '生成待ち', generated: '生成済み・承認待ち', applied: '適用済み', rejected: '却下' };
+    const picker = choose(panel, '生成リクエスト', rows.map(r => [r.id, r.date + ' · ' + states[r.status]]),
+      rows.some(r => r.id === selectedRequest) ? selectedRequest : rows[0].id);
+    picker.addEventListener('change', () => { selectedRequest = picker.value; render(); });
+    const request = rows.find(item => item.id === picker.value);
+    const summary = node('details', undefined, panel);
+    node('summary', '生成指示文', summary);
+    node('pre', request.prompt, summary);
+    button(panel, 'リクエストJSONを出力', () => jsonDownload('fitquest-request-' + request.id + '.json', request));
+    button(panel, '生成指示文を出力', () => downloadBlob('fitquest-prompt.txt', new Blob([request.prompt], { type: 'text/plain' })));
+    for (const [label, id, filename] of [['基準画像を出力', request.reference, 'reference'], ['前回画像を出力', request.previous, 'previous']]) {
+      button(panel, label, () => run(async () => {
+        if (!confirm('非公開画像の場合があります。画像を端末へ書き出しますか？')) return;
+        const asset = Object.hasOwn(studio.assets, id) ? studio.assets[id] : undefined;
+        if (id && !asset) throw new Error('参照画像がこの端末にありません。画像込みのバックアップを復元してください。');
+        const blob = asset?.blob ?? await fetch(template(request.view)).then(response => response.blob());
+        downloadBlob(filename + '.' + blob.type.split('/')[1], blob);
+      }));
+    }
+    const upload = filePicker(panel, '生成済み画像ファイル');
+    button(panel, '生成画像を取り込む', () => run(async () => {
+      if (lab?.failImage) { lab.failImage = false; throw new Error('テスト用の取り込み失敗です。'); }
+      const asset = await imageAsset(upload.files[0]);
+      return attach(asset);
+    }));
+    if (lab) button(panel, 'ダミー生成画像を取り込む', () => run(async () =>
+      attach(await imageAsset(await fetch(template(request.view)).then(response => response.blob())))));
+    function attach(asset) {
+      return commit(draft => {
+        const target = draft.requests.find(item => item.id === request.id);
+        const id = crypto.randomUUID();
+        draft.assets[id] = asset;
+        target.asset = id;
+        target.status = 'generated';
+        selectedRequest = target.id;
+      }, '画像を取り込みました。プレビューを確認してください。');
+    }
+    if (request.status === 'generated') {
+      painter.paint(panel, request.asset, '承認前の生成画像プレビュー');
+      button(panel, '承認して適用', () => run(() => {
+        if (!confirm('この画像を適用して成長アルバムへ登録しますか？')) return;
+        return commit(draft => approveImage(draft, request.id, currentDay()), '画像を適用しました。');
+      }));
+    }
+    if (request.status === 'generated' || request.status === 'pending') {
+      button(panel, '生成結果を却下', () => run(() => commit(draft => {
+        const target = draft.requests.find(item => item.id === request.id);
+        target.status = 'rejected';
+        target.asset = null;
+      }, '生成結果を却下しました。以前の画像を維持します。')));
+    }
+  }
+
+  function album() {
+    selectors(panel);
+    node('h3', modes[mode] + 'の成長アルバム', panel);
+    const rows = studio.images.filter(image => image.mode === mode && image.view === view).slice().reverse();
+    const baseline = { id: 'initial', date: studio.date, levels: mode === 'game' ? studio.initialLevels : null };
+    const labels = [...rows.map(row => [row.id, row.date + ' · ' + row.id.slice(0, 6)]), [baseline.id, '初期画像']];
+    const first = choose(panel, 'アルバム比較 1', labels, archiveA ?? 'initial');
+    const second = choose(panel, 'アルバム比較 2', labels, archiveB ?? rows[0]?.id ?? 'initial');
+    if (!first.value) first.value = 'initial';
+    if (!second.value) second.value = rows[0]?.id ?? 'initial';
+    const target = node('div', undefined, panel);
+    function showComparison() {
+      target.replaceChildren();
+      const a = rows.find(row => row.id === first.value) ?? baseline;
+      const b = rows.find(row => row.id === second.value) ?? baseline;
+      comparison(target, a, b, (parent, item) => {
+        painter.paint(parent, item.asset, modes[mode] + ' · ' + item.date, view);
+        node('p', item.date, parent);
+        if (item.targetDate) node('p', '生成対象日 ' + item.targetDate, parent);
+        if (mode === 'game') {
+          node('p', 'ゲーム内レベル ' + muscles.map(part => part + ' ' + item.levels[part]).join(' · '), parent);
+          if (item.workout) node('p', '生成依頼時の筋トレ ' + item.workout.sessions + '回 · 最終 ' + (item.workout.lastDate ?? '記録なし') + ' · ' + (item.workout.sets ?? 0) + 'セット', parent);
+        }
+        for (const row of allReadings(studio, getPlayer()).filter(row => row.date === (item.targetDate ?? item.date))) {
+          node('p', '現実の身体測定', parent);
+          readingDetails(parent, row);
+        }
+      });
+      if (mode === 'game') node('p', '比較1 → 2のゲーム内レベル差 ' +
+        muscles.map(part => part + ' ' + (b.levels[part] - a.levels[part])).join(' · '), target);
+    }
+    first.addEventListener('change', () => { archiveA = first.value; showComparison(); });
+    second.addEventListener('change', () => { archiveB = second.value; showComparison(); });
+    button(panel, '初期画像と比較', () => { first.value = 'initial'; second.value = rows[0]?.id ?? 'initial'; showComparison(); });
+    button(panel, '前回画像と比較', () => { first.value = rows[1]?.id ?? 'initial'; second.value = rows[0]?.id ?? 'initial'; showComparison(); });
+    showComparison();
+    for (const row of rows) {
+      const item = node('article', undefined, panel);
+      node('h4', row.date + ' · ' + views[row.view], item);
+      button(item, 'この画像に復元', () => run(() => {
+        if (!confirm('この画像を最新表示に戻しますか？')) return;
+        return commit(draft => restoreImage(draft, row.id, currentDay()), '画像を復元しました。');
+      }));
+    }
+  }
+
+  function wardrobe() {
+    node('h3', '着せ替え', panel);
+    const state = getPlayer();
+    const characters = library.entries.filter(entry => entry.type === 'character' && canMeet(library.entries, entry, state));
+    const subject = choose(panel, '衣装の対象', [['self', '自分のアバター'], ...characters.flatMap(entry =>
+      [[entry.id, entry.name], ['pair-' + entry.id, entry.name + 'とのペア']])], studio.style.subject);
+    if (!subject.value) subject.value = 'self';
+    const angle = choose(panel, 'ホームの視点', angles, studio.style.view);
+    const pose = input(panel, 'ポーズ', studio.style.pose);
+    const expression = input(panel, '表情', studio.style.expression);
+    const background = input(panel, '背景', studio.style.background);
+    const list = node('div', undefined, panel);
+    function saveStyle() {
+      return commit(draft => Object.assign(draft.style, {
+        subject: subject.value, view: angle.value, pose: pose.value, expression: expression.value, background: background.value,
+      }), '表示設定を保存しました。');
+    }
+    button(panel, '表示設定を保存', () => run(saveStyle));
+    function draw() {
+      media.clear();
+      list.replaceChildren();
+      const garments = availableGarments(library.entries, state, subject.value, id => characters.some(entry => entry.id === id));
+      if (studio.wardrobe[subject.value]) button(list, '衣装を外す', () => run(() => commit(draft => {
+        delete draft.wardrobe[subject.value];
+        if (subject.value === 'self') draft.style.outfit = null;
+      }, '衣装を外しました。')));
+      for (const entry of garments) {
+        const card = node('article', undefined, list);
+        node('h4', entry.name, card);
+        if (entry.data.wardrobe) node('p', entry.data.wardrobe.category, card);
+        const combination = garmentImage(entry, { view: angle.value, pose: pose.value, expression: expression.value });
+        if (combination) {
+          media.show(card, combination.asset);
+          const level = Math.max(...Object.values(levelsFor(state, studio.thresholds ?? undefined)));
+          if (combination.level !== undefined && level > combination.level) node('p', '衣装画像の更新が可能です。現在の画像を表示しています。', card);
+        } else node('p', 'このポーズ・視点の対応画像はありません。', card);
+        if (ownedGarment(entry, state)) {
+          if (studio.wardrobe[subject.value] === entry.id) node('p', '着用中', card);
+          else button(card, '着用する', () => run(() => commit(draft => dress(draft, entry, getPlayer(), subject.value), '衣装を変更しました。')));
+        } else if (entry.data.wardrobe?.price !== undefined) {
+          button(card, entry.data.wardrobe.price + ' PTで購入', () => run(async () => {
+            if (!await savePlayer(draft => purchaseGarment(entry, draft))) throw new Error('購入できません。条件とポイントを確認してください。');
+            report('衣装を購入しました。');
+            render();
+          }));
+        }
+      }
+    }
+    for (const control of [subject, angle, pose, expression]) control.addEventListener('change', draw);
+    draw();
+  }
+
+  function settings() {
+    node('h3', '固定設定と週間更新', panel);
+    const fixed = Object.fromEntries(Object.entries(fixedFields).map(([key, label]) =>
+      [key, input(panel, label, studio.fixed[key])]));
+    const interval = input(panel, '画像更新間隔（日）', studio.interval, 'number');
+    interval.min = '1';
+    interval.max = '90';
+    const thresholds = input(panel, '成長に必要な累計XP（カンマ区切り）', (studio.thresholds ?? growthThresholds).join(', '));
+    button(panel, '固定設定を保存', () => run(() => {
+      const values = thresholds.value.split(',').map(value => Number(value.trim()));
+      if (!validThresholds(values)) throw new Error('0から始まる昇順のXPを設定してください。');
+      return commit(draft => {
+        draft.thresholds = values;
+        draft.interval = Number(interval.value);
+        draft.fixed = Object.fromEntries(Object.entries(fixed).map(([key, control]) => [key, control.value]));
+      }, '固定設定を保存しました。');
+    }));
+    node('p', BODY_CAPTION, panel);
+    const file = filePicker(panel, '非公開の基準画像ファイル');
+    button(panel, '基準画像を登録', () => run(async () => {
+      const asset = await imageAsset(file.files[0]);
+      return commit(draft => {
+        const id = crypto.randomUUID();
+        draft.assets[id] = asset;
+        draft.reference = id;
+      }, '基準画像を登録しました。');
+    }));
+    if (studio.reference) painter.paint(panel, studio.reference, '登録した基準画像');
+    node('h3', '端末バックアップ', panel);
+    node('p', '筋トレ・ゲーム内XP・所持衣装は、アプリ設定のプレイヤーバックアップも保存してください。', panel);
+    const include = input(panel, '非公開画像もバックアップに含める', '', 'checkbox');
+    button(panel, 'アバターバックアップを出力', () => run(async () => {
+      if (include.checked && !confirm('身体写真や非公開画像を含むファイルを書き出しますか？')) return;
+      jsonDownload('fitquest-avatar-backup.json', await exportStudio(studio, include.checked));
+      report('アバターバックアップを出力しました。');
+    }));
+    const backup = input(panel, 'アバターバックアップJSON', '', 'file');
+    backup.accept = '.json,application/json';
+    button(panel, 'バックアップを復元', () => run(async () => {
+      const next = await importStudio(backup.files[0]);
+      if (!confirm('アバターと身体管理の記録をバックアップの内容に置き換えますか？')) return;
+      return commit(draft => {
+        next.assets = { ...draft.assets, ...next.assets };
+        Object.assign(draft, next);
+      }, 'アバターバックアップを復元しました。');
+    }));
+    button(panel, '未参照の画像を削除', () => run(() => {
+      if (!confirm('履歴・写真・リクエストから参照されていない画像だけを削除しますか？')) return;
+      return commit(clearUnused, '未参照の画像を削除しました。');
+    }));
+  }
+
+  run(async () => {
+    studio = await repo.read();
+    view = studio.style.view;
+    report(lab ? '検証データはページ移動後に破棄されます。' : BODY_CAPTION);
+    render();
+  });
+  return () => { disposed = true; painter.clear(); media.clear(); };
+}

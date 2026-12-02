@@ -21,9 +21,15 @@ const exercises = [
   ['レッグエクステンション', '脚'],
 ];
 
+// 1セット当たりの部位配分。種目IDとは独立して編集できる。
+const support = [
+  { 肩: 3, 腕: 3 }, { 肩: 2 }, { 腕: 3 }, { 腕: 3, 肩: 2 },
+  {}, { 背中: 3 }, {}, {}, {}, { 脚: 3 }, { 臀部: 4 }, { 脚: 4 }, {}, {}, {}, {},
+];
+
 // 配列の位置は保存済みの種目ID。追加は末尾に行う。
-export const catalog = exercises.map(([name, muscle, form = defaultForm, tempo = defaultTempo]) => ({
-  name, muscle, form, tempo, plannedSets: 3, initialWeight: 10, initialReps: 10,
+export const catalog = exercises.map(([name, muscle, form = defaultForm, tempo = defaultTempo], id) => ({
+  name, muscle, form, tempo, growth: { [muscle]: 8, ...support[id] }, plannedSets: 3, initialWeight: 10, initialReps: 10,
 }));
 export const programs = {
   上半身: [0, 1, 2, 3, 4, 5, 6, 7, 8],

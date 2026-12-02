@@ -40,3 +40,7 @@ JSONはUTF-8です。[サンプル](../content/demo-v04.json)と検証器 [conte
 [キャラクター](characters.md)、[遭遇](encounters.md)、[進行設定](relationships.md)、[ノベル](visual-novel.md)で拡張項目を定義します。 `relationship` の必須項目は `data.character` と `data.bondStep` です。台詞は任意の `contexts`、`partnerOnly`、`exercise`、`muscle`、`outfit`、`event` を持ちます。 `outfit` と `seasonal` コンテキストにはそれぞれ衣装IDとイベントIDが必須です。
 
 `social` はプレイヤーセーブの任意拡張です。人物別 `people`（遭遇・親密度・絆・履歴・解放）、日付付き `memories`、シーンIDによる `bookmarks`、通知、ホーム、プライバシー、音量と速度を含みます。筋トレセッションの `encounter` は保存済み遭遇結果です。IndexedDBのコンテンツ本体とは分離されています。
+
+## Ver.0.6の追加
+
+衣装の `data.wardrobe` と素材参照は[着せ替え仕様](wardrobe.md)を参照してください。プレイヤーの `avatarGrowth` は任意のゲームXP・日別集計です。画像・測定・写真はプレイヤー保存から分離し、テスト専用IndexedDBの別領域に置きます。[身体管理の保存仕様](body-management.md)

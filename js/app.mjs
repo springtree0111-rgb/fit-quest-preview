@@ -1,3 +1,6 @@
+import { openAvatarStore, makeLab } from './avatar-store.mjs';
+import { mountAvatarHome, mountStudio } from './avatar-view.mjs';
+import { todayKey } from './avatar-growth.mjs';
 import { chooseEncounter, discoverCharacterContent, improveRelationship, migrateSocial, selectSocialDialogue } from './social.mjs';
 import { socialOf, writableSocial } from './social-state.mjs';
 import { mountHomeSocial } from './social-view.mjs';
@@ -37,16 +40,23 @@ let stopCount = 0;
 let writes = Promise.resolve();
 let contentLibrary = emptyLibrary();
 let unmountContent;
+let unmountStudio;
+let studioReady;
+const avatarStore = () => studioReady ??= openAvatarStore(window.indexedDB).catch(() => {
+  studioReady = undefined;
+  return null;
+});
 let viewRevision = 0;
 async function loadPackage(file) {
   const response = await fetch(new URL('../content/' + file, import.meta.url));
   if (!response.ok) throw new Error('初期コンテンツを取得できません。');
   return parsePackage(await response.text());
 }
-const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('demo-v05.json')])
-  .then(async ([base, social]) => {
+const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('demo-v05.json'), loadPackage('demo-v06.json')])
+  .then(async ([base, social, avatar]) => {
     const store = await openContentStore(window.indexedDB, planImport(emptyLibrary(), base).next);
-    contentLibrary = await store.seed(social);
+    await store.seed(social);
+    contentLibrary = await store.seed(avatar);
     return store;
   }).catch(() => null);
 contentReady.then(store => {
@@ -76,8 +86,29 @@ function formTip(id, state) {
 function show(preserveDetails = false) {
   unmountContent?.();
   unmountContent = undefined;
+  unmountStudio?.();
+  unmountStudio = undefined;
   const revision = ++viewRevision;
   render(snapshot.state, tab, notice, preserveDetails, contentLibrary.entries);
+  const studioHost = $('studio-host');
+  if (studioHost && snapshot.state && !socialOf(snapshot.state).privacy) {
+    const isLab = tab === 'アバター検証';
+    const lab = isLab ? { player: { ...fresh(), pt: 10000 } } : null;
+    Promise.all([contentReady, isLab ? makeLab(todayKey()) : avatarStore()]).then(([, repo]) => {
+      if (revision !== viewRevision) return;
+      if (!repo) {
+        studioHost.textContent = '画像保存領域を開けません。筋トレとプレイヤー保存は引き続き使えます。';
+        return;
+      }
+      const getPlayer = lab ? () => lab.player : projectedPlayer;
+      const savePlayer = lab ? async change => change(lab.player) : async change => {
+        const saved = await save(draft => !socialOf(draft).privacy && change(draft));
+        if (saved) $('balance').textContent = snapshot.state.pt + ' PT';
+        return saved;
+      };
+      unmountStudio = mountStudio(studioHost, repo, getPlayer, contentLibrary, savePlayer, lab);
+    });
+  }
   const host = $('content-host');
   if (!host) return;
   contentReady.then(async store => {
@@ -113,7 +144,16 @@ function show(preserveDetails = false) {
           presentation(entry, player()) === 'full' && playable(entry, player()));
         if (message) host.textContent = message.data.text;
         host.hidden = false;
-        unmountContent = mountHomeSocial(host, contentLibrary, player, saveContent);
+        const socialCleanup = mountHomeSocial(host, contentLibrary, player, saveContent, show);
+        unmountContent = socialCleanup;
+        const repo = await avatarStore();
+        if (revision !== viewRevision) return;
+        if (repo) {
+          const studio = await repo.read();
+          if (revision !== viewRevision) return;
+          const avatarCleanup = mountAvatarHome(document.querySelector('.hero'), studio, player(), contentLibrary);
+          unmountContent = () => { socialCleanup(); avatarCleanup(); };
+        }
       }
     } catch {
       if (revision === viewRevision) host.textContent = 'コンテンツを読み込めません。';
@@ -391,7 +431,7 @@ document.addEventListener('change', async event => {
     try {
       incoming = decode(await input.files[0].text());
     } catch {
-      alert('有効なFIT QUEST 0.2〜0.5のJSONバックアップを選択してください。');
+      alert('有効なFIT QUEST 0.2〜0.6のJSONバックアップを選択してください。');
       return;
     }
     if (!confirm('バックアップでテスト環境のデータを置き換えますか？')) return;
@@ -408,7 +448,20 @@ document.addEventListener('change', async event => {
 
 window.addEventListener('storage', event => {
   if (event.storageArea !== window.localStorage) return;
-  if (event.key === null || event.key === SAVE_KEY) conflict();
+  if (event.key !== null && event.key !== SAVE_KEY) return;
+  conflict();
+  if (event.key === SAVE_KEY && event.newValue && snapshot.state && !socialOf(snapshot.state).privacy) {
+    try {
+      const changed = decode(event.newValue, false);
+      if (socialOf(changed).privacy) {
+        // 別タブで明示されたプライバシー設定を表示に直ちに反映する。
+        snapshot.state = changed;
+        show();
+      }
+    } catch {
+      // 競合表示を維持し、読めない保存はそのままにする。
+    }
+  }
 });
 
 try {

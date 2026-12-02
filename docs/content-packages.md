@@ -8,7 +8,7 @@ AIや他の作者に依頼するときは、このページと[データスキ�
   "schemaVersion": 1,
   "id": "author-demo",
   "version": "1.0.0",
-  "app": { "min": "0.5.0", "max": "0.5.0" },
+  "app": { "min": "0.6.0", "max": "0.6.0" },
   "entries": [
     {
       "id": "author-demo-item",
@@ -35,3 +35,7 @@ AIや他の作者に依頼するときは、このページと[データスキ�
 [0.5のダミー](../content/demo-v05.json)と[キャラクター仕様](characters.md)から始めます。キャラクター・プロフィール・進行設定・台詞・シナリオ・報酬を固有のIDで関連付けます。既存キャラクターの差し替えでは既存のコンテンツIDとシーンIDを維持します。0.4のスキーマ1パッケージも対応範囲が0.4までなら読み込めます。
 
 台詞の `contexts` は `first`、`reunion`、`gymBefore`、`gymAfter`、`muscle`、`best`、`return`、`rest`、`affinity`、`bond`、`partner`、`outfit`、`seasonal`、`adventureBefore`、`adventureAfter` を使います。省略時は `rest` です。自己ベストは `best` を使うと最新記録を検証します。部位に触れるなら `muscle` も指定してください。実測を伴わない体型変化や数値改善を事実として書かず、努力や休養を肯定する文面にしてください。
+
+## 衣装を追加する
+
+公開可能な素材だけを[衣装ダミー](../content/demo-v06.json)と[着せ替え仕様](wardrobe.md)に従って登録します。アバター生成リクエストと身体写真はコンテンツパッケージとは別の端末内管理対象です。[外部生成ガイド](avatar-generation-guide.md)

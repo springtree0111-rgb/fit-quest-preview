@@ -1,4 +1,4 @@
-# FIT QUEST 0.5 テスト環境
+# FIT QUEST 0.6 テスト環境
 
 筋トレを記録し、部位別経験値やポイントをためるブラウザアプリです。ビルドや外部APIは不要です。GitHub Pagesではリポジトリのルートを公開元に設定できます。
 
@@ -83,3 +83,15 @@ Linuxでブラウザのシステム依存パッケージが不足する場合は
 - [親密度・絆・パートナー仕様](docs/relationships.md)
 - [ビジュアルノベル仕様](docs/visual-novel.md)
 - [0.5 ダミーパッケージ](content/demo-v05.json)
+
+## 身体・アバター
+
+ホームの「身体とアバター」で週間更新、画像取り込み、成長アルバム、身体測定、写真比較、着せ替えを利用できます。「アバター検証」はレベルや日付、失敗を独立データで再現します。身体写真は端末内に保持します。
+
+- [アバター](docs/avatar.md)
+- [部位別成長](docs/avatar-growth.md)
+- [週間更新](docs/weekly-avatar.md)
+- [画像生成リクエスト](docs/avatar-request.md)
+- [外部生成ガイド](docs/avatar-generation-guide.md)
+- [身体管理](docs/body-management.md)
+- [着せ替え](docs/wardrobe.md)

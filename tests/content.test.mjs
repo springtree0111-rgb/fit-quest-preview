@@ -18,7 +18,7 @@ test('package export round-trips with its assets and rejects repeated, invalid o
   assert.deepEqual(planImport(emptyLibrary(), exported).next.entries, library.entries);
   assert.throws(() => planImport(library, sample), /登録済み/);
   assert.throws(() => parsePackage(JSON.stringify({ ...sample, entries: [...sample.entries, sample.entries[0]] })), /重複/);
-  assert.throws(() => parsePackage(JSON.stringify({ ...sample, app: { min: '0.6.0', max: '1.0.0' } })), /バージョン/);
+  assert.throws(() => parsePackage(JSON.stringify({ ...sample, app: { min: '0.7.0', max: '1.0.0' } })), /バージョン/);
   assert.throws(() => validateLibrary({ ...library, entries: library.entries.filter(entry => entry.id !== 'demo-pixel') }), /参照先/);
   const invalid = structuredClone(library);
   find(invalid, 'demo-pixel').data.mime = 'image/svg+xml';

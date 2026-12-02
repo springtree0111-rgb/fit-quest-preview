@@ -1,9 +1,11 @@
+import { addAvatarExperience, todayKey } from './avatar-growth.mjs';
 import { catalog, outfits } from './catalog.mjs';
 
-export function finishWorkout(state, date, random = Math.random) {
+export function finishWorkout(state, date, random = Math.random, growthDate = todayKey()) {
   const session = state.session;
   if (!session?.sets.length) return false;
 
+  addAvatarExperience(state, session.sets, growthDate);
   const performed = new Map();
   for (const set of session.sets) {
     if (!performed.has(set.i)) performed.set(set.i, []);

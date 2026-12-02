@@ -11,7 +11,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTENT_COUNT = sum(len(json.loads((ROOT / 'content' / file).read_text())['entries'])
-                    for file in ('demo-v04.json', 'demo-v05.json'))
+                    for file in ('demo-v04.json', 'demo-v05.json', 'demo-v06.json'))
 SAVE_KEY = "fitquest-preview:save"
 PRODUCTION_KEYS = ["fitquest-public-demo-v02", "fitquest-v03"]
 DUMMY_MEMO = "動作確認用メモ"
@@ -128,6 +128,12 @@ class BrowserTests(unittest.TestCase):
                     story.get_by_role("button", name="シナリオを読む").tap()
                     expect(page.get_by_role("button", name="台詞を進める")).to_be_visible()
                     self.assert_no_horizontal_overflow(page, "ビジュアルノベル")
+                    self.navigate("ホーム", page)
+                    self.navigate("身体とアバター", page)
+                    expect(page.locator("#studio-host").get_by_role("heading", name="ゲーム内の部位別成長")).to_be_visible()
+                    self.assert_no_horizontal_overflow(page, "身体とアバター")
+                    page.locator("#studio-host").get_by_role("button", name="身体写真", exact=True).tap()
+                    expect(page.get_by_label("身体写真ファイル")).to_be_visible()
                 finally:
                     context.close()
 
@@ -636,3 +642,160 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.locator("#balance")).to_have_text("123 PT")
         self.assertEqual(self.save()["owned"], [0])
         self.manager()
+
+    def studio(self, lab=False):
+        if lab:
+            self.navigate("設定")
+        else:
+            self.navigate("ホーム")
+        self.navigate("アバター検証" if lab else "身体とアバター")
+        host = self.page.locator("#studio-host")
+        expect(host.get_by_role("heading", name="ゲーム内の部位別成長")).to_be_visible()
+        return host
+
+    def confirm_next(self):
+        self.page.once("dialog", lambda dialog: dialog.accept())
+
+    def dummy_image(self):
+        return {"name": "dummy.png", "mimeType": "image/png",
+                "buffer": (ROOT / "content" / "avatar" / "front.png").read_bytes()}
+
+    def test_avatar_lab_weekly_snapshot_approval_and_quota(self):
+        host = self.studio(lab=True)
+        host.get_by_role("button", name="検証XPを設定").click()
+        expect(host.get_by_text("更新まで 7 日")).to_be_visible()
+        host.get_by_role("button", name="7日進める").click()
+        expect(host.get_by_text("週間更新が可能です。")).to_be_visible()
+        host.get_by_role("button", name="週間リクエストを作成").click()
+        expect(host.get_by_role("status")).to_contain_text("作成しました")
+        with self.page.expect_download() as info:
+            host.get_by_role("button", name="リクエストJSONを出力").click()
+        request = json.loads(info.value.path().read_text())
+        self.assertEqual(request["current"]["胸"], 2)
+        self.assertIn("初期からの累積", request["prompt"])
+        host.get_by_label("検証用の全身XP").fill("1000")
+        host.get_by_role("button", name="検証XPを設定").click()
+        expect(host.get_by_text("胸 · 1000 XP · Lv.6/6", exact=False)).to_be_visible()
+        host.get_by_label("生成済み画像ファイル").set_input_files({
+            "name": "broken.png", "mimeType": "image/png", "buffer": b"dummy-not-an-image",
+        })
+        host.get_by_role("button", name="生成画像を取り込む", exact=True).click()
+        expect(host.get_by_role("status")).to_contain_text("PNG・JPEG・WebP")
+        expect(host.get_by_alt_text("承認前の生成画像プレビュー")).to_have_count(0)
+        host.get_by_role("button", name="ダミー生成画像を取り込む").click()
+        expect(host.get_by_alt_text("承認前の生成画像プレビュー")).to_be_visible()
+        host.get_by_role("button", name="次の保存を容量不足にする").click()
+        self.confirm_next()
+        host.get_by_role("button", name="承認して適用").click()
+        expect(host.get_by_role("status")).to_contain_text("保存容量不足")
+        expect(host.get_by_alt_text("承認前の生成画像プレビュー")).to_be_visible()
+        self.confirm_next()
+        host.get_by_role("button", name="承認して適用").click()
+        expect(host.get_by_role("status")).to_contain_text("適用しました")
+        host.get_by_role("button", name="成長アルバム").click()
+        expect(host.get_by_text("ゲーム内レベル 胸 2", exact=False)).to_be_visible()
+        self.confirm_next()
+        host.get_by_role("button", name="この画像に復元").click()
+        expect(host.get_by_role("status")).to_contain_text("復元しました")
+        host.get_by_label("アバターモード").select_option("real")
+        expect(host.get_by_role("heading", name="リアルの成長アルバム")).to_be_visible()
+        expect(host.get_by_role("button", name="この画像に復元")).to_have_count(0)
+        self.assertIsNone(self.save())
+        host = self.studio()
+        expect(host.get_by_text("胸 · 0 XP · Lv.0/6", exact=False)).to_be_visible()
+        expect(host.get_by_label("生成リクエスト")).to_have_count(0)
+
+    def test_private_measurements_photos_backup_and_restore(self):
+        host = self.studio()
+        host.get_by_role("button", name="身体測定", exact=True).click()
+        host.get_by_role("button", name="測定を追加").click()
+        host.get_by_label("測定日").fill("2026-12-01")
+        host.get_by_label("体重 kg").fill("65")
+        host.get_by_label("身長 cm").fill("172")
+        host.get_by_role("button", name="任意項目を追加").click()
+        host.get_by_label("任意項目名").fill("ダミー項目")
+        host.get_by_label("任意項目の値").fill("42")
+        host.get_by_role("button", name="測定を保存").click()
+        expect(host.get_by_text("BMI 22", exact=False)).to_be_visible()
+        host.get_by_role("button", name="編集", exact=True).click()
+        host.get_by_label("測定メモ").fill("ダミーの測定メモ")
+        host.get_by_role("button", name="測定を保存").click()
+        expect(host.get_by_text("ダミーの測定メモ")).to_be_visible()
+
+        host.get_by_role("button", name="身体写真", exact=True).click()
+        for date in ("2026-12-01", "2026-12-02"):
+            host.get_by_label("撮影日").fill(date)
+            host.get_by_label("身体写真ファイル").set_input_files(self.dummy_image())
+            host.get_by_role("button", name="写真を登録").click()
+            expect(host.get_by_role("heading", name=date + " · 正面")).to_be_visible()
+        host.get_by_label("比較方法").select_option("overlay")
+        expect(host.locator(".image-comparison.overlay img")).to_have_count(2)
+        self.assertTrue(all(value.startswith("blob:") for value in
+                            host.locator(".image-comparison img").evaluate_all("(items) => items.map(x => x.src)")))
+        host.get_by_role("button", name="設定・バックアップ").click()
+        with self.page.expect_download() as metadata:
+            host.get_by_role("button", name="アバターバックアップを出力").click()
+        self.assertEqual(json.loads(metadata.value.path().read_text())["studio"]["assets"], {})
+        host.get_by_label("非公開画像もバックアップに含める").check()
+        self.confirm_next()
+        with self.page.expect_download() as archive:
+            host.get_by_role("button", name="アバターバックアップを出力").click()
+        raw = archive.value.path().read_bytes()
+        self.assertEqual(len(json.loads(raw)["studio"]["assets"]), 2)
+        host.get_by_role("button", name="身体測定", exact=True).click()
+        self.confirm_next()
+        host.get_by_role("button", name="削除", exact=True).click()
+        expect(host.get_by_text("ダミーの測定メモ")).to_have_count(0)
+        host.get_by_role("button", name="身体写真", exact=True).click()
+        self.confirm_next()
+        host.get_by_role("button", name="写真を削除", exact=True).first.click()
+        expect(host.get_by_role("button", name="写真を削除", exact=True)).to_have_count(1)
+        host.get_by_role("button", name="設定・バックアップ").click()
+        self.confirm_next()
+        host.get_by_role("button", name="未参照の画像を削除").click()
+        expect(host.get_by_role("status")).to_have_text("未参照の画像を削除しました。")
+        host.get_by_label("アバターバックアップJSON").set_input_files({
+            "name": "dummy.json", "mimeType": "application/json", "buffer": raw,
+        })
+        self.confirm_next()
+        host.get_by_role("button", name="バックアップを復元", exact=True).click()
+        expect(host.get_by_role("status")).to_contain_text("復元しました")
+        host.get_by_role("button", name="身体写真", exact=True).click()
+        expect(host.get_by_role("button", name="写真を削除", exact=True)).to_have_count(2)
+        other = self.context.new_page()
+        other.goto(self.url)
+        self.navigate("身体とアバター", other)
+        other.locator("#studio-host").get_by_role("button", name="身体写真", exact=True).click()
+        expect(other.locator(".image-comparison img")).to_have_count(2)
+        self.navigate("設定")
+        self.action("privacy").click()
+        expect(self.page.get_by_role("button", name="プライバシーモードを解除")).to_be_visible()
+        expect(other.get_by_text("プライバシーモードが有効です。")).to_be_visible()
+        expect(other.locator("img.studio-image")).to_have_count(0)
+        self.navigate("ホーム")
+        expect(self.page.locator("img.studio-image")).to_have_count(0)
+        expect(self.action("go", "身体とアバター")).to_have_count(0)
+
+    def test_avatar_wardrobe_purchase_and_unsupported_view(self):
+        self.start()
+        self.record("10", "8", 1)
+        self.finish()
+        self.navigate("交流")
+        paid_card = self.page.locator("#content-host article").filter(has=self.page.get_by_role(
+            "heading", name="ダミー衣装（自分）", exact=True))
+        expect(paid_card).to_be_visible()
+        expect(paid_card.get_by_role("button", name="受け取る")).to_have_count(0)
+        host = self.studio()
+        host.get_by_role("button", name="着せ替え", exact=True).click()
+        outfit = host.locator("article").filter(has=self.page.get_by_role("heading", name="ダミー衣装（自分）", exact=True))
+        outfit.get_by_role("button", name="30 PTで購入").click()
+        expect(self.page.locator("#balance")).to_have_text("70 PT")
+        outfit.get_by_role("button", name="着用する").click()
+        expect(outfit.get_by_text("着用中")).to_be_visible()
+        host.get_by_label("ホームの視点").select_option("side")
+        expect(outfit.get_by_text("このポーズ・視点の対応画像はありません。")).to_be_visible()
+        host.get_by_role("button", name="表示設定を保存").click()
+        expect(host.get_by_role("status")).to_contain_text("表示設定を保存しました")
+        self.navigate("ホーム")
+        expect(self.page.get_by_alt_text("ゲームアバター 側面")).to_be_visible()
+        expect(self.page.get_by_text("選択した衣装の対応画像はありません。")).to_be_visible()

@@ -200,7 +200,7 @@ export function mountContentPlay(host, library, player, save) {
               show();
             });
           }
-        } else if (playable(entry, state)) buttonFor(area, '受け取る', async () => {
+        } else if (playable(entry, state) && entry.data.wardrobe?.price === undefined) buttonFor(area, '受け取る', async () => {
           await save(draft => {
             if (!playable(entry, draft) || meets({ op: 'owned', id: entry.id }, draft, entry.id)) return false;
             markRead(entry, draft);

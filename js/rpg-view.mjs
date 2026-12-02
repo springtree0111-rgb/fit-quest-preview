@@ -51,7 +51,7 @@ export function mountGuild(host, library, player, save, studio, lab) {
     try {
       const ok = await save(draft => {
         if (!change(draft)) return false;
-        sealQuests(entries, draft, currentDay(), studio);
+        sealQuests(entries, draft, currentDay(), studio, now());
         return true;
       }, detail);
       if (!disposed && ok) {
@@ -373,7 +373,7 @@ export function mountGuild(host, library, player, save, studio, lab) {
     button(area, '検証クエストを達成', () => run(draft => {
       const quest = find(entries, target.value);
       quest.data.quest.goal = { op: 'all', conditions: [] };
-      return sealQuests(entries, draft, currentDay(), studio);
+      return sealQuests(entries, draft, currentDay(), studio, now());
     }, '検証クエストを達成しました。'));
   }
 

@@ -71,7 +71,7 @@ export function validRpg(value) {
     (!value.active || !value.history.some(result => result.id === value.active.id)) &&
     record(value.quests) && Object.entries(value.quests).every(([key, item]) =>
       key.length < 110 && record(item) && identifier(item.id) && str(item.name) && day(item.date) &&
-      checkedDate(item.claimed) && typeof item.private === 'boolean' && prize(item.prize)) &&
+      (item.earnedAt === undefined || time(item.earnedAt)) && checkedDate(item.claimed) && typeof item.private === 'boolean' && prize(item.prize)) &&
     record(value.plan) && integer(value.plan.week) && value.plan.week <= 7 && integer(value.plan.long) &&
     value.plan.long >= 1 && value.plan.long <= 365 && pool(value.plan.rest, day, 5000) && pool(value.plan.rested, day, 5000);
 }

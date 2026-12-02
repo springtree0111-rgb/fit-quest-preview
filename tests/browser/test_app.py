@@ -175,6 +175,8 @@ class BrowserTests(unittest.TestCase):
         self.finish()
         self.navigate("設定")
         expect(self.page.get_by_label("非公開の身体写真を含める")).not_to_be_checked()
+        self.page.get_by_label("書き出し方式").select_option("plain")
+        self.page.once("dialog", lambda dialog: dialog.accept())
         with self.page.expect_download() as export:
             self.page.get_by_role("button", name="移行ファイルを書き出す").click()
         file = export.value.path()
@@ -197,6 +199,36 @@ class BrowserTests(unittest.TestCase):
             "name": "broken.json", "mimeType": "application/json", "buffer": json.dumps(payload).encode()})
         expect(other.get_by_text(re.compile(r"整合性確認に失敗"))).to_be_visible()
         expect(other.locator("#balance")).to_have_text("100 PT")
+
+    def test_v091_encrypted_backup_rejects_wrong_password_and_restores(self):
+        password = "dummy-only-encryption-password"
+        self.start()
+        self.record("15", "8", 1)
+        self.finish()
+        self.navigate("設定")
+        form = self.page.locator("#transfer-host")
+        expect(form.get_by_label("書き出し方式")).to_have_value("encrypted")
+        form.get_by_label("端末名").fill("ダミー端末")
+        form.get_by_label("書き出し用パスワード", exact=True).fill(password)
+        form.get_by_label("書き出し用パスワードの再入力", exact=True).fill(password)
+        with self.page.expect_download() as export:
+            form.get_by_role("button", name="移行ファイルを書き出す").click()
+        file = export.value.path()
+        self.assertTrue(file.read_bytes().startswith(b"FITQENC"))
+        form.get_by_label("移行ファイルを選ぶ").set_input_files(file)
+        form.get_by_label("復号用パスワード", exact=True).fill("dummy-wrong")
+        form.get_by_role("button", name="復号して確認").click()
+        expect(form.get_by_role("status").filter(has_text="復号できません。パスワード")).to_be_visible()
+        expect(form.get_by_role("button", name="プレイヤーを復元")).to_have_count(0)
+        self.assertEqual(self.save()["pt"], 100)
+        form.get_by_label("復号用パスワード", exact=True).fill(password)
+        form.get_by_role("button", name="復号して確認").click()
+        expect(form.get_by_text(re.compile("比較結果 ・ 同一データ"))).to_be_visible()
+        expect(form.get_by_text(re.compile("作成端末 ダミー端末"))).to_be_visible()
+        self.page.once("dialog", lambda dialog: dialog.accept())
+        form.get_by_role("button", name="プレイヤーを復元").click()
+        expect(form.get_by_text("プレイヤーを復元しました。", exact=True)).to_be_visible()
+        self.assertEqual(self.save()["pt"], 100)
 
     def test_v09_public_update_and_separate_media_cache(self):
         self.navigate("設定")

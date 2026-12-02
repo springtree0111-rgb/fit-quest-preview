@@ -1,3 +1,4 @@
+import { deviceLabelKey } from './lineage.mjs';
 import { mountDistribution, mountTransfer } from './management-v09.mjs';
 import { saveCheckpoint } from './data-recovery.mjs';
 import { fetchIndex } from './distribution.mjs';
@@ -282,7 +283,7 @@ function save(change, replacement, detail = {}) {
         if (changed) {
           const recordedBalance = commerceOf(draft).ledger.at(-1) !== previousTransaction ? draft.pt : before;
           transact(draft, recordedBalance, detail.reason ?? 'プレイ報酬', detail.ref ?? '', now);
-          sealQuests(contentLibrary.entries, draft, gameDay(now), questStudio);
+          sealQuests(contentLibrary.entries, draft, gameDay(now), questStudio, now);
           const rewardBalance = draft.pt;
           sealRewards(contentLibrary.entries, draft, detail.source, now, Math.random, questStudio);
           sealFestivals(contentLibrary.entries, draft, now, questStudio);
@@ -595,7 +596,7 @@ window.addEventListener('storage', event => {
 });
 
 try {
-  store = createStore(window.localStorage, navigator.locks, saveCheckpoint);
+  store = createStore(window.localStorage, navigator.locks, saveCheckpoint, () => localStorage.getItem(deviceLabelKey)?.slice(0, 40) ?? '');
   snapshot = store.read();
   if (snapshot.error) {
     tab = '設定';

@@ -1,4 +1,4 @@
-# FIT QUEST 0.9 テスト環境
+# FIT QUEST 0.9.1 テスト環境
 
 筋トレを記録し、部位別経験値やポイントをためるブラウザアプリです。ビルドや外部APIは不要です。GitHub Pagesではリポジトリのルートを公開元に設定できます。
 
@@ -120,3 +120,9 @@ Linuxでブラウザのシステム依存パッケージが不足する場合は
 - [オフラインとPWA](docs/offline-pwa.md) ・ [バックアップ・移行・容量管理](docs/backup-migration-v09.md)
 - [コンテンツ配信](docs/content-distribution.md) ・ [Windowsでの制作と登録](docs/content-authoring-v09.md)
 - [実機確認・リリース前チェック](docs/release-checklist-v09.md)
+
+## Ver.0.9.1 正式リリース準備
+
+- [暗号化・バックアップ・移行](docs/encrypted-backup.md)
+- [コンテンツ制作総合ガイドとテンプレート集](docs/authoring-guide.md) ・ [取り込み用JSON](content/templates/authoring-sample.json)
+- [正式移行ガイド](docs/official-migration.md) ・ [実機確認とリリース判定](docs/release-checklist-v091.md)

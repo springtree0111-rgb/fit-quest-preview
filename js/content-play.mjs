@@ -1,3 +1,5 @@
+import { recordTalkDay } from './commerce-state.mjs';
+import { gameDay } from './game-clock.mjs';
 import { mountNovel } from './novel.mjs';
 import { attendEvent, eventAvailable, characterMet, characterRules, discoverCharacterContent, improveRelationship, partnerAllowed, scenarioAvailable, selectSocialDialogue, setPartner, remember, recordDialogue } from './social.mjs';
 import { personOf, socialOf, writableSocial } from './social-state.mjs';
@@ -93,7 +95,9 @@ export function mountContentPlay(host, library, player, save) {
           entries.some(character => character.id === entry.data.character && characterMet(entries, character, draft))));
         const preview = chooseDialogue(candidates, draft, Math.random, speakerId, ['outfit', 'seasonal', 'rest']);
         if (!preview) return changed;
-        const gains = improveRelationship(entries, draft, preview.data.character, 'talk');
+        const now = Date.now();
+        recordTalkDay(draft, preview.data.character, gameDay(now), now);
+        const gains = improveRelationship(entries, draft, preview.data.character, 'talk', gameDay(now));
         selected = (gains.length ? selectSocialDialogue(candidates, draft, preview.data.character, gains) : null) ??
           recordDialogue(preview, draft);
         discoverCharacterContent(entries, draft, preview.data.character);

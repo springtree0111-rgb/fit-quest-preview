@@ -118,6 +118,7 @@ function settings(state) {
     ${state ? button('RPG検証', 'go', 'RPG検証') + button('運営検証', 'go', '運営検証') : ''}
     ${state && !socialOf(state).privacy ? button('身体とアバター', 'go', '身体とアバター') + button('アバター検証', 'go', 'アバター検証') : ''}
     ${!state || !socialOf(state).privacy ? button('コンテンツ管理', 'go', 'コンテンツ管理') : ''}
+    <p>従来のバックアップ出力は第三者も読める平文JSONです。</p>
     ${button(state ? 'バックアップ出力' : '元の保存データを出力', 'backup')}
     <p><label>JSONバックアップを取り込む <input id="restore" type="file" accept=".json,application/json"></label></p>
     ${state ? button('試作品データ初期化', 'reset') : ''}

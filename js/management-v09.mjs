@@ -1,6 +1,10 @@
+import { practicalPayload } from './practical-migration.mjs';
+import { encryptBackup, decryptBackup, encryptedFile } from './backup-crypto.mjs';
+import { compareLineage, deviceLabelKey, lineageOf } from './lineage.mjs';
+import { APP_VERSION } from './content-schema.mjs';
 import { createMemorySync, previewMerge, withWorkoutIds } from './sync-model.mjs';
 import { fresh } from './storage.mjs';
-import { button, field, jsonDownload, node } from './content-view.mjs';
+import { button, field, jsonDownload, node, options } from './content-view.mjs';
 import { downloadBlob, exportStudio, importStudio } from './avatar-files.mjs';
 import { filterLibrary, filterStudio, makeTransfer, readTransfer, restoreLibrary, restorePlayer } from './transfer.mjs';
 import { readCheckpoint } from './data-recovery.mjs';
@@ -19,35 +23,114 @@ const checkbox = (parent, name) => {
 export function mountTransfer(host, getSnapshot, replace, getLibrary, getStudio, onContent, refresh) {
   node('h2', '端末移行・バックアップ', host);
   node('p', '転送はファイルで行います。編集する端末を切り替える前に、最新のファイルを書き出してください。', host);
+  const device = field(host, '端末名');
+  device.maxLength = 40;
+  device.value = localStorage.getItem(deviceLabelKey) ?? '';
+  device.onchange = () => localStorage.setItem(deviceLabelKey, device.value.trim());
+  const guidance = node('p', '', host);
+  const tracker = 'fitquest-preview:backup-tracking';
+  const track = () => { try { return JSON.parse(localStorage.getItem(tracker)) ?? {}; } catch { return {}; } };
+  const interval = field(host, 'バックアップ推奨間隔（日）');
+  interval.type = 'number'; interval.min = 1; interval.max = 90; interval.value = track().days ?? 7;
+  const dateString = time => time ? new Date(time).toLocaleString('ja-JP') : '記録なし';
+  function updateGuidance() {
+    const current = track();
+    const state = getSnapshot().state;
+    const head = state?.lineage?.head ?? null;
+    const changed = head !== current.head || state?.revision !== current.revision;
+    const aging = !current.exported || Date.now() - current.exported >= (current.days ?? 7) * 86400000;
+    guidance.textContent = '前回の書き出し操作 ' + dateString(current.exported) + ' ・ 最終復元 ' + dateString(current.restored) +
+      ' ・ ' + (changed ? '書き出し後の変更あり、または初回' : 'プレイヤーの変更なし') +
+      (aging ? ' ・ バックアップ推奨時期' : '') + '。保存先のファイルはご自身で確認してください。';
+  }
+  function note(data) {
+    try { localStorage.setItem(tracker, JSON.stringify({ ...track(), ...data })); }
+    catch { /* 書き出し・復元の結果は端末別の案内を保存できなくても有効。 */ }
+    updateGuidance();
+  }
+  interval.onchange = () => {
+    if (interval.checkValidity() && interval.valueAsNumber) note({ days: interval.valueAsNumber });
+  };
+  updateGuidance();
+  const format = field(host, '書き出し方式', 'select');
+  options(format, [['encrypted', '暗号化（既定）'], ['plain', '平文JSON（互換）']]);
+  const practical = checkbox(host, '正式移行準備用：履歴・測定・種目設定だけを出力');
   const pictures = checkbox(host, 'アバター画像を含める');
   const media = checkbox(host, 'コンテンツに同梱された素材を含める');
   const photos = checkbox(host, '非公開の身体写真を含める');
+  const secrets = node('div', undefined, host);
+  const first = field(secrets, '書き出し用パスワード');
+  const again = field(secrets, '書き出し用パスワードの再入力');
+  for (const input of [first, again]) { input.type = 'password'; input.autocomplete = 'new-password'; input.maxLength = 1024; }
+  const reveal = checkbox(secrets, '書き出し用パスワードを表示');
+  reveal.onchange = () => { for (const input of [first, again]) input.type = reveal.checked ? 'text' : 'password'; };
+  format.onchange = () => {
+    secrets.hidden = format.value === 'plain';
+    if (secrets.hidden) first.value = again.value = '';
+  };
+  node('p', 'パスワードを忘れると復号できません。平文JSONは第三者も内容を閲覧できます。', host);
   const status = node('p', '', host); status.setAttribute('role', 'status');
   let busy = false;
   const run = async action => {
     if (busy) return;
     busy = true;
+    host.setAttribute('aria-busy', 'true');
     try { await action(); }
-    catch (error) { status.textContent = error instanceof SyntaxError ? '有効なバックアップJSONを選んでください。' : error.message; }
-    finally { busy = false; }
+    catch (error) {
+      status.textContent = error instanceof SyntaxError ? '有効なバックアップファイルを選んでください。' :
+        error instanceof RangeError ? '端末で処理できる容量を超えました。素材を外すか、区分別に処理してください。' : error.message;
+    } finally {
+      busy = false;
+      host.removeAttribute('aria-busy');
+    }
   };
   async function sources() {
     const [library, studio] = await Promise.all([getLibrary(), getStudio()]);
     if (!library || !studio) throw new Error('端末内の保存領域を開けません。');
     return [library, studio];
   }
-  button(host, '移行ファイルを書き出す', () => run(async () => {
-    const selection = { images: pictures.checked, media: media.checked, photos: photos.checked };
-    if (selection.photos && !confirm('非公開写真を含む暗号化されていないファイルを作成しますか？')) return;
-    const player = getSnapshot().state;
-    if (!player) throw new Error('プレイヤー保存が破損しています。元のJSONを出力してください。');
+  const selected = () => ({ images: !practical.checked && pictures.checked, media: !practical.checked && media.checked, photos: !practical.checked && photos.checked });
+  button(host, '推定ファイル容量を確認', () => run(async () => {
     const [content, avatar] = await sources();
     const [library, studio] = await Promise.all([content.read(), avatar.read()]);
-    const payload = { player: await withWorkoutIds(player), library: filterLibrary(library, selection.media),
-      studio: await exportStudio(filterStudio(studio, selection), true) };
-    const archive = await makeTransfer(payload, selection);
-    jsonDownload('fitquest-preview-transfer.json', archive);
-    status.textContent = '移行ファイルを作成しました。 約 ' + mib(archive.bytes);
+    const filtered = filterStudio(studio, selected());
+    const imageBytes = Object.values(filtered.assets).reduce((n, a) => n + (a.bytes?.length ?? a.blob?.size ?? 0), 0);
+    const estimated = new TextEncoder().encode(JSON.stringify({
+      library: filterLibrary(library, media.checked), studio: { ...filtered, assets: {} }, player: getSnapshot().state,
+    })).length + Math.ceil(imageBytes * 4 / 3) + 1024;
+    status.textContent = '推定 約 ' + mib(estimated) + '。上限170 MiB。端末によっては素材を外すか区分別の書き出しが必要です。';
+  }));
+  button(host, '移行ファイルを書き出す', () => run(async () => {
+    const selection = selected();
+    const encrypt = format.value === 'encrypted';
+    const password = first.value;
+    const matching = password === again.value;
+    first.value = again.value = '';
+    if (encrypt && (!matching || [...password].length < 12)) throw new Error('一致する12文字以上のパスワードを入力してください。');
+    if (!encrypt && !confirm('第三者も閲覧できる平文JSONを作成しますか？')) return;
+    if (selection.photos && !confirm('非公開の身体写真をこのファイルに含めますか？')) return;
+    const player = getSnapshot().state;
+    if (!player) throw new Error('プレイヤー保存が破損しています。元のJSONを出力してください。');
+    status.textContent = 'バックアップデータを準備中…';
+    const [content, avatar] = await sources();
+    const [library, studio] = await Promise.all([content.read(), avatar.read()]);
+    const source = practical.checked ? practicalPayload(player, studio) : { player, library, studio };
+    const normalized = await withWorkoutIds(source.player);
+    if (!practical.checked) normalized.lineage = await lineageOf(player);
+    const payload = { player: normalized, library: filterLibrary(source.library, selection.media),
+      studio: await exportStudio(filterStudio(source.studio, selection), true) };
+    const archive = await makeTransfer(payload, selection, undefined, { app: APP_VERSION, device: device.value.trim() });
+    if (encrypt) {
+      status.textContent = '暗号化中…';
+      const file = await encryptBackup(archive, password);
+      if (!host.isConnected) return;
+      downloadBlob('fitquest-preview-backup.fqbackup', file);
+    } else {
+      if (!host.isConnected) return;
+      jsonDownload('fitquest-preview-transfer.json', archive);
+    }
+    if (!practical.checked) note({ exported: Date.now(), revision: player.revision, head: player.lineage?.head ?? null });
+    status.textContent = '書き出しを開始しました。約 ' + mib(archive.bytes) + '。保存先のファイルを確認してください。';
   }));
   button(host, '前回のプレイヤー復旧点を書き出す', () => run(async () => {
     const point = await readCheckpoint();
@@ -66,33 +149,64 @@ export function mountTransfer(host, getSnapshot, replace, getLibrary, getStudio,
   }));
   mountSyncLab(host);
   const input = field(host, '移行ファイルを選ぶ');
-  input.type = 'file'; input.accept = '.json,application/json';
+  input.type = 'file'; input.accept = '.json,.fqbackup,application/json,application/octet-stream';
   const restore = node('div', undefined, host);
   input.onchange = () => run(async () => {
     const file = input.files?.[0];
     input.value = '';
     restore.replaceChildren();
     if (!file) return;
-    const { payload, selection, createdAt, bytes } = await readTransfer(file);
+    if (!await encryptedFile(file)) { await stage(file, false); return; }
+    const password = field(restore, '復号用パスワード');
+    password.type = 'password'; password.maxLength = 1024;
+    const visible = checkbox(restore, '復号用パスワードを表示');
+    visible.onchange = () => { password.type = visible.checked ? 'text' : 'password'; };
+    const decrypt = button(restore, '復号して確認', () => run(async () => {
+      const secret = password.value;
+      password.value = '';
+      status.textContent = '復号と整合性を確認中…';
+      password.disabled = decrypt.disabled = true;
+      try { await stage(await decryptBackup(file, secret), true); }
+      finally { password.disabled = decrypt.disabled = false; }
+    }));
+    button(restore, '取り込みをキャンセル', () => { if (!busy) { restore.replaceChildren(); status.textContent = ''; } });
+    password.focus();
+  });
+  async function stage(file, encrypted) {
+    status.textContent = 'ファイルと素材を検証中…';
+    const { payload, selection, metadata, createdAt, bytes } = await readTransfer(file);
     const incomingStudio = await importStudio(new Blob([JSON.stringify(payload.studio)]));
-    status.textContent = '整合性確認済み ・ ' + new Date(createdAt).toLocaleString('ja-JP') + ' ・ 約 ' + mib(bytes);
+    if (!host.isConnected) return;
+    restore.replaceChildren();
+    status.textContent = '整合性確認済み ・ ' + dateString(createdAt) + ' ・ 約 ' + mib(bytes);
+    const info = payload.player.lineage;
+    node('p', '作成端末 ' + (metadata?.device || '未設定') + ' ・ アプリ ' + (metadata?.app || '旧形式') +
+      ' ・ リビジョン ' + payload.player.revision + ' ・ ' + (encrypted ? '暗号化' : '平文'), restore);
+    node('p', '最終筋トレ ' + (payload.player.history.at(-1)?.date || '記録なし') +
+      ' ・ 最終保存 ' + dateString(info?.savedAt) + ' ・ 最終保存端末 ' + (info?.device || '未設定'), restore);
     const description = ['プレイヤー', '測定・アバターメタデータ', 'コンテンツ定義',
       selection.photos && '非公開写真', selection.images && 'アバター画像', selection.media && '同梱素材'].filter(Boolean);
     node('p', '内容 ' + description.join(' ・ '), restore);
-    const existing = getSnapshot().state;
-    if (getSnapshot().raw !== null && existing) {
-      const here = await withWorkoutIds(existing);
-      const incoming = new Map(payload.player.history.map(row => [row.id, row]));
-      const differing = here.history.filter(row => JSON.stringify(incoming.get(row.id)) !== JSON.stringify(row)).length;
-      if (differing || here.pt !== payload.player.pt) node('p',
-        'この端末とファイルに差があります。両方で編集した場合は、それぞれのファイルを保管してから復元する側を選んでください。', restore);
-    }
+    const observed = getSnapshot();
+    const relation = compareLineage(observed.raw !== null && observed.state ? await lineageOf(observed.state) : null, info);
+    const labels = { empty: '端末に既存の進行なし', identical: '同一データ', newer: '同一系統の新しいデータ',
+      older: '同一系統の古いデータ', diverged: '共通の保存状態から別々に進行', different: '異なる保存系統',
+      unknown: '系統または共通祖先を確認できません' };
+    node('p', 'プレイヤーの比較結果 ・ ' + labels[observed.raw !== null && !observed.state ? 'unknown' : relation], restore);
+    if (!['empty', 'identical', 'newer'].includes(relation)) node('p',
+      '両方を別ファイルで保管し、復元する側を選んでください。進行・報酬は自動統合されません。', restore);
+    const missing = incomingStudio.photos.some(row => !Object.hasOwn(incomingStudio.assets, row.asset)) ||
+      incomingStudio.images.some(row => !Object.hasOwn(incomingStudio.assets, row.asset));
+    if (missing) node('p', 'ファイルには参照先が同梱されていない画像があります。端末にある対応素材は維持します。', restore);
+    button(restore, '取り込みをキャンセル', () => { if (!busy) { restore.replaceChildren(); status.textContent = ''; } });
 
     button(restore, 'プレイヤーを復元', () => run(async () => {
       if (getSnapshot().state?.session) throw new Error('筋トレ終了後に復元してください。');
+      if (getSnapshot().raw !== observed.raw) throw new Error('確認後に端末のデータが変わりました。ファイルを選び直してください。');
       if (!confirm('プレイヤー進行を移行ファイルの内容に置き換えますか？')) return;
       if (!await replace(restorePlayer(payload.player, getSnapshot().state))) throw new Error('プレイヤーを復元できませんでした。');
       status.textContent = 'プレイヤーを復元しました。';
+      note({ restored: Date.now() });
       refresh();
     }));
     button(restore, '測定・アバターを復元', () => run(async () => {
@@ -106,6 +220,7 @@ export function mountTransfer(host, getSnapshot, replace, getLibrary, getStudio,
       }
       await repo.commit(current.revision, () => ({ ...incomingStudio, assets,
         photos: selection.photos ? incomingStudio.photos : current.photos }), true);
+      note({ restored: Date.now() });
       status.textContent = '測定・アバターを復元しました。';
     }));
     button(restore, 'コンテンツを復元', () => run(async () => {
@@ -114,9 +229,10 @@ export function mountTransfer(host, getSnapshot, replace, getLibrary, getStudio,
       const [store] = await sources();
       const current = await store.read();
       onContent(await store.commit(current.revision, restoreLibrary(payload.library, current)));
+      note({ restored: Date.now() });
       status.textContent = 'コンテンツを復元しました。';
     }));
-  });
+  }
 }
 
 export function mountDistribution(host, store, player, onContent, live) {

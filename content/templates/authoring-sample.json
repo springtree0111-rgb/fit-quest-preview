@@ -1,0 +1,466 @@
+{
+  "format": "fitquest-content",
+  "schemaVersion": 1,
+  "id": "authoring-template",
+  "version": "1.0.0",
+  "app": {
+    "min": "0.9.1",
+    "max": "0.9.1"
+  },
+  "entries": [
+    {
+      "id": "template-char",
+      "type": "character",
+      "name": "制作サンプル char",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "profile": "template-profile",
+        "portrait": "template-portrait"
+      }
+    },
+    {
+      "id": "template-profile",
+      "type": "profile",
+      "name": "制作サンプル profile",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "template-char",
+        "age": 25,
+        "text": "プロフィール記入例",
+        "bodyType": "体格の記入例",
+        "temperament": "性格の記入例"
+      }
+    },
+    {
+      "id": "template-relationship",
+      "type": "relationship",
+      "name": "制作サンプル relationship",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "template-char",
+        "initial": false,
+        "bondStep": 100,
+        "encounter": {
+          "chance": 1,
+          "weight": 1,
+          "pity": 3,
+          "when": {
+            "op": "visits",
+            "min": 2
+          }
+        },
+        "stages": [
+          {
+            "min": 0,
+            "label": "初対面"
+          },
+          {
+            "min": 5,
+            "label": "交流"
+          }
+        ]
+      }
+    },
+    {
+      "id": "template-talk",
+      "type": "dialogue",
+      "name": "制作サンプル talk",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "template-char",
+        "text": "会話テンプレート",
+        "contexts": [
+          "rest"
+        ],
+        "weight": 1,
+        "expression": "template-portrait",
+        "voice": "template-voice"
+      },
+      "unlock": {
+        "op": "characterAffinity",
+        "id": "template-char",
+        "min": 5
+      }
+    },
+    {
+      "id": "template-story",
+      "type": "scenario",
+      "name": "制作サンプル story",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "template-char",
+        "scenes": [
+          {
+            "id": "start",
+            "text": "本文テンプレート",
+            "speaker": "template-char",
+            "portrait": "template-portrait",
+            "background": "template-background",
+            "illustration": "template-image",
+            "bgm": "template-bgm",
+            "voice": "template-voice"
+          }
+        ]
+      }
+    },
+    {
+      "id": "template-media",
+      "type": "media",
+      "name": "制作サンプル media",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "scope": "local",
+        "mime": "image/png",
+        "availability": "pending"
+      }
+    },
+    {
+      "id": "template-portrait",
+      "type": "portrait",
+      "name": "制作サンプル portrait",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "template-char",
+        "asset": "template-media"
+      }
+    },
+    {
+      "id": "template-image",
+      "type": "illustration",
+      "name": "制作サンプル image",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "template-char",
+        "asset": "template-media"
+      }
+    },
+    {
+      "id": "template-background",
+      "type": "background",
+      "name": "制作サンプル background",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "asset": "template-media"
+      }
+    },
+    {
+      "id": "template-outfit",
+      "type": "outfit",
+      "name": "制作サンプル outfit",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "template-char",
+        "wardrobe": {
+          "target": "character",
+          "character": "template-char",
+          "category": "制作例",
+          "images": [
+            {
+              "view": "front",
+              "method": "full",
+              "asset": "template-media"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "template-pair",
+      "type": "outfit",
+      "name": "制作サンプル pair",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "template-char",
+        "wardrobe": {
+          "target": "pair",
+          "character": "template-char",
+          "category": "制作例",
+          "paired": "template-outfit",
+          "images": []
+        }
+      }
+    },
+    {
+      "id": "template-form",
+      "type": "form",
+      "name": "制作サンプル form",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "exercise": 0,
+        "text": "フォーム説明をここに記入"
+      }
+    },
+    {
+      "id": "template-cheer",
+      "type": "encouragement",
+      "name": "制作サンプル cheer",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "template-char",
+        "text": "励まし文の例"
+      }
+    },
+    {
+      "id": "template-reward",
+      "type": "reward",
+      "name": "制作サンプル reward",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "points": 10
+      }
+    },
+    {
+      "id": "template-draw",
+      "type": "dropTable",
+      "name": "制作サンプル draw",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "rows": [
+          {
+            "weight": 100,
+            "rarity": "N",
+            "prize": {
+              "pt": 5
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "template-chest",
+      "type": "chest",
+      "name": "制作サンプル chest",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "table": "template-draw",
+        "effect": "glow"
+      }
+    },
+    {
+      "id": "template-offer",
+      "type": "offer",
+      "name": "制作サンプル offer",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "product": "template-chest",
+        "price": 10,
+        "category": "その他",
+        "rarity": "N"
+      }
+    },
+    {
+      "id": "template-quest",
+      "type": "quest",
+      "name": "制作サンプル quest",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "visits",
+            "min": 1
+          },
+          "prize": {
+            "pt": 5
+          }
+        }
+      }
+    },
+    {
+      "id": "template-festival",
+      "type": "festival",
+      "name": "制作サンプル festival",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "world": "real",
+        "startAt": "2030-06-01T00:00:00Z",
+        "endAt": "2030-06-30T00:00:00Z",
+        "stages": [
+          {
+            "id": "quest",
+            "label": "期間内の達成",
+            "goal": {
+              "op": "visits",
+              "min": 0
+            },
+            "activity": {
+              "type": "quest",
+              "id": "template-quest",
+              "min": 1
+            },
+            "rerun": "new-edition",
+            "prize": {
+              "pt": 5
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "template-news",
+      "type": "bulletin",
+      "name": "制作サンプル news",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "text": "更新情報の例",
+        "category": "system",
+        "links": [
+          "template-festival"
+        ]
+      }
+    },
+    {
+      "id": "template-voice",
+      "type": "media",
+      "name": "制作サンプル voice",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "scope": "local",
+        "mime": "audio/mpeg",
+        "availability": "pending"
+      }
+    },
+    {
+      "id": "template-bgm",
+      "type": "media",
+      "name": "制作サンプル bgm",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "scope": "local",
+        "mime": "audio/mpeg",
+        "availability": "pending"
+      }
+    },
+    {
+      "id": "template-skill",
+      "type": "skill",
+      "name": "制作サンプル skill",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "stats": {
+          "STR": 1
+        },
+        "log": "技の説明を記入"
+      }
+    },
+    {
+      "id": "template-monster",
+      "type": "monster",
+      "name": "制作サンプル monster",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "stats": {
+          "STR": 2,
+          "DEF": 1
+        }
+      }
+    },
+    {
+      "id": "template-job",
+      "type": "job",
+      "name": "制作サンプル job",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "template-char",
+        "speciality": "役割の記入例",
+        "stats": {
+          "STR": 1
+        },
+        "skills": [
+          "template-skill"
+        ]
+      }
+    },
+    {
+      "id": "template-area",
+      "type": "area",
+      "name": "制作サンプル area",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "mode": "quick",
+        "duration": 0,
+        "recommended": 1,
+        "difficulty": 1,
+        "monsters": [
+          "template-monster"
+        ],
+        "drops": "template-draw",
+        "base": {
+          "pt": 1
+        }
+      }
+    },
+    {
+      "id": "template-gear",
+      "type": "gear",
+      "name": "制作サンプル gear",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "slot": "weapon",
+        "rarity": "N",
+        "stats": {
+          "STR": 1
+        }
+      }
+    },
+    {
+      "id": "template-encore",
+      "type": "festival",
+      "name": "制作サンプル encore",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "original": "template-festival",
+        "world": "real",
+        "startAt": "2031-06-01T00:00:00Z",
+        "endAt": "2031-06-30T00:00:00Z",
+        "stages": [
+          {
+            "id": "quest",
+            "label": "復刻期間内の達成",
+            "goal": {
+              "op": "visits",
+              "min": 0
+            },
+            "activity": {
+              "type": "quest",
+              "id": "template-quest",
+              "min": 1
+            },
+            "rerun": "new-edition",
+            "prize": {
+              "pt": 5
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

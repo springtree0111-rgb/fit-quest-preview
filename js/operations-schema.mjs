@@ -41,7 +41,10 @@ export function validOperationsPayload(type, d) {
     optional(d.edition, v => editions.includes(v)) && optional(d.afterPolicy, v => afters.includes(v)) &&
     optional(d.returnAt, validInstant) && optional(d.ticket, identifier) &&
     ((d.afterPolicy ?? 'permanent') !== 'ticket' || identifier(d.ticket)) &&
-    items(d.stages, s => record(s) && identifier(s.id) && text(s.label) && validCondition(s.goal) && prize(s.prize), 40) &&
+    items(d.stages, s => record(s) && identifier(s.id) && text(s.label) && validCondition(s.goal) && prize(s.prize) &&
+      optional(s.rerun, value => ['retain', 'new-edition', 'original-only'].includes(value)) &&
+      optional(s.activity, a => record(a) && ['talk', 'quest'].includes(a.type) &&
+        integer(a.min) && a.min > 0 && optional(a.id, identifier)), 40) &&
     new Set(d.stages.map(stage => stage.id)).size === d.stages.length;
   if (type === 'bulletin') return text(d.text) && channels.includes(d.category) && range(d) &&
     optional(d.links, listIds) && optional(d.summaryOnly, flag) && optional(d.important, flag);
@@ -73,7 +76,8 @@ export function operationsRefs(entry, ref, visit) {
     d.characters?.forEach(id => ref(id, ['character']));
     d.links?.forEach(id => ref(id, Object.keys(operationsTypes).concat(['quest', 'scenario', 'outfit', 'area', 'illustration', 'dialogue'])));
     visit(d.permanent);
-    for (const s of d.stages) { visit(s.goal); s.prize.items?.forEach(id => ref(id, awardTypes)); }
+    for (const s of d.stages) { visit(s.goal); s.prize.items?.forEach(id => ref(id, awardTypes));
+      if (s.activity?.id) ref(s.activity.id, [s.activity.type === 'talk' ? 'character' : 'quest']); }
   }
   if (entry.type === 'bulletin') d.links?.forEach(id => ref(id));
   if (entry.type === 'rewardRule') {

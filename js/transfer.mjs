@@ -29,25 +29,27 @@ export function filterLibrary(library, includeMedia) {
   }) };
 }
 
-export async function makeTransfer(payload, selection, at = new Date().toISOString()) {
-  const checked = { createdAt: at, selection, payload };
-  return { format: FORMAT, version: 1, ...checked, ...(await digest(checked)) };
+export async function makeTransfer(payload, selection, at = new Date().toISOString(), metadata) {
+  const checked = metadata ? { createdAt: at, selection, metadata, payload } : { createdAt: at, selection, payload };
+  return { format: FORMAT, version: metadata ? 2 : 1, ...checked, ...(await digest(checked)) };
 }
 
 export async function readTransfer(file) {
   if (!file || file.size > MAX_TRANSFER_BYTES + 1024) throw new Error('バックアップは170 MiB以下にしてください。');
   const value = JSON.parse(await file.text());
-  const { format, version, payload, selection, createdAt } = value ?? {};
-  if (format !== FORMAT || version !== 1 || typeof createdAt !== 'string' || !Number.isFinite(Date.parse(createdAt)) ||
+  const { format, version, payload, selection, createdAt, metadata } = value ?? {};
+  if (format !== FORMAT || ![1, 2].includes(version) || typeof createdAt !== 'string' || !Number.isFinite(Date.parse(createdAt)) ||
       !selection || !['photos', 'images', 'media'].every(key => typeof selection[key] === 'boolean') ||
       !payload || !validateState(payload.player) || payload.studio?.format !== 'fitquest-avatar-backup' ||
       (!selection.photos && (!Array.isArray(payload.studio.studio?.photos) || payload.studio.studio.photos.length))) {
     throw new Error('バックアップ形式を確認してください。');
   }
+  if (version === 2 && (!metadata || typeof metadata.device !== 'string' || metadata.device.length > 40 ||
+      typeof metadata.app !== 'string' || !/^\d+\.\d+\.\d+$/.test(metadata.app))) throw new Error('移行情報の形式が不正です。');
   validateLibrary(payload.library);
-  const verified = await digest({ createdAt, selection, payload });
+  const verified = await digest(version === 2 ? { createdAt, selection, metadata, payload } : { createdAt, selection, payload });
   if (verified.sha256 !== value.sha256 || verified.bytes !== value.bytes) throw new Error('整合性確認に失敗しました。元のファイルを選び直してください。');
-  return { payload, selection, createdAt, bytes: verified.bytes };
+  return { payload, selection, metadata: version === 2 ? metadata : null, createdAt, bytes: verified.bytes };
 }
 
 export function restorePlayer(incoming, current) {

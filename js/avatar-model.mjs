@@ -1,5 +1,6 @@
 import { muscles } from './catalog.mjs';
 import { dateKey, levelsFor, todayKey, zeroParts } from './avatar-growth.mjs';
+import { avatarExperience, growthProgress, growthThresholds } from './avatar-growth.mjs';
 import { day, identifier, integer, record } from './conditions.mjs';
 
 export const views = { front: '正面', side: '側面', back: '背面', other: 'その他' };
@@ -67,7 +68,7 @@ export function legacyReadings(body) {
     const parsed = entry.date.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
     if (!parsed) return [];
     const date = parsed.slice(1).map((part, index) => part.padStart(index === 0 ? 4 : 2, '0')).join('-');
-    return day(date) ? [{ id: 'legacy-' + i, date, values: { weight: entry.kg, fat: entry.fat }, memo: '', custom: [] }] : [];
+    return day(date) ? [{ id: 'legacy-' + i, date, archiveOnly: entry.archiveOnly, values: { weight: entry.kg, fat: entry.fat }, memo: '', custom: [] }] : [];
   });
 }
 
@@ -113,6 +114,12 @@ export function generationRequest(studio, state, mode, view, date = todayKey(), 
     throw new Error('同じ更新期間のリクエストがあります。履歴から再取り込みしてください。');
   }
   const current = mode === 'game' ? levelsFor(state, studio.thresholds ?? undefined) : zeroParts();
+  const xp = avatarExperience(state);
+  const levelProgress = mode === 'game' ? Object.fromEntries(muscles.map(part => {
+    const thresholds = studio.thresholds ?? growthThresholds;
+    const { level, nextXp } = growthProgress(xp[part], thresholds);
+    return [part, nextXp ? Math.floor(100 * (xp[part] - thresholds[level]) / (thresholds[level + 1] - thresholds[level])) : 100];
+  })) : null;
   const before = previous?.levels ?? studio.initialLevels;
   const levelChange = Object.fromEntries(muscles.map(part => [part, current[part] - before[part]]));
   const cumulative = Object.fromEntries(muscles.map(part => [part, current[part] - studio.initialLevels[part]]));
@@ -126,11 +133,11 @@ export function generationRequest(studio, state, mode, view, date = todayKey(), 
     `基準: ${studio.reference ?? '初期ダミー'}、前回: ${previous?.asset ?? '初期ダミー'}。`,
     `視点は${views[view]}、ポーズは${pose}、表情は${expression}、背景は${background}、衣装は${outfit ?? 'ボクサーブリーフ'}。`,
     '固定設定: ' + Object.entries(studio.fixed).filter(([, value]) => value).map(([key, value]) => fixedFields[key] + ' ' + value).join('、') + '。',
-    ...(mode === 'game' ? ['初期からの累積: ' + JSON.stringify(cumulative) + '。前回比: ' + JSON.stringify(levelChange) + '。'] : []),
+    ...(mode === 'game' ? ['初期からの累積: ' + JSON.stringify(cumulative) + '。前回比: ' + JSON.stringify(levelChange) + '。ゲーム内レベル進捗（％）: ' + JSON.stringify(levelProgress) + '。'] : []),
   ].join('\n');
   return {
     id, avatarId: 'self-' + mode, mode, view, date, cycle, reference: studio.reference, previous: previous?.asset ?? null,
-    initial: { ...studio.initialLevels }, before: { ...before }, current, levelChange, cumulative,
+    initial: { ...studio.initialLevels }, before: { ...before }, current, levelChange, cumulative, levelProgress,
     cap: '自然な細マッチョ体型', maxLevel: studio.thresholds?.length - 1 || 6, fixed: { ...studio.fixed },
     outfit, pose, expression, background, artStyle: studio.fixed.style || '成人男性の漫画・アニメ調',
     growthDirection, invariants, prompt, status: 'pending', asset: null,

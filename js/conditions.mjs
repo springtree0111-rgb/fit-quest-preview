@@ -48,7 +48,7 @@ export function validCondition(c, depth = 0) {
 function bestImproved(history, exercise) {
   const previous = history.slice(0, -1);
   const last = history.at(-1);
-  if (!last) return false;
+  if (!last || last.archiveOnly) return false;
   const estimate = set => set.w * (1 + set.r / 40);
   return last.details.some(set => {
     if (exercise !== undefined && set.i !== exercise) return false;
@@ -69,8 +69,8 @@ export function meets(c, state, entryId, date = gameDay()) {
     case 'all': return c.conditions.every(child => meets(child, state, entryId, date));
     case 'any': return c.conditions.some(child => meets(child, state, entryId, date));
     case 'visits': return state.visits >= c.min;
-    case 'muscleVisits': return state.history.filter(h => h.details.some(set => catalog[set.i].muscle === c.muscle)).length >= c.min;
-    case 'exerciseVisits': return state.history.filter(h => h.details.some(set => set.i === c.exercise)).length >= c.min;
+    case 'muscleVisits': return state.history.filter(h => !h.archiveOnly && h.details.some(set => catalog[set.i].muscle === c.muscle)).length >= c.min;
+    case 'exerciseVisits': return state.history.filter(h => !h.archiveOnly && h.details.some(set => set.i === c.exercise)).length >= c.min;
     case 'xp': return state.xp[c.muscle] >= c.min;
     case 'stage': return Math.floor(state.xp[c.muscle] / 100) >= c.min;
     case 'affinity': return state.aff >= c.min;
@@ -82,7 +82,7 @@ export function meets(c, state, entryId, date = gameDay()) {
     case 'eventSeen': return ((state.rpgScope ? state.rpgScope.events[c.id] : state.rpg?.events[c.id]) ?? 0) >= (c.min ?? 1);
     case 'resource': return (state.rpg?.inventory[c.id] ?? (p.owned.includes(c.id) ? 1 : 0)) >= (c.min ?? 1);
     case 'companion': return state.rpgCompanion === c.id;
-    case 'programVisits': return state.history.filter(item => item.program === c.program).length >= c.min;
+    case 'programVisits': return state.history.filter(item => !item.archiveOnly && item.program === c.program).length >= c.min;
     case 'avatarLevel': return (state.rpgMetrics?.levels?.[c.muscle] ?? 0) >= c.min;
     case 'bodyReadings': return (state.rpgMetrics?.readings ?? 0) >= c.min;
     case 'avatarUpdates': return (state.rpgMetrics?.updates ?? 0) >= c.min;

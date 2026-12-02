@@ -158,10 +158,22 @@ export function sealFestivals(entries, state, now = Date.now(), studio) {
     if (!progress || !['active', 'permanent'].includes(phase)) continue;
     const d = event.data;
     const window = festivalWindow(event, now);
+    const start = progress.until > now ? progress.entered : Date.parse(window.startAt);
+    const end = progress.until > now ? progress.until : Date.parse(window.endAt);
     for (const stage of d.stages) {
-      if (getKey(progress.stages, stage.id, null) || getKey(saved.claims, 'event:' + rootFor(event) + ':' + stage.id, 0)) continue;
+      if (d.original && stage.rerun === 'original-only') continue;
+      const key = 'event:' + (stage.rerun === 'new-edition' ? event.id : rootFor(event)) + ':' + stage.id;
+      if (getKey(progress.stages, stage.id, null) || getKey(saved.claims, key, 0)) continue;
+      const activity = stage.activity;
+      if (activity) {
+        const rows = activity.type === 'talk'
+          ? Object.entries(saved.talkDays ?? {}).flatMap(([id, days]) =>
+            (!activity.id || activity.id === id) ? days.map(row => ({ at: row.at })) : [])
+          : Object.values(state.rpg?.quests ?? {}).filter(row => !activity.id || activity.id === row.id).map(row => ({ at: row.earnedAt }));
+        if (rows.filter(row => row.at >= start && row.at < end && row.at <= now).length < activity.min) continue;
+      }
       const archived = d.original ? getKey(getKey(saved.events, d.original, null)?.stages ?? {}, stage.id, null) : null;
-      const carried = archived && (d.edition ?? 'carry') === 'carry';
+      const carried = !activity && stage.rerun !== 'new-edition' && archived && (d.edition ?? 'carry') === 'carry';
       const filtered = phase !== 'permanent' && questCheck(entries, { id: event.id, data: { quest: {
         goal: stage.goal, pace: 'seasonal', start: gameDay(progress.until > now ? progress.entered : Date.parse(window.startAt)),
         end: gameDay((progress.until > now ? progress.until : Date.parse(window.endAt)) - 1),
@@ -173,7 +185,7 @@ export function sealFestivals(entries, state, now = Date.now(), studio) {
       if (!filtered && !permanent && !carried) continue;
       const prize = carried ? archived.prize : freezePrize(stage.prize, entries, 0, now);
       if (d.edition === 'unowned' && prize.items.length && prize.items.every(item => ownsPrize(state, item.id, item.type))) continue;
-      progress.stages[stage.id] = { earned: now, claimed: null, prize, name: stage.label };
+      progress.stages[stage.id] = { earned: now, claimed: null, prize, name: stage.label, claimKey: key };
       changed = true;
     }
   }
@@ -185,7 +197,7 @@ export function claimStage(entries, state, id, stage, now = Date.now()) {
   const saved = commerceOf(state);
   const pending = getKey(getKey(saved.events, id, null)?.stages ?? {}, stage, null);
   if (!pending || pending.claimed !== null) return false;
-  const key = 'event:' + (getKey(saved.events, id, null)?.root ?? (event ? rootFor(event) : id)) + ':' + stage;
+  const key = pending.claimKey ?? ('event:' + (getKey(saved.events, id, null)?.root ?? (event ? rootFor(event) : id)) + ':' + stage);
   if (getKey(saved.claims, key, 0)) return false;
   const before = state.pt;
   applyPrize(state, pending.prize, gameDay(now), { now, event: id, rules: rulesFor(entries) });
@@ -211,8 +223,8 @@ export function workoutBudget(entries, state, now = Date.now()) {
   const key = 'workout:' + date;
   const saved = commerce(state).claims;
   const counted = getKey(saved, key, null);
-  const existing = counted ?? state.history.filter(row => row.finishedAt ? row.finishedAt >= dayStart(date) :
-    row.rpgDate === date || (state.gameClock?.date === date && row.rpgDate === gameDay(dayStart(date) - 1))).length;
+  const existing = counted ?? state.history.filter(row => !row.archiveOnly && (row.finishedAt ? row.finishedAt >= dayStart(date) :
+    row.rpgDate === date || (state.gameClock?.date === date && row.rpgDate === gameDay(dayStart(date) - 1)))).length;
   // Splitting a training day must not multiply its base currency or legacy box.
   const available = existing < Math.min(config?.workoutCap ?? 1, 1);
   if (available) saved[key] = existing + 1;

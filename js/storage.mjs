@@ -1,3 +1,4 @@
+import { advanceLineage, validLineage } from './lineage.mjs';
 import { validCommerce } from './commerce-state.mjs';
 import { validGameClock } from './clock-migration.mjs';
 import { validRpg } from './rpg-state.mjs';
@@ -60,6 +61,7 @@ export function validateState(state) {
       !byExercise(state.last, value => array(value, set) && value.length > 0) ||
       !byExercise(state.tempo, validTempo) || !validRate(state.voiceRate)) return false;
 
+  if (state.lineage !== undefined && !validLineage(state.lineage)) return false;
   if (state.commerce !== undefined && !validCommerce(state.commerce)) return false;
   if (state.gameClock !== undefined && !validGameClock(state.gameClock)) return false;
   if (state.rpg !== undefined && (!validRpg(state.rpg) || state.rpg.legacyClears > state.adventures)) return false;
@@ -77,7 +79,7 @@ export function validateState(state) {
     array(state.body, value => object(value) && string(value.date) &&
       finite(value.kg) && value.kg > 0 && finite(value.fat) && value.fat > 0 && value.fat < 100) &&
     array(state.history, value => object(value) && string(value.date) && program(value.program) &&
-      string(value.note) && (value.finishedAt === undefined || count(value.finishedAt)) && (value.rpgDate === undefined || /^\d{4}-\d{2}-\d{2}$/.test(value.rpgDate)) && array(value.details, performed) &&
+      string(value.note) && (value.archiveOnly === undefined || boolean(value.archiveOnly)) && (value.finishedAt === undefined || count(value.finishedAt)) && (value.rpgDate === undefined || /^\d{4}-\d{2}-\d{2}$/.test(value.rpgDate)) && array(value.details, performed) &&
       count(value.sets) && value.sets === value.details.length && value.sets > 0) &&
     (state.session === null || (object(state.session) && program(state.session.program) &&
       array(state.session.ids, id) && new Set(state.session.ids).size === state.session.ids.length &&
@@ -95,7 +97,7 @@ export function decode(raw, allowLegacy = true) {
   return state;
 }
 
-export function createStore(storage, locks, beforeReplace) {
+export function createStore(storage, locks, beforeReplace, labelDevice) {
   function read() {
     const raw = storage.getItem(SAVE_KEY);
     try {
@@ -116,6 +118,7 @@ export function createStore(storage, locks, beforeReplace) {
 
       const state = structuredClone(replacement ?? observed.state);
       if (change && !change(state)) return { snapshot: expected, changed: false };
+      if (!replacement && labelDevice) state.lineage = await advanceLineage(observed.raw === null ? null : observed.state, labelDevice());
       state.revision = (observed.state?.revision ?? 0) + 1;
       if (!validateState(state)) throw new Error('保存内容が不正なため、変更を保存できませんでした。');
       const raw = JSON.stringify(state);

@@ -1,4 +1,5 @@
-import { APP_VERSION, MIME, exportPackage, MAX_PACKAGE_BYTES, parsePackage, planImport, publicLibrary, TYPES, validateLibrary, VISIBILITY } from './content-schema.mjs';
+import { validateAuthorPackage } from './author-validation.mjs';
+import { APP_VERSION, MIME, exportPackage, MAX_PACKAGE_BYTES, publicLibrary, TYPES, validateLibrary, VISIBILITY } from './content-schema.mjs';
 import { button, createMedia, field, jsonDownload, node, options } from './content-view.mjs';
 import { unlocked } from './content-game.mjs';
 import { meets } from './conditions.mjs';
@@ -116,8 +117,14 @@ export function mountManager(host, libraryStore, player, onChange) {
     file.value = '';
     if (!selected) return;
     if (selected.size > MAX_PACKAGE_BYTES) throw new Error('パッケージは24 MiB以下にしてください。');
-    staged = planImport(library, parsePackage(await selected.text()));
-    status.textContent = `検証成功 · 追加 ${staged.added}件、更新 ${staged.updated}件`;
+    const report = validateAuthorPackage(await selected.text(), library);
+    if (report.errors.length) {
+      status.textContent = 'エラー ' + report.errors.join(' ・ ');
+      return;
+    }
+    staged = report.plan;
+    status.textContent = '検証成功 · ' + report.information.join(' ・ ') +
+      (report.warnings.length ? ' ・ 警告 ' + report.warnings.join(' ・ ') : '');
     confirmImport.hidden = false;
   }));
   const search = field(filters, '検索');

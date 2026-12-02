@@ -5,7 +5,7 @@ import { activities, dialogueContexts } from './social-state.mjs';
 import { catalog, muscles } from './catalog.mjs';
 import { day, identifier, integer, record, referenceConditions, validCondition } from './conditions.mjs';
 
-export const APP_VERSION = '0.9.0';
+export const APP_VERSION = '0.9.1';
 export const MAX_PACKAGE_BYTES = 24 * 1024 * 1024;
 export const TYPES = {
   ...rpgTypes, ...operationsTypes,
@@ -246,7 +246,7 @@ export function parsePackage(raw) {
       !identifier(pkg.id) || !version(pkg.version) || !record(pkg.app) ||
       !version(pkg.app.min) || !version(pkg.app.max) ||
       compareVersions(pkg.app.min, pkg.app.max) > 0 || compareVersions(APP_VERSION, pkg.app.min) < 0 ||
-      (compareVersions(APP_VERSION, pkg.app.max) > 0 && !['0.4.0', '0.5.0', '0.6.0', '0.7.0', '0.8.0'].includes(pkg.app.max)) ||
+      (compareVersions(APP_VERSION, pkg.app.max) > 0 && !['0.4.0', '0.5.0', '0.6.0', '0.7.0', '0.8.0', '0.9.0'].includes(pkg.app.max)) ||
       !list(pkg.entries, validEntry, 2000) || !optional(pkg.manifest, manifest)) throw new Error('パッケージ形式、対応バージョン、必須項目を確認してください。');
   if (new Set(pkg.entries.map(entry => entry.id)).size !== pkg.entries.length) throw new Error('コンテンツIDが重複しています。');
   return pkg;

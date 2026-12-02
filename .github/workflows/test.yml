@@ -19,6 +19,7 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/build-offline.mjs && git diff --exit-code -- sw.js
+      - run: node scripts/validate-package.mjs content/templates/authoring-sample.json
       - run: node --test tests/*.test.mjs
   browser:
     runs-on: ubuntu-24.04

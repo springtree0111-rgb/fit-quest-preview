@@ -24,12 +24,12 @@ export function dashboard(host, entries, player) {
   host.replaceChildren();
   if (host.hidden) return;
   const counts = [
-    [data.chests.filter(row => row.opened === null).length, '未開封の宝箱'],
-    [bulletins(entries, player).filter(row => !data.read.includes(row.id)).length, '未読のお知らせ'],
-    [entries.filter(row => row.type === 'festival' && visibility(entries, row, player) === 'full' && festivalPhase(row, player) === 'active').length, '開催中のイベント'],
-    [Object.values(player.rpg?.quests ?? {}).filter(row => !row.claimed && (!socialOf(player).privacy || !row.private)).length, 'クエスト報酬'],
-  ].filter(([n]) => n).slice(0, 3);
-  const open = node('button', counts.length ? counts.map(([n, label]) => label + ' ' + n).join(' ・ ') : 'ショップ・宝箱・イベント', host);
+    ['boxes', data.chests.filter(row => row.opened === null).length, '未開封の宝箱'],
+    ['news', bulletins(entries, player).filter(row => !data.read.includes(row.id)).length, '未読のお知らせ'],
+    ['events', entries.filter(row => row.type === 'festival' && visibility(entries, row, player) === 'full' && festivalPhase(row, player) === 'active').length, '開催中のイベント'],
+    ['quests', Object.values(player.rpg?.quests ?? {}).filter(row => !row.claimed && (!socialOf(player).privacy || !row.private)).length, 'クエスト報酬'],
+  ].filter(([key, n]) => n && data.settings.dashboardParts?.[key] !== false).slice(0, 3);
+  const open = node('button', counts.length ? counts.map(([, n, label]) => label + ' ' + n).join(' ・ ') : 'ショップ・宝箱・イベント', host);
   open.type = 'button';
   open.dataset.action = 'go';
   open.dataset.id = '運営メニュー';
@@ -372,6 +372,16 @@ export function mountOperations(host, entries, player, save, lab) {
       for (const [key, label] of [['sound', '開封音'], ['simple', '演出の簡略化'], ['dashboard', 'ホームの運営情報']]) {
         const input = field(body, label); input.type = 'checkbox'; input.checked = data.settings[key];
         input.onchange = () => perform(draft => { commerce(draft).settings[key] = input.checked; return true; });
+      }
+      for (const [key, label] of [['boxes', '宝箱'], ['news', 'お知らせ'], ['events', 'イベント'], ['quests', 'クエスト報酬']]) {
+        const input = field(body, 'ホームに表示：' + label);
+        input.type = 'checkbox';
+        input.checked = data.settings.dashboardParts?.[key] !== false;
+        input.onchange = () => perform(draft => {
+          const parts = commerce(draft).settings.dashboardParts ??= {};
+          parts[key] = input.checked;
+          return true;
+        });
       }
       button(body, '標準テーマに戻す', () => perform(draft => { commerce(draft).settings.theme = 'standard'; return true; }));
     }

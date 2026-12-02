@@ -17,6 +17,8 @@ const effects = value => record(value) && ['glow', 'instant'].includes(value.eff
 
 export function validCommerce(value) {
   return record(value) && value.schema === 1 &&
+    (value.talkDays === undefined || map(value.talkDays, days => list(days, row =>
+      record(row) && /^\d{4}-\d{2}-\d{2}$/.test(row.day) && timestamp(row.at), 2000))) &&
     list(value.ledger, row => record(row) && timestamp(row.at) && (row.id === undefined || identifier(row.id)) && Number.isSafeInteger(row.delta) &&
       integer(row.balance) && str(row.reason) && str(row.ref), 10000) &&
     list(value.chests, row => record(row) && identifier(row.id) && identifier(row.definition) && str(row.name) &&
@@ -27,10 +29,12 @@ export function validCommerce(value) {
     map(value.purchases, item => record(item) && integer(item.count) && timestamp(item.at)) &&
     map(value.claims, integer) && map(value.events, item => record(item) && timestamp(item.entered) && (item.root === undefined || identifier(item.root)) &&
       (item.until === undefined || timestamp(item.until)) && map(item.stages, stage => record(stage) &&
-        timestamp(stage.earned) && (stage.claimed === null || timestamp(stage.claimed)) && prize(stage.prize) && str(stage.name))) &&
+        timestamp(stage.earned) && (stage.claimKey === undefined || str(stage.claimKey, 180)) && (stage.claimed === null || timestamp(stage.claimed)) && prize(stage.prize) && str(stage.name))) &&
     list(value.read, identifier) && list(value.favorites, identifier) &&
     map(value.acquired, item => record(item) && timestamp(item.at) && (item.event === null || identifier(item.event))) &&
     record(value.settings) && ['sound', 'simple', 'dashboard'].every(key => typeof value.settings[key] === 'boolean') &&
+    (value.settings.dashboardParts === undefined || record(value.settings.dashboardParts) &&
+      Object.entries(value.settings.dashboardParts).every(([key, part]) => ['boxes', 'news', 'events', 'quests'].includes(key) && typeof part === 'boolean')) &&
     ['standard', 'forest', 'dusk'].includes(value.settings.theme);
 }
 
@@ -45,4 +49,13 @@ export function transact(state, before, reason, ref = '', now = Date.now()) {
 export function markAcquired(state, id, now = Date.now(), event = null) {
   const saved = commerce(state).acquired;
   if (!Object.hasOwn(saved, id)) saved[id] = { at: now, event };
+}
+
+export function recordTalkDay(state, character, day, at = Date.now()) {
+  const days = commerce(state).talkDays ??= {};
+  if (!Object.hasOwn(days, character)) days[character] = [];
+  const history = days[character];
+  if (history.some(row => row.day === day)) return;
+  history.push({ day, at });
+  if (history.length > 2000) history.shift();
 }

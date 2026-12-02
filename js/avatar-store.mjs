@@ -1,11 +1,11 @@
-import { emptyStudio, validStudio } from './avatar-model.mjs';
+import { assetSize, emptyStudio, validStudio } from './avatar-model.mjs';
 
 export const STUDIO_DB = 'fitquest-preview:avatar';
 export const maxStudioBytes = 96 * 1024 * 1024;
 
 export function checkedStudio(value) {
   if (!validStudio(value, true)) throw new Error('アバター保存の内容を確認してください。');
-  const total = Object.values(value.assets).reduce((sum, asset) => sum + asset.blob.size, 0);
+  const total = Object.values(value.assets).reduce((sum, asset) => sum + assetSize(asset), 0);
   if (total > maxStudioBytes) throw new Error('画像の保存上限（96 MiB）を超えています。');
   return value;
 }
@@ -19,16 +19,30 @@ export function openAvatarStore(indexedDB) {
       const db = request.result;
       const initial = emptyStudio();
       const repo = {
-        read: () => transaction((store, current, created) => {
-          if (created) store.put(current, 'studio');
-          return current;
-        }),
-        commit: (revision, update) => transaction((store, current) => {
+        read: async () => {
+          const studio = await transaction((store, current, created) => {
+            if (created) store.put(current, 'studio');
+            return current;
+          });
+          for (const [id, asset] of Object.entries(studio.assets)) {
+            // 以前のプレビューで保存したBlobも、次の保存時に互換形式へ移す。
+            if (asset.blob instanceof Blob) {
+              const { blob, width, height } = asset;
+              studio.assets[id] = { bytes: new Uint8Array(await blob.arrayBuffer()), mime: blob.type, width, height };
+            }
+          }
+          return studio;
+        },
+        commit: async (revision, update) => {
+          const current = await repo.read();
           if (revision !== current.revision) throw new Error('別のタブで更新されました。画面を開き直してください。');
           const next = checkedStudio({ ...update(current), revision: revision + 1 });
-          store.put(next, 'studio');
-          return next;
-        }),
+          return transaction((store, observed) => {
+            if (observed.revision !== revision) throw new Error('別のタブで更新されました。画面を開き直してください。');
+            store.put(next, 'studio');
+            return next;
+          });
+        },
       };
       function transaction(work) {
         return new Promise((complete, fail) => {

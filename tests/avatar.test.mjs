@@ -8,7 +8,7 @@ import { dress, garmentImage, purchaseGarment } from '../js/wardrobe.mjs';
 import { fresh, decode } from '../js/storage.mjs';
 
 const date = '2026-12-01';
-const asset = { blob: new Blob(['fixture'], { type: 'image/png' }), width: 10, height: 10 };
+const asset = { bytes: new Uint8Array([1, 2, 3]), mime: 'image/png', width: 10, height: 10 };
 
 test('legacy XP seeds avatar growth once; real sets distribute XP with per-day caps', () => {
   const player = fresh();

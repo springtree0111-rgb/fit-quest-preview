@@ -21,6 +21,10 @@ export const fixedFields = {
 const avatarView = value => ['front', 'side', 'back'].includes(value);
 const modeKey = value => typeof value === 'string' && Object.hasOwn(modes, value);
 const short = value => typeof value === 'string' && value.length <= 300;
+export const assetSize = asset => asset.bytes instanceof Uint8Array ? asset.bytes.byteLength : asset.blob?.size;
+export const assetMime = asset => asset.bytes instanceof Uint8Array ? asset.mime : asset.blob?.type;
+export const assetBlob = asset => asset.bytes instanceof Uint8Array
+  ? new Blob([asset.bytes], { type: asset.mime }) : asset.blob;
 const note = value => typeof value === 'string' && value.length <= 4000;
 const optional = (value, validator) => value === null || validator(value);
 const namedMap = (value, validator) => record(value) && Object.entries(value).every(([id, entry]) => identifier(id) && validator(entry));
@@ -161,8 +165,8 @@ export function validStudio(studio, allowMissing = false) {
       !record(studio.style) || !avatarView(studio.style.view) || !short(studio.style.subject) ||
       !['pose', 'expression', 'background'].every(key => short(studio.style[key])) ||
       !optional(studio.style.outfit, identifier) || !namedMap(studio.wardrobe, identifier) ||
-      !namedMap(studio.assets, asset => record(asset) && asset.blob instanceof Blob &&
-        mimeTypes.includes(asset.blob.type) && asset.blob.size > 0 && asset.blob.size <= maxImageBytes &&
+      !namedMap(studio.assets, asset => record(asset) && (asset.bytes instanceof Uint8Array || asset.blob instanceof Blob) &&
+        mimeTypes.includes(assetMime(asset)) && assetSize(asset) > 0 && assetSize(asset) <= maxImageBytes &&
         integer(asset.width) && integer(asset.height) && asset.width > 0 && asset.height > 0 &&
         Math.max(asset.width, asset.height) <= maxSide && asset.width * asset.height <= maxPixels)) return false;
   const asset = id => identifier(id) && (allowMissing || Object.hasOwn(studio.assets, id));

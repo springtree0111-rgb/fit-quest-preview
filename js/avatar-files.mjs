@@ -1,4 +1,4 @@
-import { maxImageBytes, maxPixels, maxSide, mimeTypes, validStudio } from './avatar-model.mjs';
+import { assetBlob, maxImageBytes, maxPixels, maxSide, mimeTypes, validStudio } from './avatar-model.mjs';
 import { checkedStudio, maxStudioBytes } from './avatar-store.mjs';
 import { identifier, record } from './conditions.mjs';
 
@@ -31,7 +31,7 @@ export async function imageAsset(input) {
     // プライバシー情報を含むコンテナや画像メタデータを保存しない。
     const blob = await new Promise(resolve => canvas.toBlob(resolve, mime, 0.92));
     if (!blob || blob.size > maxImageBytes) throw new Error('保存用画像が8 MiBを超えています。解像度を下げてください。');
-    return { blob, width, height };
+    return { bytes: new Uint8Array(await blob.arrayBuffer()), mime: blob.type, width, height };
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -49,7 +49,7 @@ function dataUrl(blob) {
 export async function exportStudio(studio, includeImages) {
   const assets = {};
   if (includeImages) {
-    for (const [id, { blob }] of Object.entries(studio.assets)) assets[id] = await dataUrl(blob);
+    for (const [id, asset] of Object.entries(studio.assets)) assets[id] = await dataUrl(assetBlob(asset));
   }
   return { format: 'fitquest-avatar-backup', schema: 1, studio: { ...studio, assets } };
 }

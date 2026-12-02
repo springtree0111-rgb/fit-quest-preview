@@ -1,6 +1,6 @@
 import { muscles } from './catalog.mjs';
 import { avatarExperience, growthProgress, growthThresholds, levelsFor, todayKey } from './avatar-growth.mjs';
-import { allReadings, approveImage, daysFrom, fixedFields, generationRequest, latestImage, modes, restoreImage, styledImage,
+import { allReadings, approveImage, assetBlob, daysFrom, fixedFields, generationRequest, latestImage, modes, restoreImage, styledImage,
   updateStatus, validThresholds, views } from './avatar-model.mjs';
 import { downloadBlob, exportStudio, imageAsset, importStudio } from './avatar-files.mjs';
 import { clearUnused } from './avatar-store.mjs';
@@ -29,7 +29,7 @@ function images(studio) {
         node('p', '画像が端末にありません。', parent);
         return undefined;
       }
-      if (asset && !urls.has(id)) urls.set(id, URL.createObjectURL(asset.blob));
+      if (asset && !urls.has(id)) urls.set(id, URL.createObjectURL(assetBlob(asset)));
       const img = node('img', undefined, parent);
       img.src = asset ? urls.get(id) : template(fallback);
       img.alt = label;
@@ -212,7 +212,7 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab) {
         if (!confirm('非公開画像の場合があります。画像を端末へ書き出しますか？')) return;
         const asset = Object.hasOwn(studio.assets, id) ? studio.assets[id] : undefined;
         if (id && !asset) throw new Error('参照画像がこの端末にありません。画像込みのバックアップを復元してください。');
-        const blob = asset?.blob ?? await fetch(template(request.view)).then(response => response.blob());
+        const blob = asset ? assetBlob(asset) : await fetch(template(request.view)).then(response => response.blob());
         downloadBlob(filename + '.' + blob.type.split('/')[1], blob);
       }));
     }

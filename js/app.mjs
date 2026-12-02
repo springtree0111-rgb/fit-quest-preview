@@ -110,7 +110,7 @@ async function update(action, id) {
     case 'tempo': {
       const reps = Number(value('r' + id));
       if (!Number.isInteger(reps) || reps < 1 || reps > 100) return alert('ガイドの回数は1〜100回で入力してください。');
-      guide.tempo(reps, state.tempo[id] ?? catalog[id].tempo, state.voiceRate);
+      guide.tempo(reps, state.tempo[id] ?? catalog[id].tempo, state.voiceRate, catalog[id].form);
       return;
     }
     case 'start':

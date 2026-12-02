@@ -6,18 +6,22 @@ export function createGuide(display) {
   const speech = window.speechSynthesis;
   const idle = 'ガイド・休憩タイマー';
   let countdown;
+  let preparationTimeout;
+  let preparation;
 
-
-  function speak(text, rate) {
+  function speak(text, rate, onEnd) {
     if (!speech || !window.SpeechSynthesisUtterance) return;
     speech.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'ja-JP';
     utterance.rate = rate;
+    if (onEnd) utterance.addEventListener('end', onEnd, { once: true });
     speech.speak(utterance);
   }
 
   function stop(message = idle) {
+    preparation = null;
+    clearTimeout(preparationTimeout);
     clearInterval(countdown);
     speech?.cancel();
     display(message);
@@ -46,8 +50,39 @@ export function createGuide(display) {
     speak(text, rate);
   }
 
-  function tempo(reps, durations, rate) {
+  function tempo(reps, durations, rate, tip) {
     stop();
+    const introduction = tip + ' これを意識してください。それでは始めます。';
+    display(introduction);
+
+    function beginCountdown() {
+      if (preparation !== beginCountdown) return;
+      preparation = null;
+      clearTimeout(preparationTimeout);
+      const deadline = performance.now() + 3000;
+      let previousSecond;
+      function tick() {
+        const seconds = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
+        if (!seconds) {
+          clearInterval(countdown);
+          exercise(reps, durations, rate);
+        } else if (seconds !== previousSecond) {
+          previousSecond = seconds;
+          display('開始まで ' + seconds + ' 秒');
+          speak(String(seconds), rate);
+        }
+      }
+      countdown = setInterval(tick, 40);
+      tick();
+    }
+
+    preparation = beginCountdown;
+    // 音声が利用できない場合も、コツを読んで姿勢を整える時間を確保する。
+    preparationTimeout = setTimeout(beginCountdown, Math.max(4000, introduction.length * 250 / rate));
+    speak(introduction, rate, beginCountdown);
+  }
+
+  function exercise(reps, durations, rate) {
     const milliseconds = durations.map(seconds => Math.round(seconds * 1000));
     let total = 0;
     const ends = milliseconds.map(duration => (total += duration));
@@ -71,7 +106,7 @@ export function createGuide(display) {
       const seconds = Math.ceil(remaining / 1000);
       const step = rep * phases.length + phase;
       if (step !== previousStep) {
-        speak(cues[phase], rate);
+        speak(step === 0 ? 'スタート。' + cues[phase] : cues[phase], rate);
       } else if (seconds !== previousSecond) {
         speak(String(seconds), rate);
       }

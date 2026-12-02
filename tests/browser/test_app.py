@@ -270,7 +270,10 @@ class BrowserTests(unittest.TestCase):
     def test_countdown_sequence_progress_and_stop(self):
         self.page.add_init_script(
             """window.speechLog = [];
-            speechSynthesis.speak = utterance => speechLog.push(utterance.text);
+            speechSynthesis.speak = utterance => {
+                window.lastUtterance = utterance;
+                speechLog.push(utterance.text);
+            };
             speechSynthesis.cancel = () => speechLog.push('cancel');"""
         )
         self.page.reload()
@@ -278,8 +281,22 @@ class BrowserTests(unittest.TestCase):
         self.start()
         self.page.locator("#r0").fill("1")
         self.action("tempo", 0).click()
-        expect(self.page.locator("#clock")).to_have_text("1 / 1 レップ · 動かす · 残り 3 秒")
+        clock = self.page.locator("#clock")
+        tip = "肩をすくめず、手首を自然な位置に保ちましょう。"
+        introduction = tip + " これを意識してください。それでは始めます。"
+        expect(clock).to_contain_text(tip)
         progress = self.page.locator("#guide-progress")
+        expect(progress).to_be_hidden()
+        self.page.clock.run_for(3500)
+        expect(clock).to_contain_text(tip)
+        self.page.evaluate("lastUtterance.dispatchEvent(new Event('end'))")
+        expect(clock).to_have_text("開始まで 3 秒")
+        self.page.clock.run_for(1000)
+        expect(clock).to_have_text("開始まで 2 秒")
+        self.page.clock.run_for(1000)
+        expect(clock).to_have_text("開始まで 1 秒")
+        self.page.clock.run_for(1040)
+        expect(clock).to_have_text("1 / 1 レップ · 動かす · 残り 3 秒")
         expect(progress).to_be_visible()
         expect(progress).to_have_attribute("max", "3000")
         self.page.clock.run_for(1100)
@@ -291,7 +308,8 @@ class BrowserTests(unittest.TestCase):
         calls = self.page.evaluate("speechLog")
         self.assertEqual(
             [cue for cue in calls if cue != "cancel"],
-            ["押して", "2", "1", "キープ", "1", "戻して", "3", "2", "1", "準備", "1", "終了"],
+            [introduction, "3", "2", "1", "スタート。押して", "2", "1", "キープ", "1",
+             "戻して", "3", "2", "1", "準備", "1", "終了"],
         )
         self.assertTrue(all(calls[index - 1] == "cancel" for index, cue in enumerate(calls) if cue != "cancel"))
 
@@ -301,6 +319,8 @@ class BrowserTests(unittest.TestCase):
         self.page.wait_for_function("(key) => JSON.parse(localStorage.getItem(key)).tempo[0]?.[0] === 2.5", arg=SAVE_KEY)
         self.page.locator("#r0").fill("2")
         self.action("tempo", 0).click()
+        self.page.evaluate("lastUtterance.dispatchEvent(new Event('end'))")
+        self.page.clock.run_for(3040)
         expect(progress).to_have_attribute("max", "2500")
         self.page.clock.run_for(11000)
         expect(self.page.locator("#clock")).to_contain_text("2 / 2 レップ")
@@ -309,3 +329,34 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.locator("#clock")).to_have_text("停止")
         expect(progress).to_be_hidden()
         self.assertEqual(self.page.evaluate("speechLog.at(-1)"), "cancel")
+
+    def test_stop_during_guide_preparation(self):
+        self.page.add_init_script(
+            """speechSynthesis.speak = utterance => window.lastUtterance = utterance;
+            speechSynthesis.cancel = () => {};"""
+        )
+        self.page.reload()
+        self.page.clock.install()
+        self.start()
+        clock = self.page.locator("#clock")
+        for during_countdown in (False, True):
+            self.action("tempo", 0).click()
+            if during_countdown:
+                self.page.evaluate("lastUtterance.dispatchEvent(new Event('end'))")
+                expect(clock).to_have_text("開始まで 3 秒")
+            self.action("stop").click()
+            self.page.evaluate("lastUtterance.dispatchEvent(new Event('end'))")
+            self.page.clock.run_for(30000)
+            expect(clock).to_have_text("停止")
+            expect(self.page.locator("#guide-progress")).to_be_hidden()
+
+    def test_guide_falls_back_when_speech_does_not_finish(self):
+        self.page.add_init_script("speechSynthesis.speak = () => {}; speechSynthesis.cancel = () => {};")
+        self.page.reload()
+        self.page.clock.install()
+        self.start()
+        self.action("tempo", 0).click()
+        self.page.clock.run_for(4000)
+        expect(self.page.locator("#clock")).to_contain_text("肩をすくめず")
+        self.page.clock.run_for(20000)
+        expect(self.page.locator("#guide-progress")).to_be_visible()

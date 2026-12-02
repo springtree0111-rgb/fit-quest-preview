@@ -1,3 +1,4 @@
+import { baseAsset, regionGrowth, validBase } from './avatar-base.mjs';
 import { muscles } from './catalog.mjs';
 import { dateKey, levelsFor, todayKey, zeroParts } from './avatar-growth.mjs';
 import { avatarExperience, growthProgress, growthThresholds } from './avatar-growth.mjs';
@@ -78,23 +79,43 @@ export function allReadings(studio, state) {
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
+const designId = studio => studio.base ? studio.base.id + '-' + studio.base.version : null;
+const forDesign = (studio, image) => !studio.base || image.design === designId(studio) || image.restoredFor === designId(studio);
+
 export function latestImage(studio, mode, view) {
-  return studio.images.findLast(image => image.mode === mode && image.view === view);
+  return studio.images.findLast(image => image.mode === mode && image.view === view && forDesign(studio, image));
 }
 
 export function styledImage(studio, mode) {
   const { view, pose, expression, background } = studio.style;
-  return studio.images.findLast(image => image.mode === mode && image.view === view &&
+  return studio.images.findLast(image => image.mode === mode && image.view === view && forDesign(studio, image) &&
     image.pose === pose && image.expression === expression && image.background === background);
+}
+
+function progressPercent(xp, thresholds) {
+  const { level, nextXp } = growthProgress(xp, thresholds);
+  return nextXp ? Math.floor(100 * (xp - thresholds[level]) / (thresholds[level + 1] - thresholds[level])) : 100;
+}
+
+function imageChange(studio, state, previous) {
+  const thresholds = studio.thresholds ?? growthThresholds;
+  const xp = avatarExperience(state);
+  const before = previous?.levels ?? studio.initialLevels;
+  const levels = levelsFor(state, thresholds);
+  const progress = Object.fromEntries(muscles.map(part => [part, progressPercent(xp[part], thresholds)]));
+  const oldProgress = previous?.levelProgress ?? (previous ? null : zeroParts());
+  const changedParts = muscles.filter(part => levels[part] > before[part] ||
+    (levels[part] === before[part] && oldProgress && progress[part] - oldProgress[part] >= (studio.progressStep ?? 20)));
+  return { xp, before, levels, progress, changedParts, thresholds };
 }
 
 export function updateStatus(studio, state, view, date = todayKey(), timestamp = Date.now()) {
   const previous = latestImage(studio, 'game', view);
-  const levels = levelsFor(state, studio.thresholds ?? undefined);
-  const since = previous?.date ?? studio.date;
+  const { levels, changedParts } = imageChange(studio, state, previous);
+  const since = previous?.date ?? studio.base?.installed ?? studio.date;
   const elapsed = Math.floor((previous?.appliedAt === undefined ? Date.parse(date) - Date.parse(since) : timestamp - previous.appliedAt) / 86400000);
-  const changed = muscles.some(part => levels[part] !== (previous?.levels ?? studio.initialLevels)[part]);
-  return { due: elapsed >= studio.interval && changed, daysLeft: Math.max(0, studio.interval - elapsed), changed, levels };
+  const changed = changedParts.length > 0;
+  return { due: elapsed >= studio.interval && changed, daysLeft: Math.max(0, studio.interval - elapsed), changed, levels, changedParts };
 }
 
 export function generationRequest(studio, state, mode, view, date = todayKey(), id = crypto.randomUUID(), manual = false, timestamp = Date.now()) {
@@ -106,20 +127,20 @@ export function generationRequest(studio, state, mode, view, date = todayKey(), 
   if (studio.requests.some(r => r.mode === mode && r.view === view &&
     ['pending', 'generated'].includes(r.status))) throw new Error('処理中のリクエストを適用か却下してください。');
   if (!manual && mode === 'game' && !updateStatus(studio, state, view, date, timestamp).due) throw new Error('現時点では週間更新の対象外です。');
-  const anchor = previous?.date ?? studio.date;
+  const anchor = previous?.date ?? studio.base?.installed ?? studio.date;
   const cycle = mode === 'game' && !manual
     ? anchor + '-' + studio.interval + '-' + Math.floor((Date.parse(date) - Date.parse(anchor)) / (studio.interval * 86400000))
     : null;
   if (cycle && studio.requests.some(r => r.mode === mode && r.view === view && r.cycle === cycle)) {
     throw new Error('同じ更新期間のリクエストがあります。履歴から再取り込みしてください。');
   }
-  const current = mode === 'game' ? levelsFor(state, studio.thresholds ?? undefined) : zeroParts();
-  const xp = avatarExperience(state);
-  const levelProgress = mode === 'game' ? Object.fromEntries(muscles.map(part => {
-    const thresholds = studio.thresholds ?? growthThresholds;
-    const { level, nextXp } = growthProgress(xp[part], thresholds);
-    return [part, nextXp ? Math.floor(100 * (xp[part] - thresholds[level]) / (thresholds[level + 1] - thresholds[level])) : 100];
-  })) : null;
+  const change = imageChange(studio, state, previous);
+  const game = mode === 'game';
+  const current = game ? change.levels : zeroParts();
+  const currentXp = game ? { ...change.xp } : null;
+  const beforeXp = game ? previous?.xp ?? (previous ? null : zeroParts()) : null;
+  const levelProgress = game ? change.progress : null;
+  const changedParts = game ? change.changedParts : [];
   const before = previous?.levels ?? studio.initialLevels;
   const levelChange = Object.fromEntries(muscles.map(part => [part, current[part] - before[part]]));
   const cumulative = Object.fromEntries(muscles.map(part => [part, current[part] - studio.initialLevels[part]]));
@@ -130,13 +151,23 @@ export function generationRequest(studio, state, mode, view, date = todayKey(), 
   const { pose, expression, background, outfit } = studio.style;
   const prompt = [
     '同じ成人男性の2D全身イラストを1枚描いてください。', invariants, growthDirection,
-    `基準: ${studio.reference ?? '初期ダミー'}、前回: ${previous?.asset ?? '初期ダミー'}。`,
-    `視点は${views[view]}、ポーズは${pose}、表情は${expression}、背景は${background}、衣装は${outfit ?? 'ボクサーブリーフ'}。`,
+    `基準: ${baseAsset(studio, view) ?? studio.reference ?? '初期ダミー'}、前回: ${previous?.asset ?? baseAsset(studio, view) ?? '初期ダミー'}。`,
+    `視点は${views[view]}、ポーズは${pose}、表情は${expression}、背景は${background}、衣装は${outfit ?? (studio.base ? '基準の青い下着' : 'ボクサーブリーフ')}。`,
     '固定設定: ' + Object.entries(studio.fixed).filter(([, value]) => value).map(([key, value]) => fixedFields[key] + ' ' + value).join('、') + '。',
-    ...(mode === 'game' ? ['初期からの累積: ' + JSON.stringify(cumulative) + '。前回比: ' + JSON.stringify(levelChange) + '。ゲーム内レベル進捗（％）: ' + JSON.stringify(levelProgress) + '。'] : []),
+    ...(game ? [
+      '変更する部位: ' + (changedParts.map(part => part + '＝' + regionGrowth[part]).join('、') || 'なし') + '。それ以外の部位の筋肉は維持。',
+      '運動だけで体脂肪を減らしたりシックスパックを強調したりしない。顔、身長、骨格、脚の長さ、頭身を維持。',
+      '初期からの累積: ' + JSON.stringify(cumulative) + '。前回比: ' + JSON.stringify(levelChange) + '。ゲーム内レベル進捗（％）: ' + JSON.stringify(levelProgress) + '。'] : []),
   ].join('\n');
   return {
-    id, avatarId: 'self-' + mode, mode, view, date, cycle, reference: studio.reference, previous: previous?.asset ?? null,
+    id, avatarId: 'self-' + mode, mode, view, date, cycle,
+    createdAt: timestamp, design: designId(studio), designVersion: studio.base?.version ?? null,
+    master: baseAsset(studio, 'reference') ?? studio.reference,
+    reference: baseAsset(studio, view) ?? studio.reference, previous: previous?.asset ?? baseAsset(studio, view) ?? null,
+    initialXp: game ? zeroParts() : null, beforeXp, currentXp,
+    xpChange: beforeXp ? Object.fromEntries(muscles.map(part => [part, currentXp[part] - beforeXp[part]])) : null,
+    caps: Object.fromEntries(muscles.map(part => [part, change.thresholds.length - 1])),
+    changedParts, unchangedParts: muscles.filter(part => !changedParts.includes(part)),
     initial: { ...studio.initialLevels }, before: { ...before }, current, levelChange, cumulative, levelProgress,
     cap: '自然な細マッチョ体型', maxLevel: studio.thresholds?.length - 1 || 6, fixed: { ...studio.fixed },
     outfit, pose, expression, background, artStyle: studio.fixed.style || '成人男性の漫画・アニメ調',
@@ -150,7 +181,7 @@ export function approveImage(studio, requestId, date = todayKey(), appliedAt) {
   if (!request || request.status !== 'generated' || !request.asset || !studio.assets[request.asset]) throw new Error('承認対象の画像がありません。');
   studio.images.push({ id: crypto.randomUUID(), request: request.id, asset: request.asset,
     mode: request.mode, view: request.view, date, appliedAt, targetDate: request.date,
-    levels: { ...request.current }, workout: request.workout, outfit: request.outfit,
+    levels: { ...request.current }, xp: request.currentXp, levelProgress: request.levelProgress, design: request.design, workout: request.workout, outfit: request.outfit,
     pose: request.pose, expression: request.expression, background: request.background });
   request.status = 'applied';
 }
@@ -158,7 +189,7 @@ export function approveImage(studio, requestId, date = todayKey(), appliedAt) {
 export function restoreImage(studio, id, date = todayKey(), appliedAt) {
   const image = studio.images.find(item => item.id === id);
   if (!image) throw new Error('復元できる画像がありません。');
-  studio.images.push({ ...image, id: crypto.randomUUID(), date, appliedAt });
+  studio.images.push({ ...image, id: crypto.randomUUID(), date, appliedAt, restoredFor: designId(studio) });
   for (const key of ['view', 'pose', 'expression', 'background']) {
     if (image[key] !== undefined) studio.style[key] = image[key];
   }
@@ -177,6 +208,9 @@ export function validStudio(studio, allowMissing = false) {
         integer(asset.width) && integer(asset.height) && asset.width > 0 && asset.height > 0 &&
         Math.max(asset.width, asset.height) <= maxSide && asset.width * asset.height <= maxPixels)) return false;
   const asset = id => identifier(id) && (allowMissing || Object.hasOwn(studio.assets, id));
+  if (studio.base !== undefined && !validBase(studio.base, asset)) return false;
+  if (studio.progressStep !== undefined && (!integer(studio.progressStep) || studio.progressStep < 1 || studio.progressStep > 100)) return false;
+  const snapshot = (value, max) => value == null || (record(value) && muscles.every(part => integer(value[part]) && value[part] <= max));
   const unique = rows => Array.isArray(rows) && rows.length <= 3000 && rows.every(item => record(item) && identifier(item.id)) &&
     new Set(rows.map(item => item.id)).size === rows.length;
   if (!optional(studio.reference, asset) || !unique(studio.photos) || !unique(studio.readings) ||
@@ -193,10 +227,16 @@ export function validStudio(studio, allowMissing = false) {
     asset(photo.asset) && note(photo.memo)) &&
     studio.images.every(image => ids.has(image.request) && asset(image.asset) && modeKey(image.mode) &&
       avatarView(image.view) && day(image.date) && (image.appliedAt === undefined || integer(image.appliedAt)) && day(image.targetDate) && parts(image.levels) &&
+      snapshot(image.xp, Number.MAX_SAFE_INTEGER) && snapshot(image.levelProgress, 100) &&
+      (image.design == null || identifier(image.design)) && (image.restoredFor == null || identifier(image.restoredFor)) &&
       optional(image.outfit, identifier) &&
       ['pose', 'expression', 'background'].every(key => image[key] === undefined || short(image[key])) && workout(image.workout)) &&
     studio.requests.every(r => modeKey(r.mode) && r.avatarId === 'self-' + r.mode && avatarView(r.view) &&
-      day(r.date) && (r.cycle == null || short(r.cycle)) && optional(r.reference, asset) && optional(r.previous, asset) && optional(r.asset, asset) &&
+      day(r.date) && (r.createdAt === undefined || integer(r.createdAt)) &&
+      (r.master === undefined || optional(r.master, asset)) &&
+      (r.design == null || identifier(r.design)) &&
+      snapshot(r.currentXp, Number.MAX_SAFE_INTEGER) && snapshot(r.beforeXp, Number.MAX_SAFE_INTEGER) && snapshot(r.levelProgress, 100) &&
+      (r.cycle == null || short(r.cycle)) && optional(r.reference, asset) && optional(r.previous, asset) && optional(r.asset, asset) &&
       ['pending', 'generated', 'applied', 'rejected'].includes(r.status) && parts(r.initial) && parts(r.before) &&
       parts(r.current) && record(r.levelChange) && record(r.cumulative) &&
       muscles.every(part => Number.isSafeInteger(r.levelChange[part]) && Number.isSafeInteger(r.cumulative[part])) &&

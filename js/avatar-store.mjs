@@ -94,9 +94,9 @@ export function makeLab(date) {
 }
 
 export function referencedAssets(studio) {
-  return new Set([studio.reference, ...studio.photos.map(item => item.asset),
+  return new Set([studio.reference, ...Object.values(studio.base?.assets ?? {}), ...studio.photos.map(item => item.asset),
     ...studio.images.map(item => item.asset),
-    ...studio.requests.flatMap(item => [item.asset, item.reference, item.previous])].filter(Boolean));
+    ...studio.requests.flatMap(item => [item.asset, item.reference, item.previous, item.master])].filter(Boolean));
 }
 
 export function clearUnused(studio) {

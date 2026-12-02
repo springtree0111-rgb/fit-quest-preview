@@ -1,3 +1,5 @@
+import { applyBase, baseAsset, faceKeys, restoreBase } from './avatar-base.mjs';
+import { buildBasePackage, readBasePackage } from './avatar-base-files.mjs';
 import { dayStart } from './game-clock.mjs';
 import { muscles } from './catalog.mjs';
 import { avatarExperience, growthProgress, growthThresholds, levelsFor, todayKey } from './avatar-growth.mjs';
@@ -8,7 +10,7 @@ import { clearUnused } from './avatar-store.mjs';
 import { choose, comparison, filePicker, input, measurementsPanel, photosPanel, readingDetails } from './body-view.mjs';
 import { button, createMedia, field, jsonDownload, node } from './content-view.mjs';
 import { canMeet } from './social.mjs';
-import { socialOf } from './social-state.mjs';
+import { socialOf, writableSocial } from './social-state.mjs';
 import { availableGarments, dress, garmentImage, ownedGarment, purchaseGarment, wearingForHome } from './wardrobe.mjs';
 
 const angles = Object.entries(views).slice(0, 3);
@@ -26,7 +28,7 @@ function images(studio) {
     paint(parent, id, label, fallback) {
       const assets = studio().assets;
       const asset = Object.hasOwn(assets, id) ? assets[id] : undefined;
-      if (!asset && !fallback) {
+      if (!asset && (id || !fallback)) {
         node('p', '画像が端末にありません。', parent);
         return undefined;
       }
@@ -57,7 +59,7 @@ export function mountAvatarHome(host, studio, state, library) {
     figure.className = 'avatar-figure';
     host.querySelector('.avatar')?.remove();
     if (combination?.method !== 'full' || !media.show(figure, combination.asset)) {
-      painter.paint(figure, entry?.asset, modes[mode] + 'アバター ' + views[view], view);
+      painter.paint(figure, entry?.asset ?? baseAsset(studio, view), modes[mode] + 'アバター ' + views[view], view);
     }
     if (combination?.method === 'layer') media.show(figure, combination.asset)?.classList.add('avatar-layer');
     if (entry && !matched) node('small', '選択したポーズ・表情・背景の画像がないため、同じ視点の最新画像を表示しています。', host);
@@ -174,11 +176,11 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
     selectors(panel);
     const state = getPlayer();
     const previous = latestImage(studio, mode, view);
-    painter.paint(panel, previous?.asset, modes[mode] + 'の最新画像', view);
+    painter.paint(panel, previous?.asset ?? baseAsset(studio, view), modes[mode] + 'の最新画像', view);
     const pending = updateStatus(studio, state, view, currentDay(), timestamp());
     if (mode === 'game') {
       node('h3', 'ゲーム内の部位別成長', panel);
-      node('p', pending.due ? '週間更新が可能です。' : pending.changed ? '更新まで ' + pending.daysLeft + ' 日' : '画像に反映するレベル変化はありません。', panel);
+      node('p', pending.due ? '週間更新が可能です。' : pending.changed ? '更新まで ' + pending.daysLeft + ' 日' : '画像更新の条件を満たす成長はありません。', panel);
       const list = node('ul', undefined, panel);
       for (const part of muscles) {
         const { xp, level, nextXp, cap } = growthProgress(avatarExperience(state)[part], studio.thresholds ?? undefined);
@@ -205,12 +207,15 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
       rows.some(r => r.id === selectedRequest) ? selectedRequest : rows[0].id);
     picker.addEventListener('change', () => { selectedRequest = picker.value; render(); });
     const request = rows.find(item => item.id === picker.value);
+    if (request.createdAt) node('p', '依頼 ' + new Date(request.createdAt).toLocaleString('ja-JP'), panel);
+    if (request.changedParts?.length) node('p', '画像に反映する部位 ' + request.changedParts.join('・'), panel);
     const summary = node('details', undefined, panel);
     node('summary', '生成指示文', summary);
     node('pre', request.prompt, summary);
     button(panel, 'リクエストJSONを出力', () => jsonDownload('fitquest-request-' + request.id + '.json', request));
     button(panel, '生成指示文を出力', () => downloadBlob('fitquest-prompt.txt', new Blob([request.prompt], { type: 'text/plain' })));
-    for (const [label, id, filename] of [['基準画像を出力', request.reference, 'reference'], ['前回画像を出力', request.previous, 'previous']]) {
+    for (const [label, id, filename] of [['基準画像を出力', request.reference, 'reference'], ['前回画像を出力', request.previous, 'previous'],
+      ...(request.master && request.master !== request.reference ? [['マスター資料を出力', request.master, 'master-reference']] : [])]) {
       button(panel, label, () => run(async () => {
         if (!confirm('非公開画像の場合があります。画像を端末へ書き出しますか？')) return;
         const asset = Object.hasOwn(studio.assets, id) ? studio.assets[id] : undefined;
@@ -238,7 +243,13 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
       }, '画像を取り込みました。プレビューを確認してください。');
     }
     if (request.status === 'generated') {
-      painter.paint(panel, request.asset, '承認前の生成画像プレビュー');
+      const review = node('div', undefined, panel);
+      review.className = 'avatar-review';
+      painter.paint(review, baseAsset(studio, view), '初期画像', view);
+      painter.paint(review, request.previous, '前回画像', view);
+      painter.paint(review, request.asset, '承認前の生成画像プレビュー');
+      if (request.currentXp) node('p', '依頼時のゲーム内XP・レベル ' + muscles.map(part =>
+        part + ' ' + request.currentXp[part] + ' XP / Lv.' + request.current[part]).join('・'), panel);
       button(panel, '承認して適用', () => run(() => {
         if (!confirm('この画像を適用して成長アルバムへ登録しますか？')) return;
         return commit(draft => approveImage(draft, request.id, currentDay(), timestamp()), '画像を適用しました。', 'avatar');
@@ -257,7 +268,7 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
     selectors(panel);
     node('h3', modes[mode] + 'の成長アルバム', panel);
     const rows = studio.images.filter(image => image.mode === mode && image.view === view).slice().reverse();
-    const baseline = { id: 'initial', date: studio.date, levels: mode === 'game' ? studio.initialLevels : null };
+    const baseline = { id: 'initial', date: studio.base?.installed ?? studio.date, asset: baseAsset(studio, view), levels: mode === 'game' ? studio.initialLevels : null };
     const labels = [...rows.map(row => [row.id, row.date + ' · ' + row.id.slice(0, 6)]), [baseline.id, '初期画像']];
     const first = choose(panel, 'アルバム比較 1', labels, archiveA ?? 'initial');
     const second = choose(panel, 'アルバム比較 2', labels, archiveB ?? rows[0]?.id ?? 'initial');
@@ -292,6 +303,7 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
     for (const row of rows) {
       const item = node('article', undefined, panel);
       node('h4', row.date + ' · ' + views[row.view], item);
+      if (row.appliedAt) node('p', '適用 ' + new Date(row.appliedAt).toLocaleString('ja-JP'), item);
       button(item, 'この画像に復元', () => run(() => {
         if (!confirm('この画像を最新表示に戻しますか？')) return;
         return commit(draft => restoreImage(draft, row.id, currentDay(), timestamp()), '画像を復元しました。');
@@ -358,13 +370,18 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
     const interval = input(panel, '画像更新間隔（日）', studio.interval, 'number');
     interval.min = '1';
     interval.max = '90';
+    const step = input(panel, '同レベル内で必要な進捗差（ポイント）', studio.progressStep ?? 20, 'number');
+    step.min = '1';
+    step.max = '100';
     const thresholds = input(panel, '成長に必要な累計XP（カンマ区切り）', (studio.thresholds ?? growthThresholds).join(', '));
     button(panel, '固定設定を保存', () => run(() => {
       const values = thresholds.value.split(',').map(value => Number(value.trim()));
+      if (!step.checkValidity() || !Number.isInteger(step.valueAsNumber)) throw new Error('進捗差は1〜100の整数を指定してください。');
       if (!validThresholds(values)) throw new Error('0から始まる昇順のXPを設定してください。');
       return commit(draft => {
         draft.thresholds = values;
         draft.interval = Number(interval.value);
+        draft.progressStep = step.valueAsNumber;
         draft.fixed = Object.fromEntries(Object.entries(fixed).map(([key, control]) => [key, control.value]));
       }, '固定設定を保存しました。');
     }));
@@ -379,6 +396,51 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
       }, '基準画像を登録しました。');
     }));
     if (studio.reference) painter.paint(panel, studio.reference, '登録した基準画像');
+    node('h3', '非公開の本人アバター', panel);
+    if (studio.base) {
+      node('p', '基準デザイン版 ' + studio.base.version, panel);
+      const gallery = node('details', undefined, panel);
+      node('summary', '顔アイコンと表情', gallery);
+      gallery.addEventListener('toggle', () => {
+        if (!gallery.open || gallery.querySelector('img')) return;
+        const grid = node('div', undefined, gallery);
+        grid.className = 'avatar-review';
+        const labels = ['顔アイコン', '通常', '笑顔', '驚き', '考え中', '照れ', '意欲'];
+        faceKeys.forEach((key, i) => {
+          const item = node('figure', undefined, grid);
+          painter.paint(item, baseAsset(studio, key), labels[i]);
+          node('figcaption', labels[i], item);
+        });
+      });
+      button(panel, '本人・ゲームをホームに設定', () => run(async () => {
+        const saved = await savePlayer(draft => {
+          draft.mode = 'game';
+          writableSocial(draft).home = 'avatar';
+          return true;
+        });
+        if (!saved) throw new Error('ホームの設定を保存できませんでした。');
+        report('ホームの表示を設定しました。');
+      }));
+    } else {
+      const sheet = filePicker(panel, '本人デザイン資料（1280×853）');
+      button(panel, '端末内で切り出してパッケージ作成', () => run(async () => {
+        report('端末内で素材を切り出しています…');
+        const pkg = await buildBasePackage(sheet.files[0]);
+        if (disposed) return;
+        jsonDownload('fitquest-private-avatar-base.json', pkg);
+        report('非公開パッケージを作成しました。保存先のファイルを確認してください。');
+      }));
+      const pkgFile = input(panel, '非公開アバターパッケージJSON', '', 'file');
+      pkgFile.accept = '.json,application/json';
+      button(panel, '非公開パッケージを検証・登録', () => run(async () => {
+        report('画像と参照を検証中…');
+        const pkg = await readBasePackage(pkgFile.files[0]);
+        const { width, height } = pkg.assets.front;
+        if (disposed || !confirm('3方向の初期画像（' + width + '×' + height + '）と独立した顔素材・マスターを端末に登録しますか？')) return;
+        view = 'front';
+        return commit(draft => applyBase(draft, pkg, currentDay()), '初期画像を登録しました。過去の画像履歴と進行は維持されています。');
+      }));
+    }
     node('h3', '端末バックアップ', panel);
     node('p', '筋トレ・ゲーム内XP・所持衣装は、アプリ設定のプレイヤーバックアップも保存してください。', panel);
     const include = input(panel, '非公開画像もバックアップに含める', '', 'checkbox');
@@ -394,7 +456,7 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
       if (!confirm('アバターと身体管理の記録をバックアップの内容に置き換えますか？')) return;
       return commit(draft => {
         next.assets = { ...draft.assets, ...next.assets };
-        Object.assign(draft, next);
+        Object.assign(draft, restoreBase(draft, next));
       }, 'アバターバックアップを復元しました。');
     }));
     button(panel, '未参照の画像を削除', () => run(() => {

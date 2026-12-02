@@ -1,8 +1,11 @@
+import base64
 import functools
 import json
 import os
 import re
 import socket
+import struct
+import zlib
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
@@ -912,6 +915,83 @@ class BrowserTests(unittest.TestCase):
     def dummy_image(self):
         return {"name": "dummy.png", "mimeType": "image/png",
                 "buffer": (ROOT / "content" / "avatar" / "front.png").read_bytes()}
+
+    def test_v10a_private_sheet_crop_home_and_encrypted_transfer(self):
+        def chunk(kind, data):
+            return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+        pixels = (b"\x00" + b"\x80\x99\xb0" * 1280) * 853
+        png = (b"\x89PNG\r\n\x1a\n" +
+               chunk(b"IHDR", struct.pack(">IIBBBBB", 1280, 853, 8, 2, 0, 0, 0)) +
+               chunk(b"IDAT", zlib.compress(pixels)) + chunk(b"IEND", b""))
+        host = self.studio()
+        host.get_by_role("button", name="設定・バックアップ").click()
+        host.get_by_label("本人デザイン資料（1280×853）").set_input_files({
+            "name": "dummy-sheet.png", "mimeType": "image/png", "buffer": png})
+        with self.page.expect_download() as download:
+            host.get_by_role("button", name="端末内で切り出してパッケージ作成").click()
+        package = download.value.path()
+        invalid = json.loads(package.read_text())
+        self.assertEqual(base64.b64decode(invalid["assets"]["reference"].split(",", 1)[1]), png)
+        invalid["assets"]["front"] = "https://example.invalid/private.png"
+        host.get_by_label("非公開アバターパッケージJSON").set_input_files({
+            "name": "dummy-invalid.json", "mimeType": "application/json", "buffer": json.dumps(invalid).encode()})
+        host.get_by_role("button", name="非公開パッケージを検証・登録").click()
+        expect(host.get_by_role("status")).to_contain_text("画像バックアップの形式")
+        self.confirm_next()
+        host.get_by_label("非公開アバターパッケージJSON").set_input_files(package)
+        host.get_by_role("button", name="非公開パッケージを検証・登録").click()
+        expect(host.get_by_role("status")).to_contain_text("初期画像を登録しました")
+        host.get_by_text("顔アイコンと表情", exact=True).click()
+        expect(host.get_by_alt_text("意欲")).to_be_visible()
+
+        self.navigate("ホーム")
+        front = self.page.get_by_alt_text("ゲームアバター 正面", exact=True)
+        expect(front).to_be_visible()
+        front.evaluate("(image) => image.decode()")
+        self.assertEqual(front.evaluate("(image) => [image.naturalWidth, image.naturalHeight]"), [224, 745])
+        for width, height in ((390, 844), (820, 1180)):
+            self.page.set_viewport_size({"width": width, "height": height})
+            self.assert_no_horizontal_overflow(self.page, str(width))
+            self.assertLessEqual(front.bounding_box()["height"], 330)
+
+        host = self.studio()
+        for view, label in (("side", "側面"), ("back", "背面")):
+            host.get_by_label("アバターの視点").select_option(view)
+            image = host.get_by_alt_text("ゲームの最新画像", exact=True)
+            image.evaluate("(image) => image.decode()")
+            self.assertEqual(image.evaluate("(image) => image.src.startsWith('blob:')"), True)
+            self.assertEqual(image.evaluate("(image) => image.naturalWidth"), 224)
+        host.get_by_label("アバターモード").select_option("real")
+        expect(host.get_by_alt_text("リアルの最新画像", exact=True)).to_be_visible()
+
+        self.navigate("設定")
+        panel = self.page.locator("#transfer-host")
+        panel.get_by_label("アバター画像を含める").check()
+        password = "dummy-only-avatar-password"
+        panel.get_by_label("書き出し用パスワード", exact=True).fill(password)
+        panel.get_by_label("書き出し用パスワードの再入力", exact=True).fill(password)
+        with self.page.expect_download() as archive:
+            panel.get_by_role("button", name="移行ファイルを書き出す").click()
+        other_context = self.browser.new_context(accept_downloads=True)
+        self.addCleanup(other_context.close)
+        other = other_context.new_page()
+        other.goto(self.url)
+        self.navigate("設定", other)
+        backup = other.locator("#transfer-host")
+        backup.get_by_label("移行ファイルを選ぶ").set_input_files(archive.value.path())
+        backup.get_by_label("復号用パスワード", exact=True).fill(password)
+        backup.get_by_role("button", name="復号して確認").click()
+        expect(backup.get_by_role("status")).to_contain_text("整合性確認済み")
+        other.once("dialog", lambda dialog: dialog.accept())
+        backup.get_by_role("button", name="測定・アバターを復元").click()
+        expect(backup.get_by_role("status")).to_contain_text("測定・アバターを復元しました")
+        self.navigate("ホーム", other)
+        expect(other.get_by_alt_text("ゲームアバター 正面", exact=True)).to_have_attribute("src", re.compile("^blob:"))
+
+        self.action("privacy").click()
+        self.navigate("ホーム")
+        expect(self.page.get_by_alt_text("ゲームアバター 正面", exact=True)).to_have_count(0)
 
     def test_avatar_lab_weekly_snapshot_approval_and_quota(self):
         host = self.studio(lab=True)

@@ -99,3 +99,7 @@ dialog::backdrop{background:#0009}
 @media (prefers-reduced-motion: reduce) { .ops-reveal { animation: none; } }
 [data-theme="forest"] .ops-card { border-color: #579177; }
 [data-theme="dusk"] .ops-card { border-color: #997bd4; }
+
+.avatar-review { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .75rem; }
+.avatar-review figure { margin: 0; }
+.avatar-review img { height: auto; max-width: 100%; object-fit: contain; }

@@ -1,3 +1,4 @@
+import { restoreBase } from './avatar-base.mjs';
 import { practicalPayload } from './practical-migration.mjs';
 import { encryptBackup, decryptBackup, encryptedFile } from './backup-crypto.mjs';
 import { compareLineage, deviceLabelKey, lineageOf } from './lineage.mjs';
@@ -218,7 +219,7 @@ export function mountTransfer(host, getSnapshot, replace, getLibrary, getStudio,
       if (!selection.photos) for (const photo of current.photos) {
         if (Object.hasOwn(current.assets, photo.asset)) assets[photo.asset] = current.assets[photo.asset];
       }
-      await repo.commit(current.revision, () => ({ ...incomingStudio, assets,
+      await repo.commit(current.revision, () => restoreBase(current, { ...incomingStudio, assets,
         photos: selection.photos ? incomingStudio.photos : current.photos }), true);
       note({ restored: Date.now() });
       status.textContent = '測定・アバターを復元しました。';

@@ -10,7 +10,7 @@ function signature(bytes) {
   return '';
 }
 
-export async function imageAsset(input) {
+export async function imageAsset(input, { preserve = false } = {}) {
   if (!(input instanceof Blob) || !input.size || input.size > maxImageBytes) throw new Error('画像は8 MiB以下にしてください。');
   const mime = signature(new Uint8Array(await input.slice(0, 12).arrayBuffer()));
   if (!mimeTypes.includes(mime)) throw new Error('PNG・JPEG・WebPの画像を選択してください。');
@@ -24,6 +24,7 @@ export async function imageAsset(input) {
     if (!width || !height || Math.max(width, height) > maxSide || width * height > maxPixels) {
       throw new Error('画像は各辺4096px以下、合計1200万画素以下にしてください。');
     }
+    if (preserve) return { bytes: new Uint8Array(await input.arrayBuffer()), mime, width, height };
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
@@ -66,18 +67,23 @@ export async function importStudio(file) {
   const result = { ...metadata, assets: {} };
   if (!validStudio(result, true)) throw new Error('バックアップの記録を確認してください。');
   for (const [id, url] of Object.entries(encoded)) {
-    if (!identifier(id) || typeof url !== 'string' || url.length > Math.ceil(maxImageBytes * 4 / 3) + 64) {
-      throw new Error('画像バックアップのIDまたは容量を確認してください。');
-    }
-    const match = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(url);
-    if (!match) throw new Error('画像バックアップの形式が異なります。');
-    let bytes;
-    try { bytes = Uint8Array.from(atob(match[2]), char => char.charCodeAt(0)); }
-    catch { throw new Error('画像バックアップが破損しています。'); }
-    if (signature(bytes) !== match[1]) throw new Error('画像バックアップの形式が一致しません。');
-    result.assets[id] = await imageAsset(new Blob([bytes], { type: match[1] }));
+    if (!identifier(id)) throw new Error('画像バックアップのIDを確認してください。');
+    result.assets[id] = await decodeImageData(url, Object.values(metadata.base?.assets ?? {}).includes(id));
   }
   return checkedStudio(result);
+}
+
+export async function decodeImageData(url, preserve = false) {
+  if (typeof url !== 'string' || url.length > Math.ceil(maxImageBytes * 4 / 3) + 64) {
+    throw new Error('画像バックアップの形式または容量を確認してください。');
+  }
+  const match = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(url);
+  if (!match) throw new Error('画像バックアップの形式が異なります。');
+  let bytes;
+  try { bytes = Uint8Array.from(atob(match[2]), char => char.charCodeAt(0)); }
+  catch { throw new Error('画像バックアップが破損しています。'); }
+  if (signature(bytes) !== match[1]) throw new Error('画像バックアップの形式が一致しません。');
+  return imageAsset(new Blob([bytes], { type: match[1] }), { preserve });
 }
 
 export function downloadBlob(name, blob) {

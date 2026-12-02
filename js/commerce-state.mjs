@@ -17,8 +17,8 @@ const effects = value => record(value) && ['glow', 'instant'].includes(value.eff
 
 export function validCommerce(value) {
   return record(value) && value.schema === 1 &&
-    list(value.ledger, row => record(row) && timestamp(row.at) && Number.isSafeInteger(row.delta) &&
-      integer(row.balance) && str(row.reason) && str(row.ref)) &&
+    list(value.ledger, row => record(row) && timestamp(row.at) && (row.id === undefined || identifier(row.id)) && Number.isSafeInteger(row.delta) &&
+      integer(row.balance) && str(row.reason) && str(row.ref), 10000) &&
     list(value.chests, row => record(row) && identifier(row.id) && identifier(row.definition) && str(row.name) &&
       timestamp(row.at) && (row.opened === null || timestamp(row.opened)) && rarities.includes(row.rarity) &&
       prize(row.prize) && effects(row.effects) && list(row.result, item => record(item) && str(item.label) && (item.id === undefined || identifier(item.id)) &&
@@ -38,8 +38,8 @@ export function transact(state, before, reason, ref = '', now = Date.now()) {
   const delta = state.pt - before;
   if (!delta) return;
   const ledger = commerce(state).ledger;
-  ledger.push({ at: now, delta, balance: state.pt, reason, ref });
-  if (ledger.length > 5000) ledger.splice(0, ledger.length - 5000);
+  ledger.push({ id: crypto.randomUUID(), at: now, delta, balance: state.pt, reason, ref });
+  if (ledger.length > 10000) ledger.splice(0, ledger.length - 10000);
 }
 
 export function markAcquired(state, id, now = Date.now(), event = null) {

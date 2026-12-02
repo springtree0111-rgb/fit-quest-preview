@@ -47,6 +47,7 @@ export function mountOperations(host, entries, player, save, lab) {
   let cleanupNovel;
   let opened = [];
   let skip = false;
+  let ledgerLimit = 40;
   let confirm = null;
   const now = () => nowOverride ?? Date.now();
   const media = createMedia({ entries });
@@ -348,8 +349,9 @@ export function mountOperations(host, entries, player, save, lab) {
     else if (panel === 'PT履歴') {
       node('p', '残高 ' + state.pt + ' PT', body);
       if (!data.ledger.length) node('p', '記録された取引はありません。', body);
-      for (const row of [...data.ledger].reverse()) node('p', [dateLabel(row.at), row.reason, (row.delta > 0 ? '+' : '') +
+      for (const row of data.ledger.slice(-ledgerLimit).reverse()) node('p', [dateLabel(row.at), row.reason, (row.delta > 0 ? '+' : '') +
         row.delta + ' PT', '残高 ' + row.balance + ' PT'].join(' ・ '), body);
+      if (data.ledger.length > ledgerLimit) button(body, 'さらに取引を表示', () => { ledgerLimit += 40; render(); });
     } else if (panel === 'お知らせ') {
       for (const row of bulletins(entries, state, now())) {
         const card = node('article', undefined, body); card.className = 'ops-card';

@@ -33,16 +33,26 @@ export function openAvatarStore(indexedDB) {
           }
           return studio;
         },
-        commit: async (revision, update) => {
+        commit: async (revision, update, checkpoint = false) => {
           const current = await repo.read();
           if (revision !== current.revision) throw new Error('別のタブで更新されました。画面を開き直してください。');
           const next = checkedStudio({ ...update(current), revision: revision + 1 });
           return transaction((store, observed) => {
             if (observed.revision !== revision) throw new Error('別のタブで更新されました。画面を開き直してください。');
+            if (checkpoint) store.put(observed, 'backup');
             store.put(next, 'studio');
             return next;
           });
         },
+        restore: revision => transaction((store, observed) => {
+          if (observed.revision !== revision) throw new Error('別のタブで更新されました。');
+          const point = store.get('backup');
+          point.onsuccess = () => {
+            if (!point.result) return;
+            store.put({ ...point.result, revision: revision + 1 }, 'studio');
+            store.put(observed, 'backup');
+          };
+        }),
       };
       function transaction(work) {
         return new Promise((complete, fail) => {
@@ -69,7 +79,7 @@ export function makeLab(date) {
   let quota = false;
   return {
     read: async () => structuredClone(snapshot),
-    commit: async (revision, update) => {
+    commit: async (revision, update, checkpoint = false) => {
       if (revision !== snapshot.revision) throw new Error('検証データが更新されました。');
       if (quota) {
         quota = false;

@@ -1,4 +1,4 @@
-# FIT QUEST 0.8 テスト環境
+# FIT QUEST 0.9 テスト環境
 
 筋トレを記録し、部位別経験値やポイントをためるブラウザアプリです。ビルドや外部APIは不要です。GitHub Pagesではリポジトリのルートを公開元に設定できます。
 
@@ -111,3 +111,12 @@ Linuxでブラウザのシステム依存パッケージが不足する場合は
 - [ショップと交換](docs/shop-exchange.md) / [イベント](docs/festivals.md) / [復刻](docs/festival-reruns.md)
 - [お知らせ](docs/bulletins.md) / [コンテンツ更新](docs/content-distribution.md) / [日本時間と旧版移行](docs/game-time.md)
 - [運営ダミー](content/demo-v08.json) / [手動更新サンプル](content/demo-v08-update.json)
+
+## Ver.0.9の端末移行とPWA
+
+「設定 → 端末移行・バックアップ」でJSONを書き出し、移行先で検証・復元します。身体写真は既定で除外されます。利用端末を切り替える前に最新のファイルを作ってください。実クラウド設定は不要です。オフライン利用は最初にオンラインでシェルを準備します。
+
+- [同期サービス比較](docs/sync-services-v09.md) ・ [同期、アクセス制御、PT整合性](docs/sync-and-consistency.md)
+- [オフラインとPWA](docs/offline-pwa.md) ・ [バックアップ・移行・容量管理](docs/backup-migration-v09.md)
+- [コンテンツ配信](docs/content-distribution.md) ・ [Windowsでの制作と登録](docs/content-authoring-v09.md)
+- [実機確認・リリース前チェック](docs/release-checklist-v09.md)

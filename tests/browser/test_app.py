@@ -19,6 +19,21 @@ DUMMY_MEMO = "動作確認用メモ"
 
 
 class StaticHandler(SimpleHTTPRequestHandler):
+    update_worker = False
+
+    def do_GET(self):
+        if self.update_worker and self.path == f"/{ROOT.name}/sw.js":
+            source = (ROOT / "sw.js").read_text()
+            revised = re.sub(r'const RELEASE = "([^"]+)"', r'const RELEASE = "\1-browser-test"', source).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/javascript")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(revised)))
+            self.end_headers()
+            self.wfile.write(revised)
+            return
+        super().do_GET()
+
     def log_message(self, *_args):
         pass
 
@@ -98,6 +113,105 @@ class BrowserTests(unittest.TestCase):
                 .slice(0, 8).map(node => node.id || node.tagName)
         })""")
         self.assertLessEqual(layout["scrollWidth"], layout["width"], f"{screen}: {layout}")
+
+    def test_v09_offline_launch_workout_and_preview_cache(self):
+        page = self.page
+        page.wait_for_function("navigator.serviceWorker.controller !== null")
+        expect(page.locator("#offline-status")).to_contain_text("準備済み")
+        names = page.evaluate("caches.keys()")
+        self.assertTrue(any("fitquest-preview:" in name and self.url in name for name in names))
+        self.context.set_offline(True)
+        page.reload()
+        expect(page.get_by_role("heading", name="部位別成長")).to_be_visible()
+        self.start()
+        self.record("12", "8", 1)
+        self.finish()
+        result = self.save()
+        self.assertEqual(result["history"][0]["sets"], 1)
+        self.assertTrue(result["history"][0]["id"])
+        self.assertEqual(result["pt"], 100)
+        self.start()
+        self.record("12", "8", 1)
+        self.finish()
+        self.assertEqual(self.save()["pt"], result["pt"])
+        self.assertEqual(len(self.save()["history"]), 2)
+        self.context.set_offline(False)
+
+    def test_v09_app_update_waits_for_workout(self):
+        page = self.page
+        page.wait_for_function("navigator.serviceWorker.controller !== null")
+        self.start()
+        self.record("12", "8", 1)
+        StaticHandler.update_worker = True
+        try:
+            page.evaluate("async () => (await navigator.serviceWorker.ready).update()")
+            update = page.get_by_role("button", name="アプリ更新を適用")
+            expect(update).to_be_visible(timeout=15000)
+            update.click()
+            expect(page.locator("#offline-status")).to_contain_text("筋トレ終了後")
+            expect(page.locator("#w0")).to_be_visible()
+            self.finish()
+            expect(update).to_be_visible(timeout=8000)
+            with page.expect_event("load"):
+                update.click()
+            expect(page.locator("#offline-status")).to_contain_text("準備済み")
+            self.assertEqual(len(self.save()["history"]), 1)
+        finally:
+            StaticHandler.update_worker = False
+
+    def test_v09_transfer_file_integrity_and_new_device(self):
+        self.start()
+        self.record("12", "8", 1)
+        self.finish()
+        self.navigate("設定")
+        expect(self.page.get_by_label("非公開の身体写真を含める")).not_to_be_checked()
+        with self.page.expect_download() as export:
+            self.page.get_by_role("button", name="移行ファイルを書き出す").click()
+        file = export.value.path()
+        payload = json.loads(file.read_text())
+        self.assertEqual(payload["payload"]["studio"]["studio"]["photos"], [])
+        other_context = self.browser.new_context(accept_downloads=True)
+        self.addCleanup(other_context.close)
+        other = other_context.new_page()
+        other.goto(self.url)
+        self.navigate("設定", other)
+        other.get_by_label("移行ファイルを選ぶ").set_input_files(file)
+        expect(other.get_by_text(re.compile(r"整合性確認済み"))).to_be_visible()
+        other.once("dialog", lambda dialog: dialog.accept())
+        other.get_by_role("button", name="プレイヤーを復元").click()
+        expect(other.locator("#balance")).to_have_text("100 PT")
+        self.assertEqual(other.evaluate("(k) => JSON.parse(localStorage.getItem(k)).history[0].id", SAVE_KEY),
+                         self.save()["history"][0]["id"])
+        payload["payload"]["player"]["pt"] = 101
+        other.get_by_label("移行ファイルを選ぶ").set_input_files({
+            "name": "broken.json", "mimeType": "application/json", "buffer": json.dumps(payload).encode()})
+        expect(other.get_by_text(re.compile(r"整合性確認に失敗"))).to_be_visible()
+        expect(other.locator("#balance")).to_have_text("100 PT")
+
+    def test_v09_public_update_and_separate_media_cache(self):
+        self.navigate("設定")
+        panel = self.page.locator("#distribution-host")
+        panel.get_by_role("button", name="公開コンテンツの更新を確認").click()
+        expect(panel.get_by_text("更新候補 1件", exact=True)).to_be_visible()
+        expect(panel.get_by_text("手動更新テスト完了", exact=True)).to_have_count(0)
+        self.page.once("dialog", lambda dialog: dialog.accept())
+        panel.get_by_role("button", name="検証して取り込む").click()
+        expect(panel.get_by_text(re.compile("未取得"))).to_be_visible()
+        panel.get_by_role("button", name="取得", exact=True).click()
+        expect(panel.get_by_role("button", name="再取得")).to_be_visible()
+        self.navigate("ホーム")
+        self.navigate("運営メニュー")
+        self.page.locator("#operations-host").get_by_role("button", name="お知らせ", exact=True).click()
+        expect(self.page.locator("#operations-host img")).to_be_visible()
+        self.navigate("設定")
+        expect(panel.get_by_role("button", name="取得済み素材キャッシュを削除")).to_be_visible()
+        self.page.once("dialog", lambda dialog: dialog.accept())
+        panel.get_by_role("button", name="取得済み素材キャッシュを削除").click()
+        expect(panel.get_by_role("button", name="取得", exact=True)).to_be_visible()
+        self.navigate("ホーム")
+        self.navigate("運営メニュー")
+        self.page.locator("#operations-host").get_by_role("button", name="お知らせ", exact=True).click()
+        expect(self.page.get_by_text("手動更新テスト完了", exact=True)).to_be_visible()
 
     def test_v08_purchase_reload_and_two_tabs(self):
         self.start()

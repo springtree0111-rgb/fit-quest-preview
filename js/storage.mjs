@@ -67,6 +67,9 @@ export function validateState(state) {
   if (state.social !== undefined && !validSocial(state.social)) return false;
   if (state.contentProgress !== undefined && !validProgress(state.contentProgress)) return false;
 
+  const historyIds = Array.isArray(state.history) ? state.history.filter(row => row?.id !== undefined).map(row => row.id) : [];
+  if (new Set(historyIds).size !== historyIds.length || historyIds.some(id => !/^[a-z0-9-]{1,80}$/.test(id) || typeof id !== 'string')) return false;
+
   return array(state.owned, value => count(value) && value < outfits.length) &&
     new Set(state.owned).size === state.owned.length &&
     array(state.rewards, value => object(value) && boolean(value.open) &&
@@ -92,7 +95,7 @@ export function decode(raw, allowLegacy = true) {
   return state;
 }
 
-export function createStore(storage, locks) {
+export function createStore(storage, locks, beforeReplace) {
   function read() {
     const raw = storage.getItem(SAVE_KEY);
     try {
@@ -104,7 +107,7 @@ export function createStore(storage, locks) {
 
   function commit(expected, change, replacement) {
     if (!locks) return Promise.reject(new Error('この環境では安全に保存できません。HTTPSの対応ブラウザで開いてください。'));
-    return locks.request(SAVE_KEY, () => {
+    return locks.request(SAVE_KEY, async () => {
       const observed = read();
       if (observed.raw !== expected.raw) {
         return { conflict: true };
@@ -116,6 +119,7 @@ export function createStore(storage, locks) {
       state.revision = (observed.state?.revision ?? 0) + 1;
       if (!validateState(state)) throw new Error('保存内容が不正なため、変更を保存できませんでした。');
       const raw = JSON.stringify(state);
+      if (replacement && observed.raw !== null) await beforeReplace?.(observed.raw);
       storage.setItem(SAVE_KEY, raw);
       return { snapshot: { raw, state }, changed: true };
     });

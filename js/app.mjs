@@ -1,3 +1,7 @@
+import { mountDistribution, mountTransfer } from './management-v09.mjs';
+import { saveCheckpoint } from './data-recovery.mjs';
+import { fetchIndex } from './distribution.mjs';
+import { registerOffline } from './pwa.mjs';
 import { mountOperations, dashboard } from './operations-view.mjs';
 import { migrateClock } from './clock-migration.mjs';
 import { gameDay } from './game-clock.mjs';
@@ -60,6 +64,7 @@ const avatarStore = () => studioReady ??= openAvatarStore(window.indexedDB).catc
   return null;
 });
 let viewRevision = 0;
+let workoutHistoryLimit = 40;
 async function loadPackage(file) {
   const response = await fetch(new URL('../content/' + file, import.meta.url));
   if (!response.ok) throw new Error('初期コンテンツを取得できません。');
@@ -74,6 +79,9 @@ const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('dem
     contentLibrary = await store.seed(operations);
     return store;
   }).catch(() => null);
+const startupIndex = Promise.resolve().then(() =>
+  navigator.onLine && localStorage.getItem('fitquest-preview:content-auto-check') !== 'off' ? fetchIndex() : null
+).catch(() => null);
 contentReady.then(store => {
   if (store && tab === 'ホーム' && snapshot.state) show();
   if (store && tab === '筋トレ' && snapshot.state?.session?.encounter?.pending) show();
@@ -109,7 +117,17 @@ function show(preserveDetails = false) {
   unmountOperations?.();
   unmountOperations = undefined;
   const revision = ++viewRevision;
-  render(snapshot.state, tab, notice, preserveDetails, contentLibrary.entries);
+  render(snapshot.state, tab, notice, preserveDetails, contentLibrary.entries, workoutHistoryLimit);
+  const transferHost = $('transfer-host');
+  const distributionHost = $('distribution-host');
+  const onContent = library => { contentLibrary = library; };
+  if (transferHost) mountTransfer(transferHost, () => snapshot, value => save(null, value),
+    () => contentReady, avatarStore, onContent, () => { $('balance').textContent = snapshot.state.pt + ' PT'; });
+  if (distributionHost && snapshot.state) contentReady.then(backend => {
+    if (!backend || revision !== viewRevision) return;
+    const live = Object.assign(() => revision === viewRevision, { index: startupIndex });
+    mountDistribution(distributionHost, backend, projectedPlayer, onContent, live);
+  });
   const studioHost = $('studio-host');
   if (studioHost && snapshot.state && !socialOf(snapshot.state).privacy) {
     const isLab = tab === 'アバター検証';
@@ -323,6 +341,10 @@ async function update(action, id) {
       tab = id;
       show();
       return;
+    case 'historyMore':
+      workoutHistoryLimit += 40;
+      show();
+      return;
     case 'backup':
       backup();
       return;
@@ -403,7 +425,7 @@ async function update(action, id) {
         draft.pt += (budget.available ? budget.pt : 0) - 100;
         if (!budget.available) draft.rewards.pop();
         recordRpgWorkout(rpg, session, rules, date);
-        Object.assign(draft.history.at(-1), { rpgDate: date, finishedAt: now });
+        Object.assign(draft.history.at(-1), { id: crypto.randomUUID(), rpgDate: date, finishedAt: now });
         if (character) {
           improveRelationship(contentLibrary.entries, draft, character, 'train');
           const gained = improveRelationship(contentLibrary.entries, draft, character, 'finish');
@@ -540,7 +562,7 @@ document.addEventListener('change', async event => {
     try {
       incoming = decode(await input.files[0].text());
     } catch {
-      alert('有効なFIT QUEST 0.2〜0.7のJSONバックアップを選択してください。');
+      alert('有効なFIT QUEST 0.2〜0.9のJSONバックアップを選択してください。');
       return;
     }
     if (!confirm('バックアップでテスト環境のデータを置き換えますか？')) return;
@@ -574,7 +596,7 @@ window.addEventListener('storage', event => {
 });
 
 try {
-  store = createStore(window.localStorage, navigator.locks);
+  store = createStore(window.localStorage, navigator.locks, saveCheckpoint);
   snapshot = store.read();
   if (snapshot.error) {
     tab = '設定';
@@ -587,3 +609,5 @@ try {
   notice = 'ブラウザの保存領域を開けません。' + error.message;
 }
 show();
+
+registerOffline($('offline-status'), () => snapshot.state);

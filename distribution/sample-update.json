@@ -1,0 +1,52 @@
+{
+  "format": "fitquest-content",
+  "schemaVersion": 1,
+  "id": "demo-v08-update",
+  "version": "1.0.0",
+  "app": {
+    "min": "0.8.0",
+    "max": "0.8.0"
+  },
+  "manifest": {
+    "publishedAt": "2026-12-02T00:00:00Z",
+    "notes": "手動更新を検証するサンプル",
+    "dependencies": [
+      {
+        "id": "demo-v08",
+        "min": "1.0.0"
+      }
+    ],
+    "assets": [
+      "ops-update-banner"
+    ],
+    "notices": [
+      "ops-update-note"
+    ]
+  },
+  "entries": [
+    {
+      "id": "ops-update-banner",
+      "type": "media",
+      "name": "検証用・未取得のバナー",
+      "visibility": "public",
+      "enabled": true,
+      "data": {
+        "mime": "image/png",
+        "scope": "public",
+        "availability": "pending"
+      }
+    },
+    {
+      "id": "ops-update-note",
+      "type": "bulletin",
+      "name": "手動更新テスト完了",
+      "visibility": "public",
+      "enabled": true,
+      "data": {
+        "category": "system",
+        "text": "サンプルの更新パッケージが取り込まれました。",
+        "asset": "ops-update-banner"
+      }
+    }
+  ]
+}

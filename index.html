@@ -3,14 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>FIT QUEST 0.8 — テスト環境</title>
+  <title>FIT QUEST 0.9 — テスト環境</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <meta name="theme-color" content="#181829">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./js/app.mjs"></script>
 </head>
 <body>
   <main>
     <header>
-      <h1>FIT QUEST <small>0.8</small></h1>
+      <h1>FIT QUEST <small>0.9</small></h1>
       <span id="balance" class="gold"></span>
       <button type="button" data-action="go" data-id="設定" aria-label="設定">⚙</button>
     </header>
@@ -23,6 +26,7 @@
       <button type="button" data-action="rest" data-id="60">60秒</button>
       <button type="button" data-action="rest" data-id="90">90秒</button>
     </div>
+    <div id="offline-status" aria-live="polite"></div>
     <div id="view"></div>
   </main>
   <dialog id="remove-choice" aria-labelledby="remove-title">

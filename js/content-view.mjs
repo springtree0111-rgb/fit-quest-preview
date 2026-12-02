@@ -1,3 +1,4 @@
+import { getMedia } from './media-cache.mjs';
 export function node(tag, text, parent) {
   const element = document.createElement(tag);
   if (text !== undefined) element.textContent = text;
@@ -50,9 +51,9 @@ export function createMedia(library) {
       const entry = this.resolve(id);
       if (!entry || !allow(entry)) return;
       const asset = entry.type === 'media' ? entry : this.resolve(entry.data.asset);
-      if (!asset || !allow(asset) || asset.data.availability === 'pending') return;
+      if (!asset || !allow(asset)) return;
       const { mime, base64 } = asset.data;
-      if (!urls.has(asset.id)) {
+      if (base64 && !urls.has(asset.id)) {
         const bytes = Uint8Array.from(atob(base64), character => character.charCodeAt(0));
         urls.set(asset.id, URL.createObjectURL(new Blob([bytes], { type: mime })));
       }
@@ -60,7 +61,14 @@ export function createMedia(library) {
       const element = node({ image: 'img', video: 'video', audio: 'audio' }[kind], undefined, parent);
       if (kind === 'image') element.alt = entry.name;
       else { element.controls = true; element.preload = 'none'; }
-      element.src = urls.get(asset.id);
+      if (base64) element.src = urls.get(asset.id);
+      else if (asset.data.scope === 'public') {
+        getMedia(asset.id).then(cached => {
+          if (!element.isConnected || !cached || cached.blob.type !== mime || !allow(asset)) { element.remove(); return; }
+          if (!urls.has(asset.id)) urls.set(asset.id, URL.createObjectURL(cached.blob));
+          element.src = urls.get(asset.id);
+        }).catch(() => element.remove());
+      } else { element.remove(); return; }
       return element;
     },
   };

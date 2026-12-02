@@ -1,4 +1,4 @@
-import { APP_VERSION, exportPackage, MAX_PACKAGE_BYTES, parsePackage, planImport, publicLibrary, TYPES, validateLibrary, VISIBILITY } from './content-schema.mjs';
+import { APP_VERSION, MIME, exportPackage, MAX_PACKAGE_BYTES, parsePackage, planImport, publicLibrary, TYPES, validateLibrary, VISIBILITY } from './content-schema.mjs';
 import { button, createMedia, field, jsonDownload, node, options } from './content-view.mjs';
 import { unlocked } from './content-game.mjs';
 import { meets } from './conditions.mjs';
@@ -9,6 +9,7 @@ export function mountManager(host, libraryStore, player, onChange) {
   let author = false;
   let busy = false;
   let staged;
+  let limit = 60;
   node('h2', 'コンテンツ管理', host);
   const status = node('p', '読み込み中…', host);
   status.setAttribute('role', 'status');
@@ -72,6 +73,32 @@ export function mountManager(host, libraryStore, player, onChange) {
     status.textContent = restored.revision === library.revision ? '更新前のバックアップはありません。' : 'コンテンツを復元しました。';
     reload(restored);
   }));
+  const mediaBatch = field(tools, '画像・音声・動画を一括登録');
+  mediaBatch.type = 'file';
+  mediaBatch.multiple = true;
+  mediaBatch.accept = MIME.join(',');
+  mediaBatch.onchange = () => run(async () => {
+    const files = [...mediaBatch.files];
+    mediaBatch.value = '';
+    if (!files.length) return;
+    if (files.length > 30 || files.reduce((size, item) => size + item.size, 0) > 16 * 1048576 ||
+        files.some(item => !MIME.includes(item.type) || item.size > 8 * 1048576 || item.size === 0)) {
+      throw new Error('対応する素材を30件、各8 MiB、合計16 MiB以下で選択してください。');
+    }
+    if (!confirm(files.length + '件を端末内の非公開素材として登録しますか？')) return;
+    const entries = [];
+    for (const file of files) {
+      const data = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = () => reject(new Error('素材を読み取れません。'));
+        reader.readAsDataURL(file);
+      });
+      entries.push({ id: 'local-' + crypto.randomUUID(), type: 'media', name: file.name.slice(0, 160),
+        enabled: true, visibility: 'hidden', data: { scope: 'local', mime: file.type, base64: data } });
+    }
+    await commit({ ...library, entries: [...library.entries, ...entries] });
+  });
   const file = field(tools, 'JSONパッケージ', 'input');
   file.type = 'file';
   file.accept = '.json,application/json';
@@ -99,7 +126,7 @@ export function mountManager(host, libraryStore, player, onChange) {
   options(type, [['', 'すべて'], ...Object.entries(TYPES)]);
   const enabled = field(filters, '状態', 'select');
   options(enabled, [['', 'すべて'], ['enabled', '有効'], ['disabled', '無効'], ['deleted', '削除済み']]);
-  for (const input of [search, type, enabled]) input.addEventListener('input', renderList);
+  for (const input of [search, type, enabled]) input.addEventListener('input', () => { limit = 60; renderList(); });
 
   function renderList() {
     if (!library) return;
@@ -120,12 +147,15 @@ export function mountManager(host, libraryStore, player, onChange) {
       '更新履歴 ・ 版 ' + update.version + ' ・ 追加 ' + update.added + '件 ・ 更新 ' + update.updated + '件', information);
     node('p', '登録 ' + library.entries.filter(entry => !entry.deleted).length + '件', results);
     let hidden = 0;
+    let displayed = 0;
+    let hasMore = false;
     for (const entry of library.entries) {
       const visible = unlocked(entry, player()) && entry.enabled && !entry.deleted;
       if (!author && !visible) { hidden++; continue; }
       const state = entry.deleted ? 'deleted' : entry.enabled ? 'enabled' : 'disabled';
       if ((type.value && type.value !== entry.type) || (enabled.value && enabled.value !== state) ||
           (search.value && !entry.name.toLowerCase().includes(search.value.trim().toLowerCase()))) continue;
+      if (displayed++ >= limit) { hasMore = true; break; }
       const card = node('article', undefined, results);
       node('h3', entry.name, card);
       node('p', TYPES[entry.type] + (state === 'enabled' ? '' : ' · ' + (entry.deleted ? '削除済み' : '無効')), card);
@@ -147,7 +177,8 @@ export function mountManager(host, libraryStore, player, onChange) {
         }
       }));
     }
-    if (hidden) node('p', 'ネタバレ防止で非表示 ' + hidden + '件', results);
+    if (hidden) node('p', 'ネタバレ防止で一部の項目を非表示にしています。', results);
+    if (hasMore) button(results, 'さらに表示', () => { limit += 60; renderList(); });
   }
 
   async function replace(entry, original) {

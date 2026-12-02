@@ -62,3 +62,7 @@ area.data に mode、duration（秒）、difficulty、recommended、recommendedS
 - [復刻](festival-reruns.md)
 - [お知らせ](bulletins.md)
 - [更新マニフェスト](content-distribution.md)
+
+## Ver.0.9の配信と移行
+
+公開配信インデックスは [配信仕様](content-distribution.md)、端末移行用の `fitquest-preview-transfer` v1 は [復元ガイド](backup-migration-v09.md) を参照してください。軽量バックアップは素材のIDを `availability: "pending"` として保持します。公開配信は公開スコープの素材だけが対象です。カタログ上限16,000件、通常の単一パッケージ上限2,000件は別の制限です。

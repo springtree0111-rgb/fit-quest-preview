@@ -94,7 +94,7 @@ test('共通報酬と重複報酬、筋トレの上限', () => {
   applyPrize(player, item, gameDay(winter), { now: winter });
   applyPrize(player, item, gameDay(winter), { now: winter });
   assert.equal(player.pt, 8);
-  for (let i = 0; i < 3; i++) assert.deepEqual(workoutBudget(entries, player, winter), { available: true, pt: 100 });
+  assert.deepEqual(workoutBudget(entries, player, winter), { available: true, pt: 100 });
   assert.equal(workoutBudget(entries, player, winter).available, false);
   assert.equal(workoutBudget(entries, player, winter + 86400000).available, true);
 });

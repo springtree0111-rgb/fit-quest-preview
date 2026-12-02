@@ -1,0 +1,23 @@
+{
+  "format": "fitquest-public-index",
+  "version": 1,
+  "packages": [
+    {
+      "id": "demo-v08-update",
+      "path": "sample-update.json",
+      "bytes": 1122,
+      "sha256": "3bd8a8853221b4c7aa1467e5ae06d33317360c8718885a80bd2ea58ddd55e3ff",
+      "version": "1.0.0",
+      "min": "0.8.0"
+    }
+  ],
+  "assets": [
+    {
+      "id": "ops-update-banner",
+      "path": "sample-banner.png",
+      "bytes": 3208,
+      "sha256": "3e4c2f432117cd01c427e7b063f4b8955e6f324ce02130fad8bace733bd30d0b",
+      "mime": "image/png"
+    }
+  ]
+}

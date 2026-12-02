@@ -213,7 +213,8 @@ export function workoutBudget(entries, state, now = Date.now()) {
   const counted = getKey(saved, key, null);
   const existing = counted ?? state.history.filter(row => row.finishedAt ? row.finishedAt >= dayStart(date) :
     row.rpgDate === date || (state.gameClock?.date === date && row.rpgDate === gameDay(dayStart(date) - 1))).length;
-  const available = existing < (config?.workoutCap ?? 3);
+  // Splitting a training day must not multiply its base currency or legacy box.
+  const available = existing < Math.min(config?.workoutCap ?? 1, 1);
   if (available) saved[key] = existing + 1;
   return { available, pt: config?.workoutPT ?? 100 };
 }

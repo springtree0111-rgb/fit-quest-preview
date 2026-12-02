@@ -28,12 +28,12 @@ function home(state) {
     <section><h2>部位別成長</h2><small>既存のRPG用EXP</small>${growth}</section><section id="content-host" hidden></section><div id="operations-dashboard"></div>`;
 }
 
-function workoutOverview(state) {
-  const history = state.history.slice().reverse().map(entry =>
+function workoutOverview(state, limit) {
+  const history = state.history.slice(-limit).reverse().map(entry =>
     `<p>${escape(entry.date)} ${escape(entry.program)} — ${entry.sets}セット</p>`).join('');
   return `<section><h2>プログラム選択</h2>
     ${Object.keys(programs).map(name => button(name, 'start', name, 'primary')).join('')}</section>
-    <section><h2>実施履歴</h2>${history || '記録なし'}</section>
+    <section><h2>実施履歴</h2>${history || '記録なし'}${state.history.length > limit ? button('さらに履歴を表示', 'historyMore') : ''}</section>
     <section><h2>身体測定</h2>
     ${field('体重 kg', 'kg', '', 'step="0.1"')}
     ${field('体脂肪 %', 'fat', '', 'step="0.1"')}
@@ -64,9 +64,9 @@ ${memo}</textarea>
     ${button('メモ保存', 'memo', id)}</details></section>`;
 }
 
-function workout(state) {
+function workout(state, historyLimit) {
   const session = state.session;
-  if (!session) return workoutOverview(state);
+  if (!session) return workoutOverview(state, historyLimit);
   const retained = session.sets.filter(set => !session.ids.includes(set.i)).length;
   return `<section><h2>${escape(session.program)} — 実施中</h2>
     <p>重量と回数は前回の各セットを引き継ぎます。追加セットも記録できます。</p>
@@ -121,14 +121,14 @@ function settings(state) {
     ${button(state ? 'バックアップ出力' : '元の保存データを出力', 'backup')}
     <p><label>JSONバックアップを取り込む <input id="restore" type="file" accept=".json,application/json"></label></p>
     ${state ? button('試作品データ初期化', 'reset') : ''}
-    <p>クラウド同期は未実装です。</p></section>`;
+    <div id="transfer-host"></div><div id="distribution-host"></div></section>`;
 }
 
 const pages = { ホーム: home, 筋トレ: workout, 交流: exchange, 冒険: forest, コレクション: collection };
 const icons = ['⌂', '▥', '♡', '⚔', '▧'];
 const $ = id => document.getElementById(id);
 
-export function render(state, tab, notice, preserveDetails = false, entries = []) {
+export function render(state, tab, notice, preserveDetails = false, entries = [], historyLimit = 40) {
   const details = preserveDetails ?
     [...$('view').querySelectorAll('details[open]')].map(element => element.dataset.detail) : [];
   $('notice').textContent = notice;
@@ -165,7 +165,7 @@ export function render(state, tab, notice, preserveDetails = false, entries = []
   }
   $('view').innerHTML = tab === 'コンテンツ管理' && !privacy
     ? `<section>${button('設定へ戻る', 'go', '設定')}<div id="content-host"></div></section>`
-    : tab === '設定' || tab === 'コンテンツ管理' || !state ? settings(state) : pages[tab](state);
+    : tab === '設定' || tab === 'コンテンツ管理' || !state ? settings(state) : pages[tab](state, historyLimit);
   if (privacy && tab === 'ホーム') $('content-host')?.remove();
   for (const element of $('view').querySelectorAll('details')) {
     element.open = details.includes(element.dataset.detail);

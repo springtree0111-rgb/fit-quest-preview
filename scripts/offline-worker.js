@@ -1,7 +1,9 @@
 const prefix = 'fitquest-preview:' + self.registration.scope + ':shell:';
 const current = prefix + RELEASE;
 const urls = SHELL.map(path => new URL(path, self.registration.scope).href);
-const index = new URL('./index.html', self.registration.scope).href;
+const scope = new URL(self.registration.scope);
+const index = new URL('./index.html', scope).href;
+const indexPath = new URL(index).pathname;
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -31,7 +33,8 @@ self.addEventListener('fetch', event => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== 'GET') return;
-  const entry = request.mode === 'navigate' && (url.href === self.registration.scope || url.href === index)
+  const entry = request.mode === 'navigate' && url.origin === scope.origin &&
+    (url.pathname === scope.pathname || url.pathname === indexPath)
     ? index : urls.includes(url.href) ? url.href : null;
   if (!entry) return;
   event.respondWith((async () => {

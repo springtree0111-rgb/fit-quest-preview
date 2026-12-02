@@ -2,6 +2,7 @@ import functools
 import json
 import os
 import re
+import socket
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
@@ -20,8 +21,13 @@ DUMMY_MEMO = "動作確認用メモ"
 
 class StaticHandler(SimpleHTTPRequestHandler):
     update_worker = False
+    unavailable = False
 
     def do_GET(self):
+        if self.unavailable:
+            self.connection.shutdown(socket.SHUT_RDWR)
+            self.close_connection = True
+            return
         if self.update_worker and self.path == f"/{ROOT.name}/sw.js":
             source = (ROOT / "sw.js").read_text()
             revised = re.sub(r'const RELEASE = "([^"]+)"', r'const RELEASE = "\1-browser-test"', source).encode()
@@ -120,22 +126,26 @@ class BrowserTests(unittest.TestCase):
         expect(page.locator("#offline-status")).to_contain_text("準備済み")
         names = page.evaluate("caches.keys()")
         self.assertTrue(any("fitquest-preview:" in name and self.url in name for name in names))
-        self.context.set_offline(True)
-        page.reload()
-        expect(page.get_by_role("heading", name="部位別成長")).to_be_visible()
-        self.start()
-        self.record("12", "8", 1)
-        self.finish()
-        result = self.save()
-        self.assertEqual(result["history"][0]["sets"], 1)
-        self.assertTrue(result["history"][0]["id"])
-        self.assertEqual(result["pt"], 100)
-        self.start()
-        self.record("12", "8", 1)
-        self.finish()
-        self.assertEqual(self.save()["pt"], result["pt"])
-        self.assertEqual(len(self.save()["history"]), 2)
-        self.context.set_offline(False)
+        StaticHandler.unavailable = True
+        try:
+            page.goto(self.url + "?offline-test=1")
+            expect(page.get_by_role("heading", name="部位別成長")).to_be_visible()
+            self.assertTrue(page.evaluate("""() => fetch('./distribution/index.json', { cache: 'no-store' })
+                .then(() => false, () => true)"""))
+            self.start()
+            self.record("12", "8", 1)
+            self.finish()
+            result = self.save()
+            self.assertEqual(result["history"][0]["sets"], 1)
+            self.assertTrue(result["history"][0]["id"])
+            self.assertEqual(result["pt"], 100)
+            self.start()
+            self.record("12", "8", 1)
+            self.finish()
+            self.assertEqual(self.save()["pt"], result["pt"])
+            self.assertEqual(len(self.save()["history"]), 2)
+        finally:
+            StaticHandler.unavailable = False
 
     def test_v09_app_update_waits_for_workout(self):
         page = self.page

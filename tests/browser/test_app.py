@@ -102,6 +102,10 @@ class BrowserTests(unittest.TestCase):
                         expect(page.get_by_role("heading", name=heading, exact=True)).to_be_visible()
                         expect(page.locator("#timerbar")).to_be_hidden()
                         self.assert_no_horizontal_overflow(page, tab)
+                    self.navigate("設定", page)
+                    self.navigate("コンテンツ管理", page)
+                    expect(page.get_by_text("登録 15件", exact=True)).to_be_visible()
+                    self.assert_no_horizontal_overflow(page, "コンテンツ管理")
                     self.navigate("筋トレ", page)
                     self.action("start", "上半身", page).click()
                     expect(page.locator("#timerbar")).to_be_visible()
@@ -360,3 +364,151 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.locator("#clock")).to_contain_text("肩をすくめず")
         self.page.clock.run_for(20000)
         expect(self.page.locator("#guide-progress")).to_be_visible()
+
+    def manager(self, page=None):
+        page = page or self.page
+        self.navigate("設定", page)
+        self.navigate("コンテンツ管理", page)
+        expect(page.get_by_text("登録 15件", exact=True)).to_be_visible()
+
+    def import_content(self, entries, version="1.0.0", page=None):
+        page = page or self.page
+        payload = {
+            "format": "fitquest-content", "schemaVersion": 1, "id": "browser-dummy",
+            "version": version, "app": {"min": "0.4.0", "max": "0.4.0"}, "entries": entries,
+        }
+        page.get_by_label("JSONパッケージ").set_input_files({
+            "name": "dummy-content.json", "mimeType": "application/json", "buffer": json.dumps(payload).encode(),
+        })
+
+    def test_content_management_crud_and_spoiler_mode(self):
+        self.manager()
+        host = self.page.locator("#content-host")
+        expect(host.get_by_text("テストトレーナー")).to_have_count(0)
+        self.page.get_by_role("button", name="全体を検証").click()
+        expect(host.get_by_role("status")).to_contain_text("検証成功")
+        self.page.get_by_role("button", name="新規作成").click()
+        editor = self.page.get_by_label("コンテンツJSON")
+        entry = json.loads(editor.input_value())
+        entry["name"] = "<img src=x> ダミー"
+        editor.fill(json.dumps(entry))
+        host.get_by_role("button", name="保存", exact=True).click()
+        expect(host.get_by_text("登録 16件", exact=True)).to_be_visible()
+        expect(host.get_by_text(entry["name"], exact=True)).to_have_count(0)
+        self.page.once("dialog", lambda dialog: dialog.accept())
+        host.get_by_role("button", name="ネタバレ防止を解除").click()
+        self.page.get_by_label("検索").fill("ダミー")
+        card = host.locator("article")
+        expect(card).to_have_count(1)
+        expect(card.locator("img")).to_have_count(0)
+        card.get_by_role("button", name="編集", exact=True).click()
+        entry["name"] = "ダミー編集済み"
+        editor.fill(json.dumps(entry))
+        host.get_by_role("button", name="保存", exact=True).click()
+        expect(card.get_by_role("heading")).to_have_text(entry["name"])
+        card.get_by_role("button", name="プレビュー").click()
+        expect(host.get_by_role("heading", name=entry["name"])).to_have_count(2)
+        card.get_by_role("button", name="複製").click()
+        copy = json.loads(editor.input_value())
+        self.assertNotEqual(copy["id"], entry["id"])
+        host.get_by_role("button", name="保存", exact=True).click()
+        expect(card).to_have_count(2)
+        edited = card.filter(has=self.page.get_by_role("heading", name=entry["name"], exact=True))
+        edited.get_by_role("button", name="無効化").click()
+        expect(edited).to_contain_text("無効")
+        self.page.once("dialog", lambda dialog: dialog.accept())
+        edited.get_by_role("button", name="削除", exact=True).click()
+        expect(edited).to_contain_text("削除済み")
+        self.page.once("dialog", lambda dialog: dialog.accept())
+        host.get_by_role("button", name="更新前の状態に復元").click()
+        expect(host.get_by_role("status")).to_contain_text("コンテンツを復元しました")
+        expect(edited).to_contain_text("無効")
+        expect(edited.get_by_text("削除済み")).to_have_count(0)
+        expect(self.page.locator("#balance")).to_have_text("0 PT")
+        self.assertIsNone(self.save())
+
+    def test_content_import_export_and_atomic_failure(self):
+        self.manager()
+        host = self.page.locator("#content-host")
+        fixture = [{
+            "id": "browser-item", "type": "item", "name": "ダミーパッケージ項目",
+            "enabled": True, "visibility": "hidden", "data": {},
+        }]
+        self.import_content(fixture)
+        expect(host.get_by_role("status")).to_contain_text("追加 1件、更新 0件")
+        expect(host.get_by_text(fixture[0]["name"])).to_have_count(0)
+        self.page.once("dialog", lambda dialog: dialog.accept())
+        host.get_by_role("button", name="件数を確認して取り込む").click()
+        expect(host.get_by_text("登録 16件", exact=True)).to_be_visible()
+        self.import_content(fixture)
+        expect(host.get_by_role("status")).to_contain_text("登録済み")
+        self.import_content([{**fixture[0], "data": {"asset": "missing-asset"}}], "1.0.1")
+        expect(host.get_by_role("status")).to_contain_text("参照先")
+
+        self.page.evaluate("""() => {
+            window.originalPut = IDBObjectStore.prototype.put;
+            IDBObjectStore.prototype.put = function(value, key) {
+                if (key === 'current') throw new DOMException('書き込み失敗テスト', 'QuotaExceededError');
+                return window.originalPut.call(this, value, key);
+            };
+        }""")
+        self.import_content([{**fixture[0], "name": "更新されないダミー"}], "1.0.1")
+        expect(host.get_by_role("status")).to_contain_text("追加 0件、更新 1件")
+        self.page.once("dialog", lambda dialog: dialog.accept())
+        host.get_by_role("button", name="件数を確認して取り込む").click()
+        expect(host.get_by_role("status")).to_contain_text("書き込み失敗テスト")
+        self.page.evaluate("() => { IDBObjectStore.prototype.put = window.originalPut; }")
+        self.page.once("dialog", lambda dialog: dialog.accept())
+        with self.page.expect_download() as download:
+            host.get_by_role("button", name="パッケージを出力").click()
+        exported = json.loads(download.value.path().read_text())
+        self.assertIn(fixture[0], exported["entries"])
+        self.page.once("dialog", lambda dialog: dialog.accept())
+        host.get_by_role("button", name="更新前の状態に復元").click()
+        expect(host.get_by_text("登録 15件", exact=True)).to_be_visible()
+        self.assertIsNone(self.save())
+
+    def test_content_play_and_updated_unlock_retention(self):
+        self.navigate("交流")
+        host = self.page.locator("#content-host")
+        expect(host.get_by_role("heading", name="コンテンツ", exact=True)).to_be_visible()
+        expect(host.get_by_text("テストトレーナー")).to_have_count(0)
+        self.start()
+        self.record("10", "8", 1)
+        self.finish()
+        self.navigate("交流")
+        host.get_by_role("button", name="新しいコンテンツを探す").click()
+        expect(host.get_by_role("heading", name="テストトレーナー", exact=True)).to_be_visible()
+        expect(host.get_by_alt_text("テスト立ち絵")).to_be_visible()
+        readings = []
+        for index in range(2):
+            host.get_by_role("button", name="会話する", exact=True).click()
+            line = host.get_by_text("テスト台詞。", exact=False)
+            expect(line).to_have_count(1)
+            if index:
+                expect(line).not_to_have_text(readings[-1])
+            readings.append(line.inner_text())
+        host.get_by_role("button", name="シナリオを読む").click()
+        expect(host.get_by_text("これは動作確認用の第1シーンです。")).to_be_visible()
+        host.get_by_role("button", name="次へ").click()
+        expect(host.get_by_text("第2シーンで確認を終了します。")).to_be_visible()
+        host.get_by_role("button", name="読み終える").click()
+        expect(host.get_by_role("status")).to_contain_text("読み終えました")
+        host.get_by_role("button", name="新しいコンテンツを探す").click()
+        outfit = host.locator("article").filter(has=self.page.get_by_role("heading", name="テスト衣装"))
+        outfit.get_by_role("button", name="受け取る").click()
+        expect(outfit.get_by_text("所持済み")).to_be_visible()
+        self.manager()
+        self.import_content([{
+            "id": "demo-outfit", "type": "outfit", "name": "更新されたテスト衣装", "enabled": True,
+            "visibility": "hidden", "unlock": {"op": "visits", "min": 99}, "data": {},
+        }])
+        expect(host.get_by_role("status")).to_contain_text("追加 0件、更新 1件")
+        self.page.once("dialog", lambda dialog: dialog.accept())
+        host.get_by_role("button", name="件数を確認して取り込む").click()
+        expect(host.get_by_role("status")).to_contain_text("保存しました")
+        self.page.reload()
+        self.navigate("交流")
+        updated = host.locator("article").filter(has=self.page.get_by_role("heading", name="更新されたテスト衣装"))
+        expect(updated.get_by_text("所持済み")).to_be_visible()
+        self.assertIn("demo-story", self.save()["contentProgress"]["read"])

@@ -1,0 +1,247 @@
+{
+  "format": "fitquest-content",
+  "schemaVersion": 1,
+  "id": "demo-v04",
+  "version": "1.0.0",
+  "app": {
+    "min": "0.4.0",
+    "max": "0.4.0"
+  },
+  "entries": [
+    {
+      "id": "demo-character",
+      "type": "character",
+      "name": "テストトレーナー",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "profile": "demo-profile",
+        "portrait": "demo-portrait"
+      },
+      "unlock": {
+        "op": "visits",
+        "min": 1
+      }
+    },
+    {
+      "id": "demo-profile",
+      "type": "profile",
+      "name": "テストプロフィール",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "text": "検証用の案内役です。",
+        "character": "demo-character"
+      },
+      "unlock": {
+        "op": "visits",
+        "min": 1
+      }
+    },
+    {
+      "id": "demo-talk-a",
+      "type": "dialogue",
+      "name": "テスト会話A",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "text": "テスト台詞。今日の記録を確認しよう。",
+        "weight": 3
+      },
+      "unlock": {
+        "op": "visits",
+        "min": 1
+      }
+    },
+    {
+      "id": "demo-talk-b",
+      "type": "dialogue",
+      "name": "テスト会話B",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "text": "テスト台詞。休憩も大切に。",
+        "weight": 1
+      },
+      "unlock": {
+        "op": "visits",
+        "min": 1
+      }
+    },
+    {
+      "id": "demo-story",
+      "type": "scenario",
+      "name": "テストシナリオ",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "scenes": [
+          {
+            "id": "intro",
+            "speaker": "demo-character",
+            "text": "これは動作確認用の第1シーンです。"
+          },
+          {
+            "id": "end",
+            "text": "第2シーンで確認を終了します。"
+          }
+        ]
+      },
+      "unlock": {
+        "op": "visits",
+        "min": 1
+      }
+    },
+    {
+      "id": "demo-outfit",
+      "type": "outfit",
+      "name": "テスト衣装",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "description": "画像のない検証用衣装です。"
+      },
+      "unlock": {
+        "op": "read",
+        "id": "demo-story"
+      }
+    },
+    {
+      "id": "demo-reward",
+      "type": "reward",
+      "name": "テスト報酬",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "points": 5
+      },
+      "unlock": {
+        "op": "read",
+        "id": "demo-story"
+      }
+    },
+    {
+      "id": "demo-quest",
+      "type": "quest",
+      "name": "テストクエスト",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "description": "検証用のクエスト定義です。",
+        "rewards": [
+          "demo-reward"
+        ]
+      },
+      "unlock": {
+        "op": "visits",
+        "min": 1
+      }
+    },
+    {
+      "id": "demo-event",
+      "type": "seasonal",
+      "name": "テスト季節イベント",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "start": "2026-12-01",
+        "end": "2026-12-31",
+        "participation": {
+          "op": "visits",
+          "min": 1
+        },
+        "rewards": [
+          "demo-reward"
+        ],
+        "after": "rerun",
+        "annual": true
+      },
+      "reveal": {
+        "op": "period",
+        "start": "2026-12-01",
+        "end": "2026-12-31"
+      }
+    },
+    {
+      "id": "legacy-outfit-0",
+      "type": "outfit",
+      "name": "既存ショップ衣装A",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {},
+      "unlock": {
+        "op": "owned",
+        "id": "legacy-outfit-0"
+      }
+    },
+    {
+      "id": "legacy-outfit-1",
+      "type": "outfit",
+      "name": "既存ショップ衣装B",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {},
+      "unlock": {
+        "op": "owned",
+        "id": "legacy-outfit-1"
+      }
+    },
+    {
+      "id": "demo-form-0",
+      "type": "form",
+      "name": "テスト種目フォーム",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "exercise": 0,
+        "text": "肩をすくめず、手首を自然な位置に保ちましょう。"
+      }
+    },
+    {
+      "id": "demo-encouragement",
+      "type": "encouragement",
+      "name": "テスト応援",
+      "enabled": true,
+      "visibility": "public",
+      "unlock": {
+        "op": "visits",
+        "min": 1
+      },
+      "data": {
+        "text": "テスト応援：今日も自分のペースで。"
+      }
+    },
+    {
+      "id": "demo-pixel",
+      "type": "media",
+      "name": "テスト画像素材",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "visits",
+        "min": 1
+      },
+      "data": {
+        "mime": "image/png",
+        "scope": "public",
+        "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jO1kAAAAASUVORK5CYII="
+      }
+    },
+    {
+      "id": "demo-portrait",
+      "type": "portrait",
+      "name": "テスト立ち絵",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "visits",
+        "min": 1
+      },
+      "data": {
+        "asset": "demo-pixel"
+      }
+    }
+  ]
+}

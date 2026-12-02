@@ -1,0 +1,202 @@
+import { catalog } from './catalog.mjs';
+import { day, identifier, integer, record, referenceConditions, validCondition } from './conditions.mjs';
+
+export const APP_VERSION = '0.4.0';
+export const MAX_PACKAGE_BYTES = 24 * 1024 * 1024;
+export const TYPES = {
+  character: 'キャラクター', profile: 'プロフィール', portrait: '立ち絵・表情・ポーズ',
+  dialogue: '会話', encouragement: '応援', scenario: 'シナリオ', illustration: 'イベントイラスト',
+  outfit: '衣装', accessory: 'アクセサリー', background: '背景', media: '音声・動画・画像素材',
+  quest: 'クエスト', adventure: '冒険イベント', item: 'アイテム', reward: '報酬',
+  seasonal: '季節イベント', form: 'フォーム解説',
+};
+export const VISIBILITY = {
+  public: '常時公開', existence: '存在のみ公開', hint: 'ヒントのみ公開',
+  revealed: '条件達成後に存在を公開', hidden: '解放まで完全非表示',
+};
+export const MIME = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'audio/mpeg', 'audio/mp4',
+  'audio/ogg', 'audio/wav', 'video/mp4', 'video/webm'];
+
+const text = value => typeof value === 'string' && value.length <= 10000;
+const name = value => text(value) && value.trim().length > 0 && value.length <= 160;
+const list = (value, check, limit = 500) => Array.isArray(value) && value.length <= limit && value.every(check);
+const optional = (value, check) => value === undefined || check(value);
+const boolean = value => typeof value === 'boolean';
+const version = value => typeof value === 'string' && /^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(value);
+function compareVersions(a, b) {
+  const parts = b.split('.').map(Number);
+  return a.split('.').map((part, i) => Number(part) - parts[i]).find(Boolean) ?? 0;
+}
+
+const visual = ['portrait', 'illustration', 'background'];
+const mediaFields = { portrait: ['portrait'], illustration: ['illustration'], background: ['background'], bgm: ['media'], sound: ['media'], voice: ['media'] };
+const references = {
+  character: ['character'], speaker: ['character'], profile: ['profile'], asset: ['media'],
+  expression: ['portrait'], pose: ['portrait'], ...mediaFields,
+};
+const audioSlots = new Set(['bgm', 'sound', 'voice']);
+const typedRefs = data => Object.entries(references).every(([key]) => optional(data[key], identifier));
+const rewards = value => list(value, identifier, 100);
+const condition = value => optional(value, validCondition);
+const scene = value => record(value) && identifier(value.id) && text(value.text) && typedRefs(value) &&
+  condition(value.unlock) && optional(value.rewards, rewards) && optional(value.choices, choices => list(choices, choice =>
+    record(choice) && name(choice.label) && identifier(choice.next) && condition(choice.unlock), 20));
+const asset = data => MIME.includes(data.mime) && ['public', 'local'].includes(data.scope) &&
+  typeof data.base64 === 'string' && data.base64.length >= 4 && data.base64.length <= 16 * 1024 * 1024 &&
+  data.base64.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(data.base64);
+
+function validPayload(type, data) {
+  if (!record(data) || !typedRefs(data) || !optional(data.description, text) ||
+      !optional(data.text, text) || !condition(data.participation) || !optional(data.rewards, rewards)) return false;
+  if (type === 'media') return asset(data);
+  if (type === 'dialogue') return identifier(data.character) && nameOrLong(data.text) &&
+    optional(data.weight, weight => Number.isFinite(weight) && weight > 0 && weight <= 10000);
+  if (type === 'encouragement' || type === 'profile') return nameOrLong(data.text);
+  if (visual.includes(type)) return identifier(data.asset);
+  if (type === 'form') return integer(data.exercise) && data.exercise < catalog.length && nameOrLong(data.text);
+  if (type === 'scenario') return list(data.scenes, scene, 200) && data.scenes.length > 0 &&
+    new Set(data.scenes.map(item => item.id)).size === data.scenes.length;
+  if (type === 'seasonal') return day(data.start) && day(data.end) && data.start <= data.end &&
+    condition(data.participation) && ['archive', 'rerun', 'exchange', 'permanent', 'limited'].includes(data.after) &&
+    optional(data.annual, boolean) && optional(data.exchangePoints, integer);
+  if (type === 'reward') return optional(data.points, integer);
+  return true;
+}
+
+const nameOrLong = value => text(value) && value.trim().length > 0;
+export function validEntry(entry) {
+  return record(entry) && identifier(entry.id) && typeof entry.type === 'string' && Object.hasOwn(TYPES, entry.type) &&
+    name(entry.name) && boolean(entry.enabled) && optional(entry.deleted, boolean) &&
+    typeof entry.visibility === 'string' && Object.hasOwn(VISIBILITY, entry.visibility) && optional(entry.hint, text) &&
+    optional(entry.once, boolean) && condition(entry.reveal) && condition(entry.unlock) &&
+    (entry.visibility !== 'revealed' || Boolean(entry.reveal)) && validPayload(entry.type, entry.data);
+}
+
+export function emptyLibrary() {
+  return { schemaVersion: 1, revision: 0, entries: [], packages: {} };
+}
+
+export function validateLibrary(library) {
+  if (!record(library) || library.schemaVersion !== 1 || !integer(library.revision) ||
+      !list(library.entries, validEntry, 2000) || !record(library.packages) ||
+      !Object.entries(library.packages).every(([id, v]) => identifier(id) && version(v))) {
+    throw new Error('コンテンツの形式または必須項目が正しくありません。');
+  }
+  const byId = new Map(library.entries.map(entry => [entry.id, entry]));
+  if (byId.size !== library.entries.length) throw new Error('コンテンツIDが重複しています。');
+  function checkRef(id, types) {
+    const item = byId.get(id);
+    if (!item || !types.includes(item.type)) throw new Error('参照先が存在しないか、種類が一致しません。');
+    return item;
+  }
+  function checkCondition(c) {
+    if (!c) return;
+    if (Object.hasOwn(referenceConditions, c.op)) checkRef(c.id, referenceConditions[c.op]);
+    if (c.op === 'all' || c.op === 'any') c.conditions.forEach(checkCondition);
+  }
+  function checkFields(data, visualAsset = false) {
+    for (const [key, types] of Object.entries(references)) {
+      if (data[key] === undefined) continue;
+      const item = checkRef(data[key], types);
+      if ((audioSlots.has(key) && !item.data.mime.startsWith('audio/')) ||
+          (visualAsset && key === 'asset' && !item.data.mime.startsWith('image/'))) {
+        throw new Error('素材形式が用途と一致しません。');
+      }
+    }
+    data.rewards?.forEach(id => checkRef(id, ['reward', 'item', 'outfit', 'accessory']));
+    checkCondition(data.participation);
+  }
+  for (const entry of library.entries) {
+    checkCondition(entry.unlock);
+    checkCondition(entry.reveal);
+    checkFields(entry.data, visual.includes(entry.type));
+    if (entry.type !== 'scenario') continue;
+    const ids = new Set(entry.data.scenes.map(item => item.id));
+    for (const item of entry.data.scenes) {
+      checkFields(item);
+      checkCondition(item.unlock);
+      for (const choice of item.choices ?? []) {
+        if (!ids.has(choice.next)) throw new Error('分岐先のシーンが存在しません。');
+        checkCondition(choice.unlock);
+      }
+    }
+  }
+  if (new TextEncoder().encode(JSON.stringify(library.entries)).length > MAX_PACKAGE_BYTES - 4096) {
+    throw new Error('コンテンツ領域の上限を超えています。');
+  }
+  return library;
+}
+
+export function parsePackage(raw) {
+  if (typeof raw !== 'string' || new TextEncoder().encode(raw).length > MAX_PACKAGE_BYTES) {
+    throw new Error('パッケージは24 MiB以下にしてください。');
+  }
+  let pkg;
+  try { pkg = JSON.parse(raw); } catch { throw new Error('JSONを読み取れません。'); }
+  if (!record(pkg) || pkg.format !== 'fitquest-content' || pkg.schemaVersion !== 1 ||
+      !identifier(pkg.id) || !version(pkg.version) || !record(pkg.app) ||
+      !version(pkg.app.min) || !version(pkg.app.max) ||
+      compareVersions(APP_VERSION, pkg.app.min) < 0 || compareVersions(APP_VERSION, pkg.app.max) > 0 ||
+      !list(pkg.entries, validEntry, 2000)) throw new Error('パッケージ形式、対応バージョン、必須項目を確認してください。');
+  if (new Set(pkg.entries.map(entry => entry.id)).size !== pkg.entries.length) throw new Error('コンテンツIDが重複しています。');
+  return pkg;
+}
+
+export function planImport(library, pkg) {
+  if (Object.hasOwn(library.packages, pkg.id) && compareVersions(pkg.version, library.packages[pkg.id]) <= 0) {
+    throw new Error('登録済みのパッケージと同じか、過去のバージョンです。');
+  }
+  let added = 0;
+  let updated = 0;
+  const entries = new Map(library.entries.map(entry => [entry.id, entry]));
+  for (const item of pkg.entries) {
+    const previous = entries.get(item.id);
+    if (previous && previous.type !== item.type) throw new Error('既存IDの種類は変更できません。');
+    if (previous) updated++; else added++;
+    entries.set(item.id, item);
+  }
+  const next = validateLibrary({ ...library, entries: [...entries.values()], packages: { ...library.packages, [pkg.id]: pkg.version } });
+  return { next, added, updated };
+}
+
+export function exportPackage(library, id) {
+  return { format: 'fitquest-content', schemaVersion: 1, id, version: '1.0.0',
+    app: { min: APP_VERSION, max: APP_VERSION }, entries: library.entries };
+}
+
+export function publicLibrary(library) {
+  const omitted = new Set(library.entries.filter(entry => entry.type === 'media' && entry.data.scope === 'local').map(entry => entry.id));
+  const related = entry => {
+    const ids = [];
+    function fromCondition(c) {
+      if (!c) return;
+      if (Object.hasOwn(referenceConditions, c.op)) ids.push(c.id);
+      if (c.op === 'all' || c.op === 'any') c.conditions.forEach(fromCondition);
+    }
+    function fromFields(data) {
+      for (const slot of Object.keys(references)) if (data[slot]) ids.push(data[slot]);
+      ids.push(...(data.rewards ?? []));
+    }
+    fromCondition(entry.reveal);
+    fromCondition(entry.unlock);
+    fromCondition(entry.data.participation);
+    fromFields(entry.data);
+    if (entry.type === 'scenario') {
+      for (const scene of entry.data.scenes) {
+        fromFields(scene);
+        fromCondition(scene.unlock);
+        for (const choice of scene.choices ?? []) fromCondition(choice.unlock);
+      }
+    }
+    return ids;
+  };
+  let previous;
+  const relationships = library.entries.map(entry => [entry.id, related(entry)]);
+  do {
+    previous = omitted.size;
+    for (const [id, ids] of relationships) {
+      if (ids.some(target => omitted.has(target))) omitted.add(id);
+    }
+  } while (omitted.size !== previous);
+  return validateLibrary({ ...library, entries: library.entries.filter(entry => !omitted.has(entry.id)) });
+}

@@ -41,3 +41,8 @@ dialog::backdrop{background:#0009}
   color:#e8c680;
 }
 #guide-progress{order:1;flex-basis:100%}
+#content-host{overflow-wrap:anywhere}
+#content-host label{display:block;margin-block:8px}
+#content-host input,#content-host select{margin-inline-start:4px}
+#content-host article{border-top:1px solid #52617a;padding-block:8px}
+#content-host img,#content-host video,#content-host audio{display:block;max-width:100%;margin-block:8px}

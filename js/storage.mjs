@@ -1,3 +1,4 @@
+import { validProgress } from './conditions.mjs';
 import { catalog, muscles, outfits, programs } from './catalog.mjs';
 
 // この公開先専用。アプリのバージョンとは独立した名前空間を使う。
@@ -53,6 +54,8 @@ export function validateState(state) {
       !byExercise(state.weights, finite) || !byExercise(state.memos, string) ||
       !byExercise(state.last, value => array(value, set) && value.length > 0) ||
       !byExercise(state.tempo, validTempo) || !validRate(state.voiceRate)) return false;
+
+  if (state.contentProgress !== undefined && !validProgress(state.contentProgress)) return false;
 
   return array(state.owned, value => count(value) && value < outfits.length) &&
     new Set(state.owned).size === state.owned.length &&

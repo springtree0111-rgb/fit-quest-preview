@@ -1,0 +1,85 @@
+import { catalog, muscles } from './catalog.mjs';
+
+export const identifier = value => typeof value === 'string' && /^[a-z0-9][a-z0-9._-]{0,79}$/.test(value);
+export const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+export const integer = value => Number.isSafeInteger(value) && value >= 0;
+export const day = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+export const progressOf = state => state.contentProgress ?? { unlocked: [], read: [], owned: [], tickets: {}, lastDialogue: null, partner: null };
+export const writableProgress = state => state.contentProgress ??= progressOf(state);
+
+export function validProgress(p) {
+  return record(p) && ['unlocked', 'read', 'owned'].every(key =>
+    Array.isArray(p[key]) && p[key].every(identifier) && new Set(p[key]).size === p[key].length) &&
+    record(p.tickets) && Object.entries(p.tickets).every(([key, value]) => identifier(key) && value >= 0 && value < 1 && typeof value === 'number') &&
+    (p.lastDialogue === null || identifier(p.lastDialogue)) && (p.partner === null || identifier(p.partner));
+}
+
+export const referenceConditions = { read: ['scenario', 'dialogue'], owned: ['item', 'outfit', 'accessory', 'reward'], partner: ['character'] };
+const metrics = ['visits', 'muscleVisits', 'exerciseVisits', 'xp', 'stage', 'affinity', 'bond', 'clears'];
+const muscleMetrics = ['muscleVisits', 'xp', 'stage'];
+const validExercise = n => integer(n) && n < catalog.length;
+
+export function validCondition(c, depth = 0) {
+  if (depth > 8 || !record(c) || typeof c.op !== 'string') return false;
+  if (c.op === 'all' || c.op === 'any') {
+    return Array.isArray(c.conditions) && c.conditions.length <= 30 && c.conditions.every(x => validCondition(x, depth + 1));
+  }
+  if (metrics.includes(c.op)) return integer(c.min) &&
+    (!muscleMetrics.includes(c.op) || muscles.includes(c.muscle)) &&
+    (c.op !== 'exerciseVisits' || validExercise(c.exercise));
+  if (Object.hasOwn(referenceConditions, c.op)) return identifier(c.id);
+  if (c.op === 'best') return c.exercise === undefined || validExercise(c.exercise);
+  if (c.op === 'period') return day(c.start) && day(c.end) && c.start <= c.end;
+  if (c.op === 'chance') return typeof c.probability === 'number' && c.probability >= 0 && c.probability <= 1;
+  return c.op === 'first';
+}
+
+function bestImproved(history, exercise) {
+  const previous = history.slice(0, -1);
+  const last = history.at(-1);
+  if (!last) return false;
+  const estimate = set => set.w * (1 + set.r / 40);
+  return last.details.some(set => {
+    if (exercise !== undefined && set.i !== exercise) return false;
+    let best = null;
+    for (const workout of previous) {
+      for (const old of workout.details) {
+        if (old.i === set.i) best = Math.max(best ?? 0, estimate(old));
+      }
+    }
+    return best !== null && estimate(set) > best;
+  });
+}
+
+export function meets(c, state, entryId, date = new Date().toISOString().slice(0, 10)) {
+  if (!c) return true;
+  const p = progressOf(state);
+  switch (c.op) {
+    case 'all': return c.conditions.every(child => meets(child, state, entryId, date));
+    case 'any': return c.conditions.some(child => meets(child, state, entryId, date));
+    case 'visits': return state.visits >= c.min;
+    case 'muscleVisits': return state.history.filter(h => h.details.some(set => catalog[set.i].muscle === c.muscle)).length >= c.min;
+    case 'exerciseVisits': return state.history.filter(h => h.details.some(set => set.i === c.exercise)).length >= c.min;
+    case 'xp': return state.xp[c.muscle] >= c.min;
+    case 'stage': return Math.floor(state.xp[c.muscle] / 100) >= c.min;
+    case 'affinity': return state.aff >= c.min;
+    case 'bond': return Math.floor(state.visits / 5) >= c.min;
+    case 'clears': return state.adventures >= c.min;
+    case 'best': return bestImproved(state.history, c.exercise);
+    case 'read': return p.read.includes(c.id);
+    case 'owned': return p.owned.includes(c.id) ||
+      (c.id === 'legacy-outfit-0' && state.owned.includes(0)) ||
+      (c.id === 'legacy-outfit-1' && state.owned.includes(1));
+    case 'partner': return p.partner === c.id;
+    case 'period': return c.start <= date && date <= c.end;
+    case 'chance': return p.tickets[entryId] < c.probability;
+    case 'first': return !p.read.includes(entryId);
+    default: return false;
+  }
+}
+
+export function includesCondition(c, op) {
+  return Boolean(c && (c.op === op ||
+    (['all', 'any'].includes(c.op) && c.conditions.some(child => includesCondition(child, op)))));
+}

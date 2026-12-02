@@ -1,3 +1,8 @@
+import { emptyLibrary, parsePackage, planImport } from './content-schema.mjs';
+import { openContentStore } from './content-store.mjs';
+import { mountManager } from './content-manager.mjs';
+import { mountContentPlay } from './content-play.mjs';
+import { playable, presentation } from './content-game.mjs';
 import { adventure, adventureBlock } from './adventure.mjs';
 import { createGuide } from './audio.mjs';
 import { catalog, outfits, phases } from './catalog.mjs';
@@ -26,9 +31,61 @@ let stale = false;
 let actionPending = false;
 let stopCount = 0;
 let writes = Promise.resolve();
+let contentLibrary = emptyLibrary();
+let unmountContent;
+let viewRevision = 0;
+const contentReady = fetch(new URL('../content/demo-v04.json', import.meta.url))
+  .then(response => {
+    if (!response.ok) throw new Error('初期コンテンツを取得できません。');
+    return response.text();
+  })
+  .then(raw => openContentStore(window.indexedDB, planImport(emptyLibrary(), parsePackage(raw)).next))
+  .then(async store => {
+    contentLibrary = await store.read();
+    return store;
+  })
+  .catch(() => null);
+
+function formTip(id, state) {
+  return contentLibrary.entries.filter(entry => entry.type === 'form' && entry.data.exercise === id &&
+    presentation(entry, state) === 'full' && playable(entry, state)).at(-1)?.data.text ?? catalog[id].form;
+}
 
 function show(preserveDetails = false) {
+  unmountContent?.();
+  unmountContent = undefined;
+  const revision = ++viewRevision;
   render(snapshot.state, tab, notice, preserveDetails);
+  const host = $('content-host');
+  if (!host) return;
+  contentReady.then(async store => {
+    if (revision !== viewRevision) return;
+    if (!store) {
+      host.textContent = 'コンテンツ領域を開けません。';
+      return;
+    }
+    try {
+      contentLibrary = await store.read();
+      if (revision !== viewRevision) return;
+      const player = () => snapshot.state ?? fresh();
+      if (tab === 'コンテンツ管理') {
+        unmountContent = mountManager(host, store, player, library => { contentLibrary = library; });
+      } else if (tab === '交流') {
+        unmountContent = mountContentPlay(host, contentLibrary, player, async change => {
+          const saved = await save(change);
+          if (saved && snapshot.state) $('balance').textContent = snapshot.state.pt + ' PT';
+          return saved;
+        });
+      } else if (tab === 'ホーム' && snapshot.state) {
+        const message = contentLibrary.entries.find(entry => entry.type === 'encouragement' &&
+          presentation(entry, player()) === 'full' && playable(entry, player()));
+        host.textContent = message?.data.text ?? '';
+        host.hidden = !message;
+      }
+    } catch {
+      if (revision === viewRevision) host.textContent = 'コンテンツを読み込めません。';
+    }
+  });
 }
 
 function notify(message) {
@@ -105,12 +162,12 @@ async function update(action, id) {
       guide.rest(id, state.voiceRate);
       return;
     case 'form':
-      guide.form(catalog[id].form, state.voiceRate);
+      guide.form(formTip(id, state), state.voiceRate);
       return;
     case 'tempo': {
       const reps = Number(value('r' + id));
       if (!Number.isInteger(reps) || reps < 1 || reps > 100) return alert('ガイドの回数は1〜100回で入力してください。');
-      guide.tempo(reps, state.tempo[id] ?? catalog[id].tempo, state.voiceRate, catalog[id].form);
+      guide.tempo(reps, state.tempo[id] ?? catalog[id].tempo, state.voiceRate, formTip(id, state));
       return;
     }
     case 'start':

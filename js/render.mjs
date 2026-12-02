@@ -22,7 +22,7 @@ function home(state) {
     <p>${state.visits ? '今日までの積み重ね、いい調子だな。' : '初めまして。まずは普段のメニューを登録しよう。'}</p>
     ${button('筋トレを始める', 'go', '筋トレ', 'primary')}
     ${button('未確認報酬 ' + unopened + '件', 'go', 'コレクション')}</section>
-    <section><h2>部位別成長</h2>${growth}</section>`;
+    <section><h2>部位別成長</h2>${growth}</section><section id="content-host" hidden></section>`;
 }
 
 function workoutOverview(state) {
@@ -84,7 +84,7 @@ function exchange(state) {
   return `<section><h2>専属トレーナー（仮）</h2><div class="avatar">♟</div>
     <p>親密度 ${state.aff}/100</p><progress aria-label="親密度" max="100" value="${state.aff}"></progress>
     <p>絆 EXP ${bondXp}</p><p>「${message}」</p></section>
-    <section><h2>その他の出会い</h2><p>？？？ — 正式な遭遇条件・人物は未収録</p></section>`;
+    <section><h2>その他の出会い</h2><p>？？？ — 正式な登場人物は未収録</p></section><section id="content-host"></section>`;
 }
 
 function forest(state) {
@@ -110,6 +110,7 @@ function settings(state) {
     ${button('適用', 'mult')}</p>
     <p>${field('読み上げ速度', 'voice-rate', state.voiceRate, `min="${RATE_MIN}" max="${RATE_MAX}" step="any"`)}
     ${button('適用', 'voiceRate')}</p>` : ''}
+    ${button('コンテンツ管理', 'go', 'コンテンツ管理')}
     ${button(state ? 'バックアップ出力' : '元の保存データを出力', 'backup')}
     <p><label>JSONバックアップを取り込む <input id="restore" type="file" accept=".json,application/json"></label></p>
     ${state ? button('試作品データ初期化', 'reset') : ''}
@@ -130,7 +131,9 @@ export function render(state, tab, notice, preserveDetails = false) {
   $('nav').innerHTML = state ? Object.keys(pages).map((name, id) =>
     `<button type="button" class="${tab === name ? 'active' : ''}" data-action="go" data-id="${name}"
     ${tab === name ? 'aria-current="page"' : ''}><b aria-hidden="true">${icons[id]}</b>${name}</button>`).join('') : '';
-  $('view').innerHTML = tab === '設定' || !state ? settings(state) : pages[tab](state);
+  $('view').innerHTML = tab === 'コンテンツ管理'
+    ? `<section>${button('設定へ戻る', 'go', '設定')}<div id="content-host"></div></section>`
+    : tab === '設定' || !state ? settings(state) : pages[tab](state);
   for (const element of $('view').querySelectorAll('details')) {
     element.open = details.includes(element.dataset.detail);
   }

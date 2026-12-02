@@ -1,4 +1,4 @@
-# FIT QUEST 0.3 テスト環境
+# FIT QUEST 0.4 テスト環境
 
 筋トレを記録し、部位別経験値やポイントをためるブラウザアプリです。ビルドや外部APIは不要です。GitHub Pagesではリポジトリのルートを公開元に設定できます。
 
@@ -63,3 +63,13 @@ FITQUEST_BROWSER=webkit python3 -B -m unittest discover -s tests/browser -v
 Linuxでブラウザのシステム依存パッケージが不足する場合は、Playwrightの `install --with-deps chromium webkit` を使います。既存のChromiumを使う場合は `FITQUEST_BROWSER_EXECUTABLE` に実行ファイルのパスを設定できます。
 
 音声テストは発話の依頼順、キューのキャンセル、秒数設定、進捗表示、停止を確認します。iPad固有の音声合成や聞き取りやすさは実機で確認します。
+
+## コンテンツ管理
+
+設定からコンテンツ管理を開けます。交流では、ダミーコンテンツの発見、会話、シナリオ再生を試せます。プレイヤー保存とIndexedDBのコンテンツ保存は独立しています。初期ダミーは空のライブラリで読み込み済みです。更新版を既存端末へ加える場合は管理画面からパッケージを取り込みます。
+
+- [コンテンツ管理仕様](docs/content-management.md)
+- [データスキーマ](docs/content-schema.md)
+- [作成ガイド](docs/content-packages.md)
+- [サンプルJSON](content/demo-v04.json)
+- [共通条件判定](docs/conditions.md)

@@ -1,3 +1,4 @@
+import { baseStats, defaultRules, seedPoints, statKeys } from './rpg-stats.mjs';
 import { catalog, muscles } from './catalog.mjs';
 
 export const identifier = value => typeof value === 'string' && /^[a-z0-9][a-z0-9._-]{0,79}$/.test(value);
@@ -15,7 +16,9 @@ export function validProgress(p) {
     (p.lastDialogue === null || identifier(p.lastDialogue)) && (p.partner === null || identifier(p.partner));
 }
 
-export const referenceConditions = { read: ['scenario', 'dialogue'], owned: ['item', 'outfit', 'accessory', 'reward'], partner: ['character'], characterAffinity: ['character'], characterBond: ['character'], met: ['character'], wearing: ['outfit'] };
+export const referenceConditions = { read: ['scenario', 'dialogue'], owned: ['item', 'outfit', 'accessory', 'reward'], partner: ['character'], characterAffinity: ['character'], characterBond: ['character'], met: ['character'], wearing: ['outfit'],
+  areaClear: ['area'], areaFound: ['area'], eventSeen: ['rpgEvent'], companion: ['character'],
+  resource: ['gear', 'item', 'title', 'outfit', 'accessory', 'reward'] };
 const metrics = ['visits', 'muscleVisits', 'exerciseVisits', 'xp', 'stage', 'affinity', 'bond', 'clears'];
 const muscleMetrics = ['muscleVisits', 'xp', 'stage'];
 const validExercise = n => integer(n) && n < catalog.length;
@@ -29,7 +32,12 @@ export function validCondition(c, depth = 0) {
     (!muscleMetrics.includes(c.op) || muscles.includes(c.muscle)) &&
     (c.op !== 'exerciseVisits' || validExercise(c.exercise));
   if (Object.hasOwn(referenceConditions, c.op)) return identifier(c.id) &&
-    (!['characterAffinity', 'characterBond'].includes(c.op) || integer(c.min));
+    (!['characterAffinity', 'characterBond'].includes(c.op) || integer(c.min)) && (c.min === undefined || integer(c.min));
+  if (['rpgStat', 'avatarLevel', 'programVisits', 'bodyReadings', 'avatarUpdates', 'restPlan', 'weeklyPlan', 'longPlan', 'partnerRuns'].includes(c.op)) {
+    return integer(c.min) && (c.op !== 'rpgStat' || statKeys.includes(c.stat)) &&
+      (c.op !== 'avatarLevel' || muscles.includes(c.muscle)) &&
+      (c.op !== 'programVisits' || ['上半身', '下半身'].includes(c.program));
+  }
   if (c.op === 'best') return c.exercise === undefined || validExercise(c.exercise);
   if (c.op === 'period') return day(c.start) && day(c.end) && c.start <= c.end;
   if (c.op === 'chance') return typeof c.probability === 'number' && c.probability >= 0 && c.probability <= 1;
@@ -67,6 +75,20 @@ export function meets(c, state, entryId, date = new Date().toISOString().slice(0
     case 'affinity': return state.aff >= c.min;
     case 'bond': return Math.floor(state.visits / 5) >= c.min;
     case 'clears': return state.adventures >= c.min;
+    case 'rpgStat': return (state.rpgStats ?? baseStats(state.rpg?.points ?? seedPoints(state, defaultRules), defaultRules))[c.stat] >= c.min;
+    case 'areaClear': return ((state.rpgScope ? state.rpgScope.clears[c.id] : state.rpg?.clears[c.id]) ?? 0) >= (c.min ?? 1);
+    case 'areaFound': return state.rpg?.found.includes(c.id) === true;
+    case 'eventSeen': return ((state.rpgScope ? state.rpgScope.events[c.id] : state.rpg?.events[c.id]) ?? 0) >= (c.min ?? 1);
+    case 'resource': return (state.rpg?.inventory[c.id] ?? (p.owned.includes(c.id) ? 1 : 0)) >= (c.min ?? 1);
+    case 'companion': return state.rpgCompanion === c.id;
+    case 'programVisits': return state.history.filter(item => item.program === c.program).length >= c.min;
+    case 'avatarLevel': return (state.rpgMetrics?.levels?.[c.muscle] ?? 0) >= c.min;
+    case 'bodyReadings': return (state.rpgMetrics?.readings ?? 0) >= c.min;
+    case 'avatarUpdates': return (state.rpgMetrics?.updates ?? 0) >= c.min;
+    case 'restPlan': return (state.rpgMetrics?.rest ?? 0) >= c.min;
+    case 'weeklyPlan': return state.rpgMetrics?.weekMet === true;
+    case 'longPlan': return state.rpgMetrics?.longMet === true;
+    case 'partnerRuns': return (state.rpgMetrics?.partnerRuns ?? 0) >= c.min;
     case 'best': return bestImproved(state.history, c.exercise);
     case 'read': return p.read.includes(c.id);
     case 'owned': return p.owned.includes(c.id) ||

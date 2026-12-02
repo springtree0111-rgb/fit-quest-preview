@@ -1,6 +1,7 @@
 import functools
 import json
 import os
+import re
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
@@ -11,7 +12,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTENT_COUNT = sum(len(json.loads((ROOT / 'content' / file).read_text())['entries'])
-                    for file in ('demo-v04.json', 'demo-v05.json', 'demo-v06.json'))
+                    for file in ('demo-v04.json', 'demo-v05.json', 'demo-v06.json', 'demo-v07.json'))
 SAVE_KEY = "fitquest-preview:save"
 PRODUCTION_KEYS = ["fitquest-public-demo-v02", "fitquest-v03"]
 DUMMY_MEMO = "動作確認用メモ"
@@ -134,6 +135,11 @@ class BrowserTests(unittest.TestCase):
                     self.assert_no_horizontal_overflow(page, "身体とアバター")
                     page.locator("#studio-host").get_by_role("button", name="身体写真", exact=True).tap()
                     expect(page.get_by_label("身体写真ファイル")).to_be_visible()
+                    self.navigate("冒険", page)
+                    expect(page.get_by_role("heading", name="冒険者ギルド")).to_be_visible()
+                    self.assert_no_horizontal_overflow(page, "冒険者ギルド")
+                    page.locator("#guild-host").get_by_role("button", name="装備・持ち物").tap()
+                    expect(page.get_by_role("heading", name="RPG装備")).to_be_visible()
                 finally:
                     context.close()
 
@@ -799,3 +805,111 @@ class BrowserTests(unittest.TestCase):
         self.navigate("ホーム")
         expect(self.page.get_by_alt_text("ゲームアバター 側面")).to_be_visible()
         expect(self.page.get_by_text("選択した衣装の対応画像はありません。")).to_be_visible()
+
+    def guild(self, lab=False):
+        if lab:
+            self.navigate("設定")
+        self.navigate("RPG検証" if lab else "冒険")
+        host = self.page.locator("#guild-host")
+        expect(host.get_by_role("heading", name="RPG検証" if lab else "冒険者ギルド")).to_be_visible()
+        return host
+
+    def area_details(self, host, name):
+        card = host.locator("article").filter(has=self.page.get_by_role("heading", name=name, exact=True))
+        card.get_by_role("button", name="詳細", exact=True).click()
+
+    def test_guild_quick_choice_equipment_and_lab_isolation(self):
+        host = self.guild(lab=True)
+        expect(host.get_by_role("heading", name="星明かりの洞窟", exact=True)).to_have_count(0)
+        host.get_by_role("button", name="検証能力を設定").click()
+        expect(host.get_by_role("status")).to_contain_text("検証能力を設定しました")
+        host.get_by_label("戦闘結果の検証").select_option("win")
+        self.area_details(host, "ギルドの森林")
+        host.get_by_label("冒険の同行者").select_option("demo-character")
+        host.get_by_role("button", name="この探索を開始").click()
+        expect(host.get_by_role("heading", name="進行中 · ギルドの森林")).to_be_visible()
+        host.get_by_role("button", name=re.compile("結果を確定|箱を調べる")).click()
+        expect(host.get_by_role("heading", name="ギルドの森林 · クリア")).to_be_visible()
+        host.get_by_role("button", name="冒険報酬を受け取る").click()
+        expect(host.get_by_text("受領済み", exact=True)).to_be_visible()
+        host.get_by_role("button", name="新しいエリアを探す").click()
+        expect(host.get_by_role("heading", name="風の遺跡", exact=True)).to_be_visible()
+        self.area_details(host, "風の遺跡")
+        host.get_by_role("button", name="この探索を開始").click()
+        host.get_by_role("button", name="安全な道を選ぶ").click()
+        expect(host.get_by_role("heading", name="風の遺跡 · クリア")).to_be_visible()
+        host.get_by_role("button", name="装備・持ち物").click()
+        host.get_by_role("button", name="練習用の杖を装備").click()
+        expect(host.get_by_text("武器 · 練習用の杖", exact=True)).to_be_visible()
+        self.assertIsNone(self.save())
+        host = self.guild()
+        expect(host.get_by_text("装備 なし", exact=True)).to_be_visible()
+        expect(host.get_by_role("heading", name="風の遺跡", exact=True)).to_have_count(0)
+
+    def test_guild_timed_reload_storage_failure_and_double_claim(self):
+        self.page.clock.install()
+        result_seed = self.page.evaluate("""async () => {
+            const { randomAt } = await import('./js/rpg-adventure.mjs');
+            let seed = 0;
+            while (randomAt(seed, 3) > 0.05) seed++;
+            return seed;
+        }""")
+        self.page.evaluate("(seed) => Math.random = () => seed / 4294967296", result_seed)
+        host = self.guild()
+        self.area_details(host, "夜明けの野営路")
+        host.get_by_role("button", name="この探索を開始").click()
+        expect(host.get_by_role("button", name="結果を確定")).to_be_disabled()
+        frozen = self.save()["rpg"]["active"]
+        self.navigate("設定")
+        with self.page.expect_download() as backup:
+            self.action("backup").click()
+        self.assertEqual(json.loads(backup.value.path().read_text())["rpg"]["active"], frozen)
+        self.page.reload()
+        host = self.guild()
+        expect(host.get_by_role("heading", name="進行中 · 夜明けの野営路")).to_be_visible()
+        self.assertEqual(self.save()["rpg"]["active"], frozen)
+        self.page.clock.fast_forward(46000)
+        self.page.evaluate("""() => {
+            const original = Storage.prototype.setItem;
+            Storage.prototype.setItem = function(key, value) {
+                Storage.prototype.setItem = original;
+                throw new DOMException('検証用保存失敗', 'QuotaExceededError');
+            };
+        }""")
+        host.get_by_role("button", name="結果を確定").click()
+        expect(self.page.locator("#notice")).to_contain_text("検証用保存失敗")
+        self.assertEqual(self.save()["rpg"]["active"], frozen)
+        host.get_by_role("button", name="結果を確定").click()
+        expect(host.get_by_role("heading", name="夜明けの野営路 · クリア")).to_be_visible()
+        stale = self.context.new_page()
+        stale.goto(self.url)
+        self.navigate("冒険", stale)
+        stale.locator("#guild-host").get_by_role("button", name="冒険履歴", exact=True).click()
+        expect(stale.locator("#guild-host").get_by_role("button", name="冒険報酬を受け取る")).to_be_visible()
+        host.get_by_role("button", name="冒険報酬を受け取る").click()
+        expect(host.get_by_text("受領済み", exact=True)).to_be_visible()
+        paid = self.save()["pt"]
+        expect(stale.locator("#notice")).to_contain_text("別のタブ")
+        stale.locator("#guild-host").get_by_role("button", name="冒険報酬を受け取る").click()
+        self.assertEqual(self.save()["pt"], paid)
+
+    def test_guild_quest_period_rest_and_privacy(self):
+        host = self.guild(lab=True)
+        host.get_by_label("検証日").fill("2026-12-30")
+        host.get_by_role("button", name="クエスト", exact=True).click()
+        host.get_by_role("button", name="休養日を予定に追加").click()
+        expect(host.get_by_role("status")).to_contain_text("予定に追加")
+        host.get_by_role("button", name="予定した休養を記録").click()
+        expect(host.get_by_role("heading", name="予定した休養日 · 達成済み")).to_be_visible()
+        host.get_by_label("検証日").fill("2027-01-01")
+        expect(host.get_by_role("heading", name="冬の野営路", exact=True)).to_have_count(0)
+        host.get_by_role("button", name="クエスト報酬を受け取る").click()
+        expect(host.get_by_role("status")).to_contain_text("クエスト報酬を受け取りました")
+        self.assertIsNone(self.save())
+        self.navigate("設定")
+        self.action("privacy").click()
+        expect(self.page.get_by_role("button", name="プライバシーモードを解除")).to_be_visible()
+        guild = self.guild()
+        expect(guild.get_by_alt_text("自分のアバター")).to_have_count(0)
+        self.area_details(guild, "ギルドの森林")
+        expect(guild.get_by_label("冒険の同行者").locator("option")).to_have_count(1)

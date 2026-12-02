@@ -1,0 +1,1088 @@
+{
+  "format": "fitquest-content",
+  "schemaVersion": 1,
+  "id": "demo-v07",
+  "version": "1.0.0",
+  "app": {
+    "min": "0.7.0",
+    "max": "0.7.0"
+  },
+  "entries": [
+    {
+      "id": "rpg-rules",
+      "type": "rpgRules",
+      "name": "ギルド検証用計算設定",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "mapping": {
+          "胸": {
+            "STR": 1
+          },
+          "背中": {
+            "STR": 0.6,
+            "DEF": 0.4
+          },
+          "肩": {
+            "STR": 0.6,
+            "DEF": 0.4
+          },
+          "腕": {
+            "STR": 1
+          },
+          "腹": {
+            "VIT": 0.5,
+            "DEF": 0.5
+          },
+          "臀部": {
+            "STR": 0.3,
+            "AGI": 0.4,
+            "VIT": 0.3
+          },
+          "脚": {
+            "AGI": 0.6,
+            "VIT": 0.4
+          }
+        },
+        "multiplier": 1,
+        "divisor": 8,
+        "base": 3,
+        "maxRuns": 6,
+        "maxBond": 1,
+        "weights": {
+          "STR": 1.25,
+          "VIT": 1,
+          "AGI": 0.9,
+          "DEF": 1,
+          "STA": 0.85
+        },
+        "variance": 0.12
+      }
+    },
+    {
+      "id": "rpg-moss",
+      "type": "monster",
+      "name": "コケの使い魔",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "stats": {
+          "STR": 2,
+          "VIT": 2,
+          "AGI": 1,
+          "DEF": 1,
+          "STA": 2
+        }
+      }
+    },
+    {
+      "id": "rpg-owl",
+      "type": "monster",
+      "name": "遺跡の番ふくろう",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "stats": {
+          "STR": 3,
+          "VIT": 3,
+          "AGI": 4,
+          "DEF": 2,
+          "STA": 2
+        }
+      }
+    },
+    {
+      "id": "rpg-golem",
+      "type": "monster",
+      "name": "洞窟の石人形",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "stats": {
+          "STR": 8,
+          "VIT": 9,
+          "AGI": 3,
+          "DEF": 7,
+          "STA": 5
+        }
+      }
+    },
+    {
+      "id": "rpg-skill-0",
+      "type": "skill",
+      "name": "ダミースキル 護衛役",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "stats": {
+          "DEF": 2
+        },
+        "log": "同行者の得意技が役に立った。"
+      }
+    },
+    {
+      "id": "rpg-job-0",
+      "type": "job",
+      "name": "ダミー職業 護衛役",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "speciality": "DEF",
+        "stats": {
+          "DEF": 2,
+          "VIT": 1
+        },
+        "linkSkill": "rpg-skill-0",
+        "minBond": 1,
+        "exploreLine": "無理はせず、安全な道を選ぼう。",
+        "combatLine": "連携して切り抜けた。"
+      }
+    },
+    {
+      "id": "rpg-skill-1",
+      "type": "skill",
+      "name": "ダミースキル 道案内",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "stats": {
+          "AGI": 2
+        },
+        "log": "同行者の得意技が役に立った。"
+      }
+    },
+    {
+      "id": "rpg-job-1",
+      "type": "job",
+      "name": "ダミー職業 道案内",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "speciality": "AGI",
+        "stats": {
+          "AGI": 2,
+          "VIT": 1
+        },
+        "linkSkill": "rpg-skill-1",
+        "minBond": 1,
+        "exploreLine": "無理はせず、安全な道を選ぼう。",
+        "combatLine": "連携して切り抜けた。"
+      }
+    },
+    {
+      "id": "rpg-skill-2",
+      "type": "skill",
+      "name": "ダミースキル 遺跡調査員",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "stats": {
+          "STR": 2
+        },
+        "log": "同行者の得意技が役に立った。"
+      }
+    },
+    {
+      "id": "rpg-job-2",
+      "type": "job",
+      "name": "ダミー職業 遺跡調査員",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "speciality": "STR",
+        "stats": {
+          "STR": 2,
+          "VIT": 1
+        },
+        "linkSkill": "rpg-skill-2",
+        "minBond": 1,
+        "exploreLine": "無理はせず、安全な道を選ぼう。",
+        "combatLine": "連携して切り抜けた。"
+      }
+    },
+    {
+      "id": "rpg-skill-3",
+      "type": "skill",
+      "name": "ダミースキル 野営係",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "stats": {
+          "STA": 2
+        },
+        "log": "同行者の得意技が役に立った。"
+      }
+    },
+    {
+      "id": "rpg-job-3",
+      "type": "job",
+      "name": "ダミー職業 野営係",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "speciality": "STA",
+        "stats": {
+          "STA": 2,
+          "VIT": 1
+        },
+        "linkSkill": "rpg-skill-3",
+        "minBond": 1,
+        "exploreLine": "無理はせず、安全な道を選ぼう。",
+        "combatLine": "連携して切り抜けた。"
+      }
+    },
+    {
+      "id": "rpg-stick",
+      "type": "gear",
+      "name": "練習用の杖",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "rarity": "N",
+        "description": "テスト版のダミー報酬です。",
+        "slot": "weapon",
+        "stats": {
+          "STR": 2
+        }
+      }
+    },
+    {
+      "id": "rpg-coat",
+      "type": "gear",
+      "name": "旅人の外套",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "rarity": "R",
+        "description": "テスト版のダミー報酬です。",
+        "slot": "armor",
+        "stats": {
+          "DEF": 3
+        },
+        "duplicate": "convert",
+        "convertPT": 6
+      }
+    },
+    {
+      "id": "rpg-badge",
+      "type": "gear",
+      "name": "道しるべの徽章",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "rarity": "SR",
+        "description": "テスト版のダミー報酬です。",
+        "slot": "accessory",
+        "stats": {
+          "AGI": 3,
+          "STA": 2
+        }
+      }
+    },
+    {
+      "id": "rpg-blade",
+      "type": "gear",
+      "name": "星明かりの剣",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "rarity": "SSR",
+        "description": "テスト版のダミー報酬です。",
+        "slot": "weapon",
+        "stats": {
+          "STR": 6
+        },
+        "skill": "rpg-skill-2"
+      }
+    },
+    {
+      "id": "rpg-ring",
+      "type": "gear",
+      "name": "星河の指輪",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "rarity": "UR",
+        "description": "テスト版のダミー報酬です。",
+        "slot": "accessory",
+        "stats": {
+          "VIT": 3,
+          "STA": 5
+        }
+      }
+    },
+    {
+      "id": "rpg-map",
+      "type": "item",
+      "name": "森の地図",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "rarity": "N",
+        "description": "テスト版のダミー報酬です。",
+        "duplicate": "stack"
+      }
+    },
+    {
+      "id": "rpg-leaf",
+      "type": "item",
+      "name": "光る葉",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "rarity": "R",
+        "description": "テスト版のダミー報酬です。",
+        "duplicate": "stack"
+      }
+    },
+    {
+      "id": "rpg-gem",
+      "type": "item",
+      "name": "洞窟の結晶",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "rarity": "SR",
+        "description": "テスト版のダミー報酬です。",
+        "duplicate": "convert",
+        "convertPT": 4
+      }
+    },
+    {
+      "id": "rpg-stamp",
+      "type": "item",
+      "name": "ギルド印",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "rarity": "N",
+        "description": "テスト版のダミー報酬です。",
+        "duplicate": "stack"
+      }
+    },
+    {
+      "id": "rpg-title",
+      "type": "title",
+      "name": "見習い探索者",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "rarity": "R",
+        "description": "テスト版のダミー報酬です。"
+      }
+    },
+    {
+      "id": "rpg-forest-event",
+      "type": "rpgEvent",
+      "name": "森で見つけた小箱",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "chance": 0.65,
+        "text": "木陰で小さな箱を見つけた。",
+        "prize": {
+          "pt": 3,
+          "xp": 0,
+          "items": [
+            "rpg-leaf"
+          ]
+        },
+        "options": [
+          {
+            "id": "inspect",
+            "label": "箱を調べる",
+            "modifier": 0.05,
+            "prize": {
+              "pt": 2,
+              "xp": 0,
+              "items": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "rpg-partner-event",
+      "type": "rpgEvent",
+      "name": "同行者とひと休み",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "chance": 0.75,
+        "text": "同行者と景色を眺めた。",
+        "prize": {
+          "pt": 3,
+          "xp": 8,
+          "items": []
+        },
+        "scenario": "rpg-story"
+      },
+      "once": true
+    },
+    {
+      "id": "rpg-ruin-event",
+      "type": "rpgEvent",
+      "name": "遺跡の抜け道",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "chance": 0.75,
+        "text": "安全な抜け道を見つけた。",
+        "prize": {
+          "pt": 5,
+          "xp": 0,
+          "items": []
+        }
+      }
+    },
+    {
+      "id": "rpg-story",
+      "type": "scenario",
+      "name": "ギルドでの振り返り",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "scenes": [
+          {
+            "id": "1",
+            "text": "テスト用の小さな冒険を終えた。"
+          },
+          {
+            "id": "2",
+            "text": "次の探索は、休養の日でも楽しめる。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rpg-drop-forest",
+      "type": "dropTable",
+      "name": "森林の追加報酬テーブル",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "rows": [
+          {
+            "weight": 72,
+            "rarity": "N",
+            "prize": {
+              "pt": 1,
+              "xp": 0,
+              "items": [
+                "rpg-map"
+              ]
+            }
+          },
+          {
+            "weight": 23,
+            "rarity": "R",
+            "prize": {
+              "pt": 5,
+              "xp": 0,
+              "items": [
+                "rpg-coat"
+              ]
+            }
+          },
+          {
+            "weight": 5,
+            "rarity": "SR",
+            "prize": {
+              "pt": 9,
+              "xp": 0,
+              "items": [
+                "rpg-badge"
+              ]
+            }
+          }
+        ],
+        "pity": {
+          "after": 4,
+          "rarity": "SR"
+        }
+      }
+    },
+    {
+      "id": "rpg-drop-ruin",
+      "type": "dropTable",
+      "name": "遺跡の追加報酬テーブル",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "rows": [
+          {
+            "weight": 52,
+            "rarity": "N",
+            "prize": {
+              "pt": 1,
+              "xp": 0,
+              "items": [
+                "rpg-map"
+              ]
+            }
+          },
+          {
+            "weight": 32,
+            "rarity": "R",
+            "prize": {
+              "pt": 5,
+              "xp": 0,
+              "items": [
+                "rpg-coat"
+              ]
+            }
+          },
+          {
+            "weight": 13,
+            "rarity": "SR",
+            "prize": {
+              "pt": 9,
+              "xp": 0,
+              "items": [
+                "rpg-badge"
+              ]
+            }
+          },
+          {
+            "weight": 3,
+            "rarity": "SSR",
+            "prize": {
+              "pt": 13,
+              "xp": 0,
+              "items": [
+                "rpg-blade"
+              ]
+            }
+          }
+        ],
+        "pity": {
+          "after": 4,
+          "rarity": "SR"
+        },
+        "minimum": "N"
+      }
+    },
+    {
+      "id": "rpg-drop-cave",
+      "type": "dropTable",
+      "name": "洞窟の追加報酬テーブル",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "rows": [
+          {
+            "weight": 50,
+            "rarity": "R",
+            "prize": {
+              "pt": 5,
+              "xp": 0,
+              "items": [
+                "rpg-coat"
+              ]
+            }
+          },
+          {
+            "weight": 35,
+            "rarity": "SR",
+            "prize": {
+              "pt": 9,
+              "xp": 0,
+              "items": [
+                "rpg-badge"
+              ]
+            }
+          },
+          {
+            "weight": 12,
+            "rarity": "SSR",
+            "prize": {
+              "pt": 13,
+              "xp": 0,
+              "items": [
+                "rpg-blade"
+              ]
+            }
+          },
+          {
+            "weight": 3,
+            "rarity": "UR",
+            "prize": {
+              "pt": 17,
+              "xp": 0,
+              "items": [
+                "rpg-ring"
+              ]
+            }
+          }
+        ],
+        "pity": {
+          "after": 4,
+          "rarity": "SR"
+        },
+        "minimum": "R"
+      }
+    },
+    {
+      "id": "rpg-forest",
+      "type": "area",
+      "name": "ギルドの森林",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "mode": "quick",
+        "duration": 0,
+        "description": "短い練習探索。休養日でも参加できます。",
+        "recommended": 12,
+        "difficulty": 0.8,
+        "monsters": [
+          "rpg-moss"
+        ],
+        "events": [
+          "rpg-forest-event",
+          "rpg-partner-event"
+        ],
+        "base": {
+          "pt": 12,
+          "xp": 15,
+          "items": [
+            "rpg-map"
+          ]
+        },
+        "first": {
+          "pt": 8,
+          "xp": 0,
+          "items": [
+            "rpg-stick",
+            "rpg-title"
+          ]
+        },
+        "drops": "rpg-drop-forest",
+        "background": "sample-bg"
+      }
+    },
+    {
+      "id": "rpg-ruins",
+      "type": "area",
+      "name": "風の遺跡",
+      "enabled": true,
+      "visibility": "revealed",
+      "data": {
+        "mode": "choice",
+        "duration": 0,
+        "description": "古い建物の安全な道を選ぶ。",
+        "recommended": 24,
+        "recommendedStats": {
+          "AGI": 4
+        },
+        "difficulty": 1.1,
+        "monsters": [
+          "rpg-owl"
+        ],
+        "events": [
+          "rpg-ruin-event"
+        ],
+        "options": [
+          {
+            "id": "forward",
+            "label": "正面から進む",
+            "require": {
+              "STR": 5
+            },
+            "modifier": 0.1,
+            "prize": {
+              "pt": 7,
+              "xp": 0,
+              "items": []
+            }
+          },
+          {
+            "id": "safe",
+            "label": "安全な道を選ぶ",
+            "modifier": 0.18,
+            "prize": {
+              "pt": 1,
+              "xp": 0,
+              "items": []
+            }
+          },
+          {
+            "id": "ask",
+            "label": "同行者に相談する",
+            "when": {
+              "op": "companion",
+              "id": "demo-character"
+            },
+            "modifier": 0.26
+          }
+        ],
+        "base": {
+          "pt": 20,
+          "xp": 18,
+          "items": [
+            "rpg-stamp"
+          ]
+        },
+        "first": {
+          "pt": 12,
+          "xp": 0,
+          "items": []
+        },
+        "drops": "rpg-drop-ruin",
+        "scenario": "rpg-story"
+      },
+      "reveal": {
+        "op": "areaClear",
+        "id": "rpg-forest"
+      },
+      "unlock": {
+        "op": "areaClear",
+        "id": "rpg-forest"
+      }
+    },
+    {
+      "id": "rpg-camp",
+      "type": "area",
+      "name": "夜明けの野営路",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "mode": "timed",
+        "duration": 45,
+        "description": "45秒の経過後に結果を受け取る。",
+        "recommended": 16,
+        "difficulty": 0.85,
+        "monsters": [
+          "rpg-moss"
+        ],
+        "base": {
+          "pt": 14,
+          "xp": 14,
+          "items": [
+            "rpg-leaf"
+          ]
+        },
+        "drops": "rpg-drop-forest"
+      }
+    },
+    {
+      "id": "rpg-cave",
+      "type": "area",
+      "name": "星明かりの洞窟",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "mode": "choice",
+        "duration": 0,
+        "description": "装備を整えてから挑む上級エリア。",
+        "recommended": 32,
+        "blockLow": true,
+        "recommendedStats": {
+          "DEF": 5
+        },
+        "difficulty": 1.25,
+        "monsters": [
+          "rpg-golem"
+        ],
+        "options": [
+          {
+            "id": "guard",
+            "label": "足場と防御を確認する",
+            "modifier": 0.22
+          }
+        ],
+        "base": {
+          "pt": 32,
+          "xp": 22,
+          "items": [
+            "rpg-gem"
+          ]
+        },
+        "first": {
+          "pt": 15,
+          "xp": 0,
+          "items": []
+        },
+        "drops": "rpg-drop-cave"
+      },
+      "unlock": {
+        "op": "areaClear",
+        "id": "rpg-ruins"
+      }
+    },
+    {
+      "id": "rpg-q-first",
+      "type": "quest",
+      "name": "初めての準備",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "description": "テスト用のギルドクエスト。未達成のペナルティはありません。",
+        "quest": {
+          "pace": "first",
+          "goal": {
+            "op": "visits",
+            "min": 1
+          },
+          "prize": {
+            "pt": 8,
+            "xp": 0,
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "id": "rpg-q-upper",
+      "type": "quest",
+      "name": "上半身を記録",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "description": "テスト用のギルドクエスト。未達成のペナルティはありません。",
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "programVisits",
+            "program": "上半身",
+            "min": 1
+          },
+          "prize": {
+            "pt": 5,
+            "xp": 0,
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "id": "rpg-q-lower",
+      "type": "quest",
+      "name": "下半身を記録",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "description": "テスト用のギルドクエスト。未達成のペナルティはありません。",
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "programVisits",
+            "program": "下半身",
+            "min": 1
+          },
+          "prize": {
+            "pt": 5,
+            "xp": 0,
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "id": "rpg-q-stat",
+      "type": "quest",
+      "name": "STRの成長",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "description": "テスト用のギルドクエスト。未達成のペナルティはありません。",
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "rpgStat",
+            "stat": "STR",
+            "min": 6
+          },
+          "prize": {
+            "pt": 8,
+            "xp": 0,
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "id": "rpg-q-avatar",
+      "type": "quest",
+      "name": "アバター画像を更新",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "description": "テスト用のギルドクエスト。未達成のペナルティはありません。",
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "avatarUpdates",
+            "min": 1
+          },
+          "prize": {
+            "pt": 6,
+            "xp": 0,
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "id": "rpg-q-body",
+      "type": "quest",
+      "name": "身体測定を記録",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "description": "テスト用のギルドクエスト。未達成のペナルティはありません。",
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "bodyReadings",
+            "min": 1
+          },
+          "prize": {
+            "pt": 5,
+            "xp": 0,
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "id": "rpg-q-day",
+      "type": "quest",
+      "name": "予定した休養日",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "description": "テスト用のギルドクエスト。未達成のペナルティはありません。",
+        "quest": {
+          "pace": "daily",
+          "goal": {
+            "op": "restPlan",
+            "min": 1
+          },
+          "prize": {
+            "pt": 4,
+            "xp": 0,
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "id": "rpg-q-week",
+      "type": "quest",
+      "name": "自分の週間目標",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "description": "テスト用のギルドクエスト。未達成のペナルティはありません。",
+        "quest": {
+          "pace": "weekly",
+          "goal": {
+            "op": "weeklyPlan",
+            "min": 1
+          },
+          "prize": {
+            "pt": 7,
+            "xp": 0,
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "id": "rpg-q-month",
+      "type": "quest",
+      "name": "今月の森林探索",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "description": "テスト用のギルドクエスト。未達成のペナルティはありません。",
+        "quest": {
+          "pace": "monthly",
+          "goal": {
+            "op": "areaClear",
+            "id": "rpg-forest"
+          },
+          "prize": {
+            "pt": 10,
+            "xp": 0,
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "id": "rpg-q-long",
+      "type": "quest",
+      "name": "自分の長期目標",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "description": "テスト用のギルドクエスト。未達成のペナルティはありません。",
+        "quest": {
+          "pace": "long",
+          "goal": {
+            "op": "longPlan",
+            "min": 1
+          },
+          "prize": {
+            "pt": 12,
+            "xp": 0,
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "id": "rpg-q-event",
+      "type": "quest",
+      "name": "冬の野営路",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "description": "テスト用のギルドクエスト。未達成のペナルティはありません。",
+        "quest": {
+          "pace": "seasonal",
+          "goal": {
+            "op": "areaClear",
+            "id": "rpg-camp"
+          },
+          "prize": {
+            "pt": 8,
+            "xp": 0,
+            "items": []
+          },
+          "start": "2026-12-01",
+          "end": "2026-12-31"
+        }
+      }
+    },
+    {
+      "id": "rpg-q-partner",
+      "type": "quest",
+      "name": "トレーナーと共同探索",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "description": "テスト用のギルドクエスト。未達成のペナルティはありません。",
+        "quest": {
+          "pace": "character",
+          "goal": {
+            "op": "partnerRuns",
+            "min": 1
+          },
+          "prize": {
+            "pt": 8,
+            "xp": 0,
+            "items": []
+          },
+          "character": "demo-character"
+        }
+      }
+    }
+  ]
+}

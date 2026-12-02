@@ -78,7 +78,7 @@ export function mountAvatarHome(host, studio, state, library) {
   return () => { painter.clear(); media.clear(); };
 }
 
-export function mountStudio(host, repo, getPlayer, library, savePlayer, lab) {
+export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onChange = () => {}) {
   let studio;
   let busy = false;
   let disposed = false;
@@ -110,6 +110,7 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab) {
   }
   async function commit(change, message) {
     studio = await repo.commit(studio.revision, draft => { change(draft); return draft; });
+    onChange(studio);
     if (!disposed) {
       render();
       report(message);

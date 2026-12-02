@@ -11,13 +11,14 @@ export function power(state) {
 
 export function adventureBlock(state) {
   if (power(state) < 20) return '戦力不足';
-  if (state.adventures >= state.visits) return '次の筋トレ後に再挑戦できます';
+  if ((state.rpg?.legacyClears ?? state.adventures) >= state.visits) return '次の筋トレ後に再挑戦できます';
   return '';
 }
 
 export function adventure(state) {
   if (adventureBlock(state)) return false;
   state.adventures++;
+  if (state.rpg) state.rpg.legacyClears++;
   state.pt += 40;
   return true;
 }

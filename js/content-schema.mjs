@@ -1,10 +1,12 @@
+import { rpgTypes, validRpgPayload, rpgRefs } from './rpg-schema.mjs';
 import { activities, dialogueContexts } from './social-state.mjs';
 import { catalog, muscles } from './catalog.mjs';
 import { day, identifier, integer, record, referenceConditions, validCondition } from './conditions.mjs';
 
-export const APP_VERSION = '0.6.0';
+export const APP_VERSION = '0.7.0';
 export const MAX_PACKAGE_BYTES = 24 * 1024 * 1024;
 export const TYPES = {
+  ...rpgTypes,
   character: 'キャラクター', profile: 'プロフィール', portrait: '立ち絵・表情・ポーズ',
   dialogue: '会話', encouragement: '応援', scenario: 'シナリオ', illustration: 'イベントイラスト',
   outfit: '衣装', accessory: 'アクセサリー', background: '背景', media: '音声・動画・画像素材',
@@ -70,6 +72,7 @@ function validRelationship(data) {
 function validPayload(type, data) {
   if (!record(data) || !typedRefs(data) || !optional(data.description, text) ||
       !optional(data.text, text) || !condition(data.participation) || !optional(data.rewards, rewards)) return false;
+  if (!validRpgPayload(type, data)) return false;
   if (type === 'relationship') return validRelationship(data);
   if (type === 'media') return asset(data);
   if (type === 'dialogue') return identifier(data.character) && nameOrLong(data.text) &&
@@ -150,6 +153,7 @@ export function validateLibrary(library) {
     checkCondition(entry.unlock);
     checkCondition(entry.reveal);
     checkFields(entry.data, visual.includes(entry.type));
+    rpgRefs(entry, checkRef, checkCondition);
     if (entry.type === 'relationship') {
       checkCondition(entry.data.partner);
       checkCondition(entry.data.encounter?.when);
@@ -192,7 +196,7 @@ export function parsePackage(raw) {
       !identifier(pkg.id) || !version(pkg.version) || !record(pkg.app) ||
       !version(pkg.app.min) || !version(pkg.app.max) ||
       compareVersions(pkg.app.min, pkg.app.max) > 0 || compareVersions(APP_VERSION, pkg.app.min) < 0 ||
-      (compareVersions(APP_VERSION, pkg.app.max) > 0 && !['0.4.0', '0.5.0'].includes(pkg.app.max)) ||
+      (compareVersions(APP_VERSION, pkg.app.max) > 0 && !['0.4.0', '0.5.0', '0.6.0'].includes(pkg.app.max)) ||
       !list(pkg.entries, validEntry, 2000)) throw new Error('パッケージ形式、対応バージョン、必須項目を確認してください。');
   if (new Set(pkg.entries.map(entry => entry.id)).size !== pkg.entries.length) throw new Error('コンテンツIDが重複しています。');
   return pkg;
@@ -237,6 +241,7 @@ export function publicLibrary(library) {
     fromCondition(entry.unlock);
     fromCondition(entry.data.participation);
     fromFields(entry.data);
+    rpgRefs(entry, id => ids.push(id), fromCondition);
     if (entry.type === 'relationship') {
       fromCondition(entry.data.partner);
       fromCondition(entry.data.encounter?.when);

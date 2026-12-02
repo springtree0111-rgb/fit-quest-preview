@@ -1,7 +1,12 @@
+import { creditCompanion } from './rpg-adventure.mjs';
+import { mountGuild } from './rpg-view.mjs';
+import { rulesFor, recordRpgWorkout } from './rpg-stats.mjs';
+import { writableRpg } from './rpg-state.mjs';
+import { sealQuests } from './rpg-quests.mjs';
 import { openAvatarStore, makeLab } from './avatar-store.mjs';
 import { mountAvatarHome, mountStudio } from './avatar-view.mjs';
 import { todayKey } from './avatar-growth.mjs';
-import { chooseEncounter, discoverCharacterContent, improveRelationship, migrateSocial, selectSocialDialogue } from './social.mjs';
+import { characterRules, chooseEncounter, discoverCharacterContent, improveRelationship, migrateSocial, selectSocialDialogue } from './social.mjs';
 import { socialOf, writableSocial } from './social-state.mjs';
 import { mountHomeSocial } from './social-view.mjs';
 import { progressOf } from './conditions.mjs';
@@ -41,6 +46,8 @@ let writes = Promise.resolve();
 let contentLibrary = emptyLibrary();
 let unmountContent;
 let unmountStudio;
+let unmountGuild;
+let questStudio;
 let studioReady;
 const avatarStore = () => studioReady ??= openAvatarStore(window.indexedDB).catch(() => {
   studioReady = undefined;
@@ -52,11 +59,12 @@ async function loadPackage(file) {
   if (!response.ok) throw new Error('初期コンテンツを取得できません。');
   return parsePackage(await response.text());
 }
-const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('demo-v05.json'), loadPackage('demo-v06.json')])
-  .then(async ([base, social, avatar]) => {
+const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('demo-v05.json'), loadPackage('demo-v06.json'), loadPackage('demo-v07.json')])
+  .then(async ([base, social, avatar, guild]) => {
     const store = await openContentStore(window.indexedDB, planImport(emptyLibrary(), base).next);
     await store.seed(social);
-    contentLibrary = await store.seed(avatar);
+    await store.seed(avatar);
+    contentLibrary = await store.seed(guild);
     return store;
   }).catch(() => null);
 contentReady.then(store => {
@@ -88,6 +96,8 @@ function show(preserveDetails = false) {
   unmountContent = undefined;
   unmountStudio?.();
   unmountStudio = undefined;
+  unmountGuild?.();
+  unmountGuild = undefined;
   const revision = ++viewRevision;
   render(snapshot.state, tab, notice, preserveDetails, contentLibrary.entries);
   const studioHost = $('studio-host');
@@ -106,7 +116,41 @@ function show(preserveDetails = false) {
         if (saved) $('balance').textContent = snapshot.state.pt + ' PT';
         return saved;
       };
-      unmountStudio = mountStudio(studioHost, repo, getPlayer, contentLibrary, savePlayer, lab);
+      unmountStudio = mountStudio(studioHost, repo, getPlayer, contentLibrary, savePlayer, lab, updated => {
+        if (lab) return;
+        questStudio = updated;
+        void save(draft => sealQuests(contentLibrary.entries, draft, todayKey(), updated));
+      });
+    });
+  }
+  const guildHost = $('guild-host');
+  if (guildHost && snapshot.state) {
+    const lab = tab === 'RPG検証';
+    const test = lab ? { ...fresh(), pt: 100 } : null;
+    contentReady.then(async backend => {
+      if (revision !== viewRevision) return;
+      if (!backend) { guildHost.textContent = '冒険用コンテンツを開けません。'; return; }
+      try {
+        contentLibrary = await backend.read();
+        let studio;
+        if (!lab) {
+          const repo = await avatarStore();
+          studio = await repo?.read().catch(() => undefined);
+          questStudio = studio ?? questStudio;
+          if (revision !== viewRevision) return;
+          await save(draft => sealQuests(contentLibrary.entries, draft, todayKey(), studio));
+        }
+        if (revision !== viewRevision) return;
+        const useSave = lab ? async change => change(test) : save;
+        unmountGuild = mountGuild(guildHost, contentLibrary, lab ? () => test : projectedPlayer,
+          async change => {
+            const saved = await useSave(change);
+            if (saved && !lab) $('balance').textContent = snapshot.state.pt + ' PT';
+            return saved;
+          }, studio, lab);
+      } catch {
+        if (revision === viewRevision) guildHost.textContent = '冒険者ギルドを読み込めません。';
+      }
     });
   }
   const host = $('content-host');
@@ -150,6 +194,7 @@ function show(preserveDetails = false) {
         if (revision !== viewRevision) return;
         if (repo) {
           const studio = await repo.read();
+          questStudio = studio;
           if (revision !== viewRevision) return;
           const avatarCleanup = mountAvatarHome(document.querySelector('.hero'), studio, player(), contentLibrary);
           unmountContent = () => { socialCleanup(); avatarCleanup(); };
@@ -177,7 +222,11 @@ function save(change, replacement) {
   const result = writes.then(async () => {
     if (stale || !store) return false;
     try {
-      const result = await store.commit(snapshot, change, replacement);
+      const result = await store.commit(snapshot, change ? draft => {
+        const changed = change(draft);
+        if (changed) sealQuests(contentLibrary.entries, draft, todayKey(), questStudio);
+        return changed;
+      } : null, replacement);
       if (result.conflict) {
         conflict();
         return false;
@@ -297,8 +346,14 @@ async function update(action, id) {
       const note = value('daily');
       if (!await save(draft => {
         draft.session.note = note;
-        const character = draft.session.encounter?.character;
+        const session = draft.session;
+        const character = session.encounter?.character;
+        const rules = rulesFor(contentLibrary.entries);
+        const rpg = writableRpg(draft, rules);
+        const date = todayKey();
         if (!finishWorkout(draft, today())) return false;
+        recordRpgWorkout(rpg, session, rules, date);
+        draft.history.at(-1).rpgDate = date;
         if (character) {
           improveRelationship(contentLibrary.entries, draft, character, 'train');
           const gained = improveRelationship(contentLibrary.entries, draft, character, 'finish');
@@ -372,11 +427,15 @@ async function update(action, id) {
       if (reason) return alert(reason);
       await contentReady;
       if (!await save(draft => {
+        const rules = rulesFor(contentLibrary.entries);
+        writableRpg(draft, rules);
         if (!adventure(draft)) return false;
         const partner = progressOf(draft).partner;
         if (!socialOf(draft).privacy && partner) {
-          const gained = improveRelationship(contentLibrary.entries, draft, partner, 'adventure');
-          rememberContext(draft, partner, ['adventureAfter', ...gained]);
+          const role = characterRules(contentLibrary.entries, partner);
+          const gains = role?.gains?.adventure;
+          if (gains) creditCompanion(draft, partner, todayKey(), rules.maxBond, gains.affinity, gains.xp, role.bondStep);
+          rememberContext(draft, partner, ['adventureAfter']);
         }
         return true;
       })) return;
@@ -431,7 +490,7 @@ document.addEventListener('change', async event => {
     try {
       incoming = decode(await input.files[0].text());
     } catch {
-      alert('有効なFIT QUEST 0.2〜0.6のJSONバックアップを選択してください。');
+      alert('有効なFIT QUEST 0.2〜0.7のJSONバックアップを選択してください。');
       return;
     }
     if (!confirm('バックアップでテスト環境のデータを置き換えますか？')) return;

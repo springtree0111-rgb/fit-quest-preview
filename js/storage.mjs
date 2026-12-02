@@ -1,3 +1,4 @@
+import { validRpg } from './rpg-state.mjs';
 import { validGrowth } from './avatar-growth.mjs';
 import { validEncounter, validSocial } from './social-state.mjs';
 import { validProgress } from './conditions.mjs';
@@ -50,13 +51,14 @@ export function validateState(state) {
       !count(state.pt) || !object(state.xp) ||
       Object.keys(state.xp).length !== muscles.length ||
       !muscles.every(name => count(state.xp[name])) || !count(state.aff) || state.aff > 100 ||
-      !count(state.visits) || !count(state.adventures) || state.adventures > state.visits ||
+      !count(state.visits) || !count(state.adventures) || (!state.rpg && state.adventures > state.visits) ||
       !finite(state.mult, 0.1, 3) ||
       !['game', 'real'].includes(state.mode) || !boolean(state.intro) ||
       !byExercise(state.weights, finite) || !byExercise(state.memos, string) ||
       !byExercise(state.last, value => array(value, set) && value.length > 0) ||
       !byExercise(state.tempo, validTempo) || !validRate(state.voiceRate)) return false;
 
+  if (state.rpg !== undefined && (!validRpg(state.rpg) || state.rpg.legacyClears > state.adventures)) return false;
   if (state.avatarGrowth !== undefined && !validGrowth(state.avatarGrowth)) return false;
   if (state.social !== undefined && !validSocial(state.social)) return false;
   if (state.contentProgress !== undefined && !validProgress(state.contentProgress)) return false;
@@ -68,7 +70,7 @@ export function validateState(state) {
     array(state.body, value => object(value) && string(value.date) &&
       finite(value.kg) && value.kg > 0 && finite(value.fat) && value.fat > 0 && value.fat < 100) &&
     array(state.history, value => object(value) && string(value.date) && program(value.program) &&
-      string(value.note) && array(value.details, performed) &&
+      string(value.note) && (value.rpgDate === undefined || /^\d{4}-\d{2}-\d{2}$/.test(value.rpgDate)) && array(value.details, performed) &&
       count(value.sets) && value.sets === value.details.length && value.sets > 0) &&
     (state.session === null || (object(state.session) && program(state.session.program) &&
       array(state.session.ids, id) && new Set(state.session.ids).size === state.session.ids.length &&

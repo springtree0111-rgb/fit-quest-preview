@@ -1,3 +1,4 @@
+import { rpgRefs } from './rpg-schema.mjs';
 import { catalog } from './catalog.mjs';
 import { includesCondition, meets, progressOf, writableProgress } from './conditions.mjs';
 
@@ -22,8 +23,12 @@ export function drawTickets(entries, state, random = Math.random) {
   const p = writableProgress(state);
   let changed = false;
   for (const entry of entries) {
-    if (entry.enabled && !entry.deleted && !Object.hasOwn(p.tickets, entry.id) &&
-        [entry.unlock, entry.reveal, ...(entry.type === 'scenario' ? entry.data.scenes.flatMap(scene => [scene.unlock, ...(scene.choices ?? []).map(choice => choice.unlock)]) : [])].some(condition => includesCondition(condition, 'chance'))) {
+    if (!entry.enabled || entry.deleted || Object.hasOwn(p.tickets, entry.id)) continue;
+    const conditions = [entry.unlock, entry.reveal];
+    if (entry.type === 'scenario') conditions.push(...entry.data.scenes.flatMap(scene =>
+      [scene.unlock, ...(scene.choices ?? []).map(choice => choice.unlock)]));
+    rpgRefs(entry, () => {}, condition => conditions.push(condition));
+    if (conditions.some(condition => includesCondition(condition, 'chance'))) {
       p.tickets[entry.id] = random();
       changed = true;
     }

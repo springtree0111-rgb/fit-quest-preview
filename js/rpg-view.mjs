@@ -1,0 +1,387 @@
+import { latestImage, assetBlob } from './avatar-model.mjs';
+import { choose, input } from './body-view.mjs';
+import { button, createMedia, node } from './content-view.mjs';
+import { progressOf } from './conditions.mjs';
+import { mountNovel } from './novel.mjs';
+import { canMeet, scenarioAvailable } from './social.mjs';
+import { newPerson, socialOf, writableSocial } from './social-state.mjs';
+import { areaBlock, areaPresentation, claimAdventure, companions, dateAt, discoverAreas, drawReward,
+  equipGear, gearAllowed, randomAt, resolveAdventure, startAdventure, statsFor } from './rpg-adventure.mjs';
+import { claimQuest, planRest, questCheck, questPeriod, sealQuests } from './rpg-quests.mjs';
+import { adventureModes } from './rpg-schema.mjs';
+import { getKey, rpgOf, writableRpg } from './rpg-state.mjs';
+import { isEnabled, rarities, rulesFor, slots, statKeys } from './rpg-stats.mjs';
+
+const dummy = new URL('../content/avatar/front.png', import.meta.url).href;
+const tabs = ['探索', '装備・持ち物', 'クエスト', '冒険履歴'];
+const find = (entries, id, type) => entries.find(entry => entry.id === id && (!type || entry.type === type) && isEnabled(entry));
+
+export function mountGuild(host, library, player, save, studio, lab) {
+  let entries = lab ? structuredClone(library.entries) : library.entries;
+  let tab = '探索';
+  let areaId;
+  let detail;
+  let recent;
+  let busy = false;
+  let disposed = false;
+  let simNow = Date.now();
+  let seed = 0;
+  let forced;
+  let timer;
+  let cleanupNovel;
+  let imageUrl;
+  const media = createMedia(library);
+  const root = node('section', undefined, host);
+  root.className = 'guild';
+  node('h2', lab ? 'RPG検証' : '冒険者ギルド', root);
+  const status = node('p', lab ? '検証中の変更はページを離れると消えます。' : '', root);
+  status.setAttribute('role', 'status');
+  const panel = node('div', undefined, root);
+  const now = () => lab ? simNow : Date.now();
+  const currentDay = () => dateAt(now());
+  const allowedMedia = entry => !socialOf(player()).privacy && entry.data.scope !== 'local' &&
+    (entry.visibility === 'public' || progressOf(player()).unlocked.includes(entry.id));
+  const state = () => rpgOf(player(), rulesFor(entries));
+
+  async function run(change, success, failure = '現在は実行できません。') {
+    if (busy || disposed) return;
+    busy = true;
+    panel.inert = true;
+    try {
+      const ok = await save(draft => {
+        if (!change(draft)) return false;
+        sealQuests(entries, draft, currentDay(), studio);
+        return true;
+      });
+      if (!disposed && ok) {
+        render();
+        status.textContent = success;
+      } else if (!disposed) status.textContent = failure;
+    } catch (error) {
+      if (!disposed) status.textContent = error.message || failure;
+    } finally {
+      busy = false;
+      panel.inert = false;
+    }
+  }
+  const changeTab = name => { tab = name; areaId = undefined; detail = undefined; render(); };
+  function render() {
+    if (disposed) return;
+    clearInterval(timer);
+    cleanupNovel?.();
+    cleanupNovel = undefined;
+    media.clear();
+    if (imageUrl) URL.revokeObjectURL(imageUrl);
+    imageUrl = undefined;
+    panel.replaceChildren();
+    const profile = player();
+    const overview = statsFor(entries, profile, currentDay());
+    const rpg = state();
+    if (lab) labControls(rpg);
+    const banner = node('header', undefined, panel);
+    banner.className = 'guild-banner';
+    const rank = ['見習い', '青銅', '銀', '金'][Math.min(3, Math.floor(Object.values(rpg.clears).reduce((a, b) => a + b, 0) / 3))];
+    const summary = node('div', undefined, banner);
+    node('p', '冒険者ランク ' + rank + ' · ' + profile.pt + ' PT', summary);
+    node('p', '総合戦力 ' + overview.power.toFixed(1) + ' · ' +
+      statKeys.map(key => key + ' ' + overview.stats[key]).join(' / '), summary);
+    node('p', '装備 ' + (overview.gear.map(item => item.name).join('、') || 'なし'), summary);
+    if (!socialOf(profile).privacy) {
+      const partner = find(entries, progressOf(profile).partner, 'character');
+      if (partner && canMeet(entries, partner, profile)) node('p', '選択中のパートナー ' + partner.name, summary);
+      const art = studio && latestImage(studio, profile.mode, studio.style.view);
+      const saved = art && Object.hasOwn(studio.assets, art.asset) ? studio.assets[art.asset] : null;
+      const img = node('img', undefined, banner);
+      if (saved) imageUrl = URL.createObjectURL(assetBlob(saved));
+      img.src = imageUrl || dummy;
+      img.alt = '自分のアバター';
+    }
+    const toggles = node('div', undefined, panel);
+    for (const name of tabs) button(toggles, name, () => changeTab(name)).setAttribute('aria-pressed', String(tab === name));
+    if (tab === 'クエスト') drawQuests(rpg);
+    else if (tab === '装備・持ち物') drawGear(rpg, overview);
+    else if (tab === '冒険履歴') drawHistory(rpg);
+    else drawExplore(rpg, overview);
+  }
+
+  function drawExplore(rpg, overview) {
+    if (rpg.active) return active(rpg.active);
+    const last = rpg.history.find(row => row.id === recent);
+    if (last) drawResult(panel, last);
+    if (rpg.history.some(row => row.won && !row.claimed && row.id !== recent)) {
+      button(panel, '未受領の冒険報酬を見る', () => changeTab('冒険履歴'));
+    }
+    if (areaId) return areaDetails(find(entries, areaId, 'area'), overview);
+    node('h3', '冒険先', panel);
+    button(panel, '新しいエリアを探す', () => run(draft => discoverAreas(entries, draft, currentDay()), '探索先を確認しました。', '新しいエリアはありません。'));
+    for (const area of entries.filter(entry => entry.type === 'area')) {
+      const visibility = areaPresentation(area, entries, player(), currentDay());
+      if (visibility === 'hidden') continue;
+      if (visibility !== 'full') {
+        const article = node('article', undefined, panel);
+        node('p', visibility === 'hint' ? area.hint || '未解放のエリア' : '未発見のエリア', article);
+        continue;
+      }
+      const card = node('article', undefined, panel);
+      node('h4', area.name, card);
+      node('p', adventureModes[area.data.mode] + ' · 推奨戦力 ' + area.data.recommended, card);
+      button(card, '詳細', () => { areaId = area.id; render(); });
+    }
+  }
+
+  function areaDetails(area, overview) {
+    button(panel, '冒険先一覧に戻る', () => { areaId = undefined; render(); });
+    if (!area || areaPresentation(area, entries, player(), currentDay()) !== 'full') return;
+    node('h3', area.name, panel);
+    media.show(panel, area.data.background, allowedMedia);
+    node('p', area.data.description ?? '', panel);
+    const duration = area.data.duration ? area.data.duration + '秒' : 'すぐに結果判定';
+    node('p', adventureModes[area.data.mode] + ' · ' + duration + ' · 難易度 ' + area.data.difficulty, panel);
+    if (area.data.recommendedStats) node('p', '推奨 ' + Object.entries(area.data.recommendedStats).map(([key, value]) => key + ' ' + value).join(' · '), panel);
+    const options = companions(entries, player(), area, currentDay()).map(job => {
+      const member = find(entries, job.data.character, 'character');
+      return [member.id, member.name + ' · ' + job.name + '（' + job.data.speciality + '）'];
+    });
+    const partner = progressOf(player()).partner;
+    const select = choose(panel, '冒険の同行者', [['', '1人で冒険'], ...options], options.some(([key]) => key === partner) ? partner : '');
+    const error = node('p', '', panel);
+    const start = button(panel, 'この探索を開始', () => run(draft => {
+      try { return startAdventure(entries, draft, area.id, select.value || null, now(), lab ? seed : undefined); }
+      catch (cause) { error.textContent = cause.message; return false; }
+    }, '冒険を開始しました。'));
+    function check() {
+      error.textContent = areaBlock(entries, area, player(), select.value || null, currentDay(), overview);
+      start.disabled = Boolean(error.textContent);
+    }
+    select.addEventListener('change', check);
+    check();
+  }
+
+  function active(runState) {
+    node('h3', '進行中 · ' + runState.name, panel);
+    media.show(panel, runState.background, allowedMedia);
+    const privateMode = socialOf(player()).privacy;
+    if (!privateMode) media.show(panel, runState.portrait, allowedMedia);
+    const time = node('p', undefined, panel);
+    const action = (label, choice) => button(panel, label, () => run(draft => {
+      const ok = resolveAdventure(draft, runState.id, choice, now(), lab ? forced : undefined);
+      if (ok) {
+        recent = runState.id;
+        areaId = undefined;
+      }
+      return ok;
+    }, '探索結果を確定しました。'));
+    const buttons = runState.choices.length ? runState.choices.map(item =>
+      action(privateMode && item.private ? '出来事への対応' : item.name, item.id)) : [action('結果を確定', null)];
+    if (runState.event && (!privateMode || !runState.event.private)) node('p', runState.event.name, panel);
+    function tick() {
+      const remaining = Math.max(0, Math.ceil((runState.ready - now()) / 1000));
+      time.textContent = remaining ? 'あと ' + remaining + ' 秒' : '結果を確定できます。';
+      for (const control of buttons) control.disabled = remaining > 0;
+    }
+    timer = setInterval(tick, 300);
+    tick();
+  }
+
+  function drawPrize(parent, prize) {
+    node('p', prize.pt + ' PT' + (prize.xp && !socialOf(player()).privacy ? ' · 同行時の絆EXP ' + prize.xp : ''), parent);
+    for (const item of prize.items) {
+      if (socialOf(player()).privacy && (item.character || ['scenario', 'illustration'].includes(item.type))) continue;
+      node('p', item.name, parent);
+    }
+  }
+  function drawResult(parent, result) {
+    const section = node('article', undefined, parent);
+    node('h4', result.name + ' · ' + (result.won ? 'クリア' : '安全に撤退'), section);
+    const log = node('details', undefined, section);
+    node('summary', '戦闘・探索ログ', log);
+    for (const line of result.logs) if (!line.private || !socialOf(player()).privacy) node('p', line.text, log);
+    if (!result.won) return;
+    if (result.rarity) node('p', '追加報酬 ' + result.rarity, section);
+    drawPrize(section, result.prize);
+    if (!result.claimed) button(section, '冒険報酬を受け取る', () =>
+      run(draft => claimAdventure(draft, result.id, currentDay()), '冒険報酬を受け取りました。'));
+    else {
+      node('p', '受領済み', section);
+      if (!socialOf(player()).privacy) for (const item of result.prize.items.filter(item => item.type === 'scenario')) {
+        const story = find(entries, item.id, 'scenario');
+        if (!story || !progressOf(player()).unlocked.includes(story.id) || !scenarioAvailable(story, player())) continue;
+        button(section, '冒険シナリオを読む', () => {
+          panel.replaceChildren();
+          cleanupNovel = mountNovel(panel, library, story, player, save, allowedMedia, () => render());
+        });
+      }
+    }
+  }
+
+  function drawHistory(rpg) {
+    node('h3', '冒険履歴', panel);
+    node('p', '旧版のクリア累計 ' + rpg.legacyClears + '回', panel);
+    const rows = [...rpg.history].reverse();
+    const retained = [...rows.filter(row => row.won && !row.claimed), ...rows.filter(row => !row.won || row.claimed).slice(0, 30)];
+    for (const result of retained) drawResult(panel, result);
+    if (rows.length > retained.length) node('p', '受領済み・撤退の直近30件を表示しています。', panel);
+  }
+
+  function drawGear(rpg, overview) {
+    node('h3', 'RPG装備', panel);
+    for (const [slot, label] of Object.entries(slots)) {
+      const area = node('article', undefined, panel);
+      const equipped = overview.gear.find(entry => entry.data.slot === slot);
+      node('h4', label + ' · ' + (equipped?.name ?? 'なし'), area);
+      if (equipped) button(area, '外す', () => run(draft => equipGear(entries, draft, null, slot), '装備を外しました。'));
+      for (const entry of entries.filter(entry => entry.type === 'gear' && isEnabled(entry) && entry.data.slot === slot &&
+        getKey(rpg.inventory, entry.id, 0))) {
+        node('p', entry.data.rarity + ' · ' + entry.name + ' · ' +
+          Object.entries(entry.data.stats).map(([key, value]) => key + ' ' + value).join(' · '), area);
+        media.show(area, entry.data.asset, allowedMedia);
+        if (equipped?.id !== entry.id && gearAllowed(entry, player(), currentDay())) {
+          button(area, entry.name + 'を装備', () => run(draft => equipGear(entries, draft, entry.id), '装備を変更しました。'));
+        }
+      }
+    }
+    node('h3', 'アイテム・称号', panel);
+    for (const [id, quantity] of Object.entries(rpg.inventory)) {
+      const entry = find(entries, id);
+      if (!entry || !['item', 'title'].includes(entry.type)) continue;
+      node('p', entry.name + ' × ' + quantity, panel);
+    }
+  }
+
+  function drawQuests(rpg) {
+    node('h3', 'クエスト', panel);
+    for (const [key, earned] of Object.entries(rpg.quests).reverse()) {
+      if (earned.claimed || (earned.private && socialOf(player()).privacy)) continue;
+      const area = node('article', undefined, panel);
+      node('h4', earned.name + ' · 達成済み', area);
+      drawPrize(area, earned.prize);
+      button(area, 'クエスト報酬を受け取る', () => run(draft => claimQuest(draft, key, currentDay()), 'クエスト報酬を受け取りました。'));
+    }
+    for (const quest of entries.filter(entry => entry.type === 'quest' && entry.data.quest && isEnabled(entry))) {
+      const config = quest.data.quest;
+      const period = questPeriod(config, currentDay());
+      if (!period || areaPresentation(quest, entries, player(), currentDay()) !== 'full') continue;
+      const owner = config.character && find(entries, config.character, 'character');
+      if (config.character && (!owner || !canMeet(entries, owner, player()) || socialOf(player()).privacy)) continue;
+      const holder = getKey(rpg.quests, quest.id + ':' + period, null);
+      if (holder && !holder.claimed) continue;
+      const area = node('article', undefined, panel);
+      node('h4', quest.name, area);
+      const paces = { permanent: '恒常', daily: '日次', weekly: '週次', monthly: '月次', long: '長期目標',
+        first: '初回限定', seasonal: '期間限定', character: 'キャラクター専用' };
+      node('p', paces[config.pace] + ' · ' + (holder?.claimed ? '受領済み' : questCheck(entries, quest, player(), currentDay(), studio) ? '達成可能' : '進行中'), area);
+      button(area, 'クエスト詳細', () => { detail = detail === quest.id ? undefined : quest.id; render(); });
+      if (detail === quest.id) node('p', quest.data.description ?? '', area);
+    }
+    const plan = node('article', undefined, panel);
+    node('h3', '自分の運動・休養計画', plan);
+    const week = input(plan, '週の筋トレ日数目標', rpg.plan.week, 'number');
+    const long = input(plan, '長期の筋トレ回数目標', rpg.plan.long, 'number');
+    button(plan, '目標を保存', () => run(draft => {
+      const a = Number(week.value);
+      const b = Number(long.value);
+      if (!Number.isInteger(a) || a < 0 || a > 7 || !Number.isInteger(b) || b < 1 || b > 365) return false;
+      Object.assign(writableRpg(draft, rulesFor(entries)).plan, { week: a, long: b });
+      return true;
+    }, '自分の目標を保存しました。'));
+    const rest = input(plan, '休養日', currentDay(), 'date');
+    button(plan, '休養日を予定に追加', () => run(draft => planRest(draft, entries, rest.value, false, currentDay()), '休養日を予定に追加しました。'));
+    button(plan, '予定した休養を記録', () => run(draft => planRest(draft, entries, rest.value, true, currentDay()), '休養の自己申告を記録しました。'));
+    if (rpg.plan.rest.length) node('p', '予定 ' + rpg.plan.rest.slice(-7).join('、'), plan);
+  }
+
+  function labControls(rpg) {
+    const area = node('details', undefined, panel);
+    area.open = true;
+    node('summary', '検証条件を設定', area);
+    const value = input(area, '全能力の元ポイント', '400', 'number');
+    button(area, '検証能力を設定', () => run(draft => {
+      const amount = Number(value.value);
+      if (!Number.isSafeInteger(amount) || amount < 0) return false;
+      const points = writableRpg(draft, rulesFor(entries)).points;
+      for (const key of statKeys) points[key] = amount;
+      return true;
+    }, '検証能力を設定しました。'));
+    const roll = input(area, '乱数シード', seed, 'number');
+    roll.addEventListener('change', () => { seed = Number(roll.value) >>> 0; });
+    const victory = choose(area, '戦闘結果の検証', [['', '通常'], ['win', '勝利'], ['lose', '撤退']], forced ?? '');
+    victory.addEventListener('change', () => { forced = victory.value; });
+    button(area, '1分進める', () => { simNow += 60000; render(); });
+    button(area, '1日進める', () => { simNow += 86400000; render(); });
+    const desired = input(area, '検証日', currentDay(), 'date');
+    desired.addEventListener('change', () => {
+      if (!desired.value) return;
+      simNow = Date.parse(desired.value);
+      render();
+    });
+    const gear = choose(area, '検証で取得する装備', entries.filter(item => item.type === 'gear').map(item => [item.id, item.name]));
+    // 既定値が空の場合は、一番上を選択する。
+    if (!gear.value) gear.selectedIndex = 0;
+    button(area, '検証装備を取得', () => run(draft => {
+      writableRpg(draft, rulesFor(entries)).inventory[gear.value] = 1;
+      return true;
+    }, '検証装備を取得しました。'));
+    button(area, '全エリア・同行者を検証用に解放', () => run(draft => {
+      for (const item of entries) {
+        if (item.type === 'area') { delete item.unlock; delete item.reveal; item.visibility = 'public'; }
+        if (item.type === 'character') writableSocial(draft).people[item.id] = { ...newPerson(), met: true };
+      }
+      const data = writableRpg(draft, rulesFor(entries));
+      data.found = entries.filter(item => item.type === 'area').map(item => item.id);
+      return true;
+    }, '検証用に解放しました。'));
+    const selectedArea = choose(area, '調整する検証エリア', entries.filter(item => item.type === 'area').map(item => [item.id, item.name]), areaId);
+    if (!selectedArea.value) selectedArea.selectedIndex = 0;
+    const difficulty = input(area, '検証難易度', '1', 'number');
+    button(area, '検証難易度を設定', () => {
+      const number = Number(difficulty.value);
+      if (number < 0.2 || number > 5 || !Number.isFinite(number)) return;
+      find(entries, selectedArea.value).data.difficulty = number;
+      status.textContent = '次の探索から難易度を変更します。';
+    });
+    const forcedEvent = choose(area, '確定させる検証イベント', [['', '通常'], ...entries.filter(item => item.type === 'rpgEvent').map(item => [item.id, item.name])], '');
+    button(area, '検証イベントを設定', () => {
+      const target = find(entries, selectedArea.value);
+      target.data.events = forcedEvent.value ? [forcedEvent.value] : library.entries.find(item => item.id === target.id).data.events;
+      if (forcedEvent.value) find(entries, forcedEvent.value).data.chance = 1;
+      status.textContent = '次の探索のイベントを設定しました。';
+    });
+    const rarity = choose(area, '検証で確定するレアリティ', [['', '通常'], ...rarities.map(key => [key, key])], '');
+    button(area, '検証レアリティを設定', () => {
+      const entry = find(entries, selectedArea.value);
+      const base = library.entries.find(item => item.id === entry.data.drops);
+      const target = find(entries, entry.data.drops);
+      if (!target) return;
+      const rows = base.data.rows.filter(row => !rarity.value || row.rarity === rarity.value);
+      if (!rows.length) { status.textContent = 'このテーブルに指定レアリティはありません。'; return; }
+      target.data.rows = rows;
+      target.data.minimum = rarity.value || base.data.minimum;
+      target.data.pity = rarity.value ? undefined : base.data.pity;
+      status.textContent = '次の探索分を設定しました。';
+    });
+    button(area, '抽選分布を1000回確認', () => {
+      const table = find(entries, find(entries, selectedArea.value)?.data.drops);
+      if (!table) return;
+      const counts = Object.fromEntries(rarities.map(key => [key, 0]));
+      for (let i = 0; i < 1000; i++) counts[drawReward(table.data, randomAt(seed + i, 4), 0).rarity]++;
+      status.textContent = rarities.map(key => key + ' ' + counts[key] + '件').join(' · ');
+    });
+    const target = choose(area, '達成する検証クエスト', entries.filter(item => item.type === 'quest' && item.data.quest)
+      .map(item => [item.id, item.name]));
+    target.selectedIndex = 0;
+    button(area, '検証クエストを達成', () => run(draft => {
+      const quest = find(entries, target.value);
+      quest.data.quest.goal = { op: 'all', conditions: [] };
+      return sealQuests(entries, draft, currentDay(), studio);
+    }, '検証クエストを達成しました。'));
+  }
+
+  render();
+  return () => {
+    disposed = true;
+    clearInterval(timer);
+    if (imageUrl) URL.revokeObjectURL(imageUrl);
+    cleanupNovel?.();
+    media.clear();
+  };
+}

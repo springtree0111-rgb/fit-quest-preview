@@ -1,4 +1,4 @@
-# FIT QUEST 0.6 テスト環境
+# FIT QUEST 0.7 テスト環境
 
 筋トレを記録し、部位別経験値やポイントをためるブラウザアプリです。ビルドや外部APIは不要です。GitHub Pagesではリポジトリのルートを公開元に設定できます。
 
@@ -95,3 +95,10 @@ Linuxでブラウザのシステム依存パッケージが不足する場合は
 - [外部生成ガイド](docs/avatar-generation-guide.md)
 - [身体管理](docs/body-management.md)
 - [着せ替え](docs/wardrobe.md)
+
+## 冒険者ギルド
+
+「冒険」からギルドを開き、探索・装備・クエスト・履歴を切り替えます。「設定 → RPG検証」はメモリ上の独立したサンドボックスです。能力、装備、日時、勝敗、イベント、乱数、レアリティ、同行とクエストを試せます。
+
+- [能力値](docs/rpg-stats.md) · [冒険](docs/adventure-system.md) · [戦闘](docs/battle.md)
+- [装備・アイテム](docs/rpg-equipment.md) · [クエスト](docs/rpg-quests.md) · [報酬](docs/rpg-rewards.md) · [共同冒険](docs/rpg-companions.md)

@@ -44,3 +44,9 @@ JSONはUTF-8です。[サンプル](../content/demo-v04.json)と検証器 [conte
 ## Ver.0.6の追加
 
 衣装の `data.wardrobe` と素材参照は[着せ替え仕様](wardrobe.md)を参照してください。プレイヤーの `avatarGrowth` は任意のゲームXP・日別集計です。画像・測定・写真はプレイヤー保存から分離し、テスト専用IndexedDBの別領域に置きます。[身体管理の保存仕様](body-management.md)
+
+## Ver.0.7の追加
+
+rpgRules、area、monster、job、skill、gear、rpgEvent、dropTable、title を追加します。item の重複設定と quest.data.quest は任意です。報酬は { "pt": 10, "xp": 5, "items": ["item-id"] } で、xp は同行時の絆EXPに使います。参照先の種類、選択肢IDの重複、最低保証が成立することを取り込み時に検証します。[ダミーパッケージ](../content/demo-v07.json)
+
+area.data に mode、duration（秒）、difficulty、recommended、recommendedStats、blockLow、monsters、events、options、base、first、drops、companion、retry、season、scenario 等を設定します。rpgEvent.data に chance、weight、text、success、options、prize、character、scenario、illustration を設定できます。人物・恋愛的な出来事には romantic:true または人物IDを付けてください。

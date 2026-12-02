@@ -90,7 +90,7 @@ function exchange(state) {
 }
 
 function forest(state) {
-  return `<section><h2>訓練の森</h2><p>筋トレで得た能力を使う簡易冒険。</p>
+  return `<div id="guild-host"></div><section><h2>訓練の森</h2><small>旧版の探索</small><p>筋トレで得た能力を使う簡易冒険。</p>
     <p>戦力 ${power(state)} / 20</p>${button('冒険に出る', 'adventure', '', 'primary')}
     <p>クリア回数 ${state.adventures}</p>
     ${!socialOf(state).privacy && progressOf(state).partner ? button('冒険前の会話', 'adventureBefore') : ''}</section>
@@ -105,7 +105,7 @@ function collection(state) {
   return `<section><h2>未確認報酬</h2>${rewards || '報酬なし'}</section>
     <section><h2>ショップ</h2>${shop}<small>衣装画像・着せ替えは未実装</small></section>
     <section><h2>クエスト</h2><p>初回筋トレ：${Math.min(state.visits, 1)}/1</p>
-    <p>累計5回：${Math.min(state.visits, 5)}/5</p><small>クエスト個別報酬は未実装</small></section>${socialOf(state).privacy ? '' : '<section id="content-host"></section>'}`;
+    <p>累計5回：${Math.min(state.visits, 5)}/5</p>${button('冒険者ギルドのクエスト', 'go', '冒険')}</section>${socialOf(state).privacy ? '' : '<section id="content-host"></section>'}`;
 }
 
 function settings(state) {
@@ -115,6 +115,7 @@ function settings(state) {
     <p>${field('読み上げ速度', 'voice-rate', state.voiceRate, `min="${RATE_MIN}" max="${RATE_MAX}" step="any"`)}
     ${button('適用', 'voiceRate')}</p>` : ''}
     ${state ? button(socialOf(state).privacy ? 'プライバシーモードを解除' : 'プライバシーモードを有効にする', 'privacy') : ''}
+    ${state ? button('RPG検証', 'go', 'RPG検証') : ''}
     ${state && !socialOf(state).privacy ? button('身体とアバター', 'go', '身体とアバター') + button('アバター検証', 'go', 'アバター検証') : ''}
     ${!state || !socialOf(state).privacy ? button('コンテンツ管理', 'go', 'コンテンツ管理') : ''}
     ${button(state ? 'バックアップ出力' : '元の保存データを出力', 'backup')}
@@ -147,6 +148,10 @@ export function render(state, tab, notice, preserveDetails = false, entries = []
       ${character ? `<p>${escape(character.name)}</p>` : ''}
       ${dialogue && character ? `<p>${escape(dialogue.data.text)}</p>` : ''}
       ${button('筋トレへ進む', 'continueWorkout')}${button('演出をスキップ', 'continueWorkout')}</section>`;
+    return;
+  }
+  if (tab === 'RPG検証' && state) {
+    $('view').innerHTML = `<section>${button('設定へ戻る', 'go', '設定')}<div id="guild-host"></div></section>`;
     return;
   }
   if (tab === '身体とアバター' || tab === 'アバター検証') {

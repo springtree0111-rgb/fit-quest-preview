@@ -8,7 +8,7 @@ import { buildBasePackage, readBasePackage } from './avatar-base-files.mjs';
 import { dayStart } from './game-clock.mjs';
 import { muscles } from './catalog.mjs';
 import { avatarExperience, growthProgress, growthThresholds, levelsFor, todayKey } from './avatar-growth.mjs';
-import { allReadings, approveImage, assetBlob, daysFrom, fixedFields, generationRequest, latestImage, modes, restoreImage, styledImage,
+import { allReadings, approveImage, assetBlob, daysFrom, displayedImage, fixedFields, generationRequest, latestImage, modes, restoreImage,
   updateStatus, validThresholds, views } from './avatar-model.mjs';
 import { downloadBlob, exportStudio, imageAsset, importStudio } from './avatar-files.mjs';
 import { clearUnused } from './avatar-store.mjs';
@@ -51,6 +51,12 @@ function homeBackgrounds(entries, state) {
   return entries.filter(entry => entry.type === 'background' && publicContent(entries, entry, state) && playable(entry, state));
 }
 
+function homeVariant(studio) {
+  const { view } = studio.style;
+  const variant = studio.visuals?.variant;
+  return variant === 'base' ? baseAsset(studio, view) : view === 'front' && extraAsset(studio, variant);
+}
+
 export function mountAvatarHome(host, studio, state, library) {
   if (!host || socialOf(state).privacy) return () => {};
   const media = createMedia(library);
@@ -79,12 +85,9 @@ export function mountAvatarHome(host, studio, state, library) {
   function ownPicture() {
     const { view } = studio.style;
     const mode = state.mode;
-    const matched = styledImage(studio, mode);
-    const entry = matched ?? latestImage(studio, mode, view);
-    const variantMode = studio.visuals?.variant;
-    const variant = variantMode === 'base' ? baseAsset(studio, view) :
-      view === 'front' && extraAsset(studio, variantMode);
-    const id = variant || entry?.asset || baseAsset(studio, view);
+    const { asset, styleFallback } = displayedImage(studio, mode, view, true);
+    const variant = homeVariant(studio);
+    const id = variant || asset;
     const figure = node('div', undefined, stage);
     figure.className = 'avatar-figure home-own-picture';
     stage.querySelector('.avatar')?.remove();
@@ -97,7 +100,7 @@ export function mountAvatarHome(host, studio, state, library) {
     }
     if (selected !== 'avatar') return;
     if (studio.visuals?.variant && !variant) node('small', 'この視点に登録済みの差分はありません。', host);
-    if (entry && !matched) node('small', '選択したポーズ・表情・背景の画像がないため、同じ視点の最新画像を表示しています。', host);
+    if (!variant && styleFallback) node('small', '選択したポーズ・表情・背景の画像がないため、同じ視点の最新画像を表示しています。', host);
     if (outfit && !combination) node('small', '選択した衣装の対応画像はありません。', host);
     if (mode === 'game' && combination?.level !== undefined &&
         Math.max(...Object.values(levelsFor(state, studio.thresholds ?? undefined))) > combination.level) {
@@ -246,7 +249,7 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
     selectors(panel);
     const state = getPlayer();
     const previous = latestImage(studio, mode, view);
-    painter.paint(panel, previous?.asset ?? baseAsset(studio, view), modes[mode] + 'の最新画像', view);
+    painter.paint(panel, displayedImage(studio, mode, view).asset, modes[mode] + 'の最新画像', view);
     const pending = updateStatus(studio, state, view, currentDay(), timestamp());
     if (mode === 'game') {
       node('h3', 'ゲーム内の部位別成長', panel);
@@ -399,7 +402,7 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
       ...homeBackgrounds(library.entries, state).map(item => [item.id, item.name])], studio.visuals?.backdrop ?? '');
     const variant = choose(detail, '本人の画像差分', [['', '最新の画像'], ['base', '初期画像'], ['pose', 'ポーズ差分'], ['outfit', '衣装差分']], studio.visuals?.variant ?? '');
     const keys = [['avatar', '本人'], ['partner', 'パートナー'], ['pair', 'ツーショット'], ['illustration', 'イベントイラスト']];
-    const image = latestImage(studio, state.mode, studio.style.view)?.asset ?? baseAsset(studio, studio.style.view);
+    const image = homeVariant(studio) || displayedImage(studio, state.mode, studio.style.view, true).asset;
     if (image) keys.push(['image-' + image, '現在の本人画像']);
     const target = choose(detail, '位置設定の対象', keys, 'avatar');
     const zoom = input(detail, '表示倍率（％）', 100, 'number');

@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyBase, baseAsset, baseKeys, defaultFixed, restoreBase } from '../js/avatar-base.mjs';
-import { approveImage, emptyStudio, generationRequest, latestImage, restoreImage, updateStatus, validStudio } from '../js/avatar-model.mjs';
+import { approveImage, displayedImage, emptyStudio, generationRequest, latestImage, restoreImage, updateStatus, validStudio } from '../js/avatar-model.mjs';
 import { clearUnused } from '../js/avatar-store.mjs';
 import { parsePackage } from '../js/content-schema.mjs';
 import { filterStudio } from '../js/transfer.mjs';
 import { fresh } from '../js/storage.mjs';
+import { saveVisual } from '../js/avatar-visual.mjs';
 
 const image = value => ({ bytes: Uint8Array.of(value), mime: 'image/png', width: 224, height: 745 });
 const design = id => ({ id, version: '1.0.0', assets: Object.fromEntries(baseKeys.map(key => [key, image(1)])), fixed: defaultFixed });
@@ -76,4 +77,34 @@ test('非公開パッケージは公開カタログ形式への取り込み不�
   const saved = structuredClone(studio);
   saved.base.assets.front = 'unregistered-image';
   assert.equal(validStudio(saved), false);
+});
+
+test('初期画像の差し替えと成長画像の承認・復元は表示だけを切り替える', () => {
+  const studio = emptyStudio(date);
+  const player = fresh();
+  applyBase(studio, design('dummy-base'), date);
+  function approve(mode, id, targetDate = date) {
+    const request = generationRequest(studio, player, mode, 'front', targetDate, id, true);
+    studio.assets[id] = image(2);
+    studio.requests.push({ ...request, status: 'generated', asset: id });
+    approveImage(studio, id, date);
+  }
+  approve('game', 'old-game');
+  approve('real', 'old-real');
+  const history = structuredClone(studio.images);
+  saveVisual(studio, 'front', image(3), 'replacement');
+  for (const mode of ['game', 'real']) {
+    assert.equal(displayedImage(studio, mode, 'front', true).asset, 'replacement');
+  }
+  assert.equal(latestImage(studio, 'game', 'front').asset, 'old-game');
+  approve('game', 'new-game', '2026-12-02');
+  restoreImage(studio, history[1].id, date);
+  assert.equal(displayedImage(studio, 'game', 'front', true).asset, 'new-game');
+  assert.equal(displayedImage(studio, 'real', 'front').asset, 'old-real');
+  saveVisual(studio, 'front', image(4), 'next-replacement');
+  assert.equal(displayedImage(studio, 'game', 'front', true).asset, 'next-replacement');
+  assert.equal(displayedImage(studio, 'real', 'front').asset, 'next-replacement');
+  assert.deepEqual(studio.images.slice(0, history.length), history);
+  assert.deepEqual(studio.assets[studio.base.assets.front], image(1));
+  assert.ok(validStudio(studio));
 });

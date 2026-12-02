@@ -993,6 +993,109 @@ class BrowserTests(unittest.TestCase):
         self.navigate("ホーム")
         expect(self.page.get_by_alt_text("ゲームアバター 正面", exact=True)).to_have_count(0)
 
+    def test_v10a2_replacement_over_existing_avatar_images_survives_restart(self):
+        fixture = """async () => {
+            const { openAvatarStore } = await import('./js/avatar-store.mjs');
+            const { imageAsset } = await import('./js/avatar-files.mjs');
+            const { applyBase, baseKeys, defaultFixed } = await import('./js/avatar-base.mjs');
+            const { approveImage, generationRequest } = await import('./js/avatar-model.mjs');
+            const { saveVisual } = await import('./js/avatar-visual.mjs');
+            const { fresh } = await import('./js/storage.mjs');
+            const store = await openAvatarStore(indexedDB);
+            const old = await imageAsset(await fetch('./content/avatar/front.png').then(r => r.blob()));
+            const canvas = document.createElement('canvas');
+            canvas.width = 17;
+            canvas.height = 42;
+            const legacy = await imageAsset(await new Promise(resolve => canvas.toBlob(resolve)));
+            const date = '2026-11-30';
+            await store.commit((await store.read()).revision, studio => {
+                applyBase(studio, { id: 'dummy-base', version: '1.0.0', fixed: defaultFixed,
+                    assets: Object.fromEntries(baseKeys.map(key => [key, old])) }, date);
+                for (const mode of ['game', 'real']) {
+                    for (const view of ['front', 'side', 'back']) {
+                        const id = mode + '-' + view;
+                        const request = generationRequest(studio, fresh(), mode, view, date, id, true);
+                        studio.assets[id] = old;
+                        studio.requests.push({ ...request, status: 'generated', asset: id });
+                        approveImage(studio, id, date);
+                    }
+                }
+                saveVisual(studio, 'front', legacy, 'old-preview-replacement');
+                return studio;
+            });
+            return old.width;
+        }"""
+        old_width = self.page.evaluate(fixture)
+        self.page.reload()
+
+        def width(image):
+            return image.evaluate("async img => { await img.decode(); return img.naturalWidth; }")
+
+        sprite = self.page.get_by_alt_text("ゲームアバター 正面", exact=True)
+        self.assertEqual(width(sprite), 17)
+        host = self.studio()
+        host.get_by_role("button", name="設定・バックアップ").click()
+        sizes = {"front": 31, "side": 32, "back": 33}
+        for view, pixels in sizes.items():
+            host.get_by_text("個別画像・切り出し", exact=True).click()
+            host.get_by_label("差し替える素材").select_option(view)
+            uri = self.page.evaluate("""pixels => {
+                const canvas = document.createElement('canvas');
+                canvas.width = pixels;
+                canvas.height = 65;
+                return canvas.toDataURL('image/png').split(',')[1];
+            }""", pixels)
+            host.get_by_label("個別画像ファイル").set_input_files({
+                "name": "dummy.png", "mimeType": "image/png", "buffer": base64.b64decode(uri),
+            })
+            host.get_by_role("button", name="個別画像をプレビュー").click()
+            self.assertEqual(width(host.get_by_alt_text("差し替え候補", exact=True)), pixels)
+            host.get_by_role("button", name="この画像を適用").click()
+            expect(host.get_by_role("status")).to_contain_text("差し替えました")
+
+        def verify(page):
+            snapshot = page.evaluate("""async () => {
+                const { openAvatarStore } = await import('./js/avatar-store.mjs');
+                const studio = await (await openAvatarStore(indexedDB)).read();
+                return {
+                    slots: Object.fromEntries(Object.entries(studio.visuals.slots)
+                        .map(([key, id]) => [key, studio.assets[id].width])),
+                    original: studio.assets[studio.base.assets.front].width,
+                    history: studio.images.map(row => [row.asset, studio.assets[row.asset].width]),
+                    previousReplacement: studio.assets['old-preview-replacement'].width,
+                };
+            }""")
+            self.assertEqual(snapshot["slots"], sizes)
+            self.assertEqual(snapshot["original"], old_width)
+            self.assertEqual(snapshot["previousReplacement"], 17)
+            self.assertEqual(snapshot["history"], [
+                [f"{mode}-{view}", old_width] for mode in ("game", "real") for view in sizes
+            ])
+            self.assertEqual(width(page.get_by_alt_text("ゲームアバター 正面", exact=True)), 31)
+            self.action("mode", page=page).click()
+            self.assertEqual(width(page.get_by_alt_text("リアルアバター 正面", exact=True)), 31)
+            self.action("mode", page=page).click()
+            self.navigate("身体とアバター", page=page)
+            panel = page.locator("#studio-host")
+            for mode, label in (("game", "ゲーム"), ("real", "リアル")):
+                panel.get_by_label("アバターモード").select_option(mode)
+                for view, pixels in sizes.items():
+                    panel.get_by_label("アバターの視点").select_option(view)
+                    self.assertEqual(width(panel.get_by_alt_text(label + "の最新画像", exact=True)), pixels)
+            panel.get_by_role("button", name="成長アルバム").click()
+            assets = panel.get_by_alt_text(re.compile("^リアル · "))
+            self.assertEqual(width(assets.nth(0)), 33)
+            self.assertEqual(width(assets.nth(1)), old_width)
+
+        self.navigate("ホーム")
+        verify(self.page)
+        self.page.reload()
+        verify(self.page)
+        self.page.close()
+        reopened = self.context.new_page()
+        reopened.goto(self.url)
+        verify(reopened)
+
     def test_v10a1_visual_editor_transparency_crop_and_responsive_stage(self):
         webp = base64.b64decode("UklGRjAAAABXRUJQVlA4TCMAAAAvH8ALEA8wlqM1yPMf8FDathHU7r/yx3rscET/JwB3lQ+aAQA=")
         test_file = {"name": "dummy-alpha.webp", "mimeType": "image/webp", "buffer": webp}

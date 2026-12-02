@@ -1,4 +1,4 @@
-import { validVisuals } from './avatar-visual.mjs';
+import { extraAsset, validVisuals } from './avatar-visual.mjs';
 import { baseAsset, regionGrowth, validBase } from './avatar-base.mjs';
 import { muscles } from './catalog.mjs';
 import { dateKey, levelsFor, todayKey, zeroParts } from './avatar-growth.mjs';
@@ -87,10 +87,16 @@ export function latestImage(studio, mode, view) {
   return studio.images.findLast(image => image.mode === mode && image.view === view && forDesign(studio, image));
 }
 
-export function styledImage(studio, mode) {
-  const { view, pose, expression, background } = studio.style;
-  return studio.images.findLast(image => image.mode === mode && image.view === view && forDesign(studio, image) &&
+export function displayedImage(studio, mode, view, preferStyle = false) {
+  const replacement = extraAsset(studio, view);
+  // A new baseline takes effect until this mode and view has a later approval or restore.
+  const isCurrent = image => image.mode === mode && image.view === view && forDesign(studio, image) &&
+    (!replacement || image.displayBase === replacement);
+  const { pose, expression, background } = studio.style;
+  const matched = preferStyle && studio.images.findLast(image => isCurrent(image) &&
     image.pose === pose && image.expression === expression && image.background === background);
+  const entry = matched || studio.images.findLast(isCurrent);
+  return { asset: entry?.asset ?? baseAsset(studio, view), styleFallback: Boolean(entry && preferStyle && !matched) };
 }
 
 function progressPercent(xp, thresholds) {
@@ -183,14 +189,16 @@ export function approveImage(studio, requestId, date = todayKey(), appliedAt) {
   studio.images.push({ id: crypto.randomUUID(), request: request.id, asset: request.asset,
     mode: request.mode, view: request.view, date, appliedAt, targetDate: request.date,
     levels: { ...request.current }, xp: request.currentXp, levelProgress: request.levelProgress, design: request.design, workout: request.workout, outfit: request.outfit,
-    pose: request.pose, expression: request.expression, background: request.background });
+    pose: request.pose, expression: request.expression, background: request.background,
+    displayBase: extraAsset(studio, request.view) ?? null });
   request.status = 'applied';
 }
 
 export function restoreImage(studio, id, date = todayKey(), appliedAt) {
   const image = studio.images.find(item => item.id === id);
   if (!image) throw new Error('復元できる画像がありません。');
-  studio.images.push({ ...image, id: crypto.randomUUID(), date, appliedAt, restoredFor: designId(studio) });
+  studio.images.push({ ...image, id: crypto.randomUUID(), date, appliedAt, restoredFor: designId(studio),
+    displayBase: extraAsset(studio, image.view) ?? null });
   for (const key of ['view', 'pose', 'expression', 'background']) {
     if (image[key] !== undefined) studio.style[key] = image[key];
   }
@@ -231,7 +239,7 @@ export function validStudio(studio, allowMissing = false) {
       avatarView(image.view) && day(image.date) && (image.appliedAt === undefined || integer(image.appliedAt)) && day(image.targetDate) && parts(image.levels) &&
       snapshot(image.xp, Number.MAX_SAFE_INTEGER) && snapshot(image.levelProgress, 100) &&
       (image.design == null || identifier(image.design)) && (image.restoredFor == null || identifier(image.restoredFor)) &&
-      optional(image.outfit, identifier) &&
+      optional(image.outfit, identifier) && (image.displayBase == null || identifier(image.displayBase)) &&
       ['pose', 'expression', 'background'].every(key => image[key] === undefined || short(image[key])) && workout(image.workout)) &&
     studio.requests.every(r => modeKey(r.mode) && r.avatarId === 'self-' + r.mode && avatarView(r.view) &&
       day(r.date) && (r.createdAt === undefined || integer(r.createdAt)) &&

@@ -1,10 +1,11 @@
+import { calendarDay, gameDay } from './game-clock.mjs';
 import { catalog, muscles } from './catalog.mjs';
 
 export const growthThresholds = [0, 60, 160, 300, 480, 700, 960];
 export const dayCap = 18;
 export const zeroParts = () => Object.fromEntries(muscles.map(part => [part, 0]));
-export const dateKey = value => new Date(value).toISOString().slice(0, 10);
-export const todayKey = () => dateKey(Date.now());
+export const dateKey = calendarDay;
+export const todayKey = gameDay;
 
 export function growthProgress(xp, thresholds = growthThresholds) {
   let level = 0;

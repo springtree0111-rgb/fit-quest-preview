@@ -50,7 +50,7 @@ export function createMedia(library) {
       const entry = this.resolve(id);
       if (!entry || !allow(entry)) return;
       const asset = entry.type === 'media' ? entry : this.resolve(entry.data.asset);
-      if (!asset || !allow(asset)) return;
+      if (!asset || !allow(asset) || asset.data.availability === 'pending') return;
       const { mime, base64 } = asset.data;
       if (!urls.has(asset.id)) {
         const bytes = Uint8Array.from(atob(base64), character => character.charCodeAt(0));

@@ -1,3 +1,5 @@
+import { operationsRefs } from './operations-schema.mjs';
+import { inWindow } from './game-clock.mjs';
 import { rpgRefs } from './rpg-schema.mjs';
 import { catalog } from './catalog.mjs';
 import { includesCondition, meets, progressOf, writableProgress } from './conditions.mjs';
@@ -7,6 +9,7 @@ export function unlocked(entry, state) {
 }
 
 export function playable(entry, state, date) {
+  if (entry.data.managed && !unlocked(entry, state)) return false;
   const retained = unlocked(entry, state) && !includesCondition(entry.unlock, 'first');
   return entry.enabled && !entry.deleted && (retained || meets(entry.unlock, state, entry.id, date)) &&
     (!entry.once || !progressOf(state).read.includes(entry.id));
@@ -28,6 +31,7 @@ export function drawTickets(entries, state, random = Math.random) {
     if (entry.type === 'scenario') conditions.push(...entry.data.scenes.flatMap(scene =>
       [scene.unlock, ...(scene.choices ?? []).map(choice => choice.unlock)]));
     rpgRefs(entry, () => {}, condition => conditions.push(condition));
+    operationsRefs(entry, () => {}, condition => conditions.push(condition));
     if (conditions.some(condition => includesCondition(condition, 'chance'))) {
       p.tickets[entry.id] = random();
       changed = true;
@@ -74,7 +78,8 @@ function enabledDialogue(entry, state, contexts, entries) {
   if (entry.data.contexts?.includes('outfit') && !meets({ op: 'wearing', id: entry.data.outfit }, state, entry.id)) return false;
   if (entry.data.contexts?.includes('seasonal')) {
     const event = entries.find(candidate => candidate.id === entry.data.event && candidate.enabled && !candidate.deleted);
-    if (!event || !meets({ op: 'period', start: event.data.start, end: event.data.end }, state, entry.id)) return false;
+    if (!event || (event.type === 'festival' ? !inWindow(event.data) :
+      !meets({ op: 'period', start: event.data.start, end: event.data.end }, state, entry.id))) return false;
   }
   if (entry.data.muscle && !state.history.at(-1)?.details.some(set => catalog[set.i].muscle === entry.data.muscle)) return false;
   return meets(entry.unlock, state, entry.id) && (!entry.once || !progressOf(state).read.includes(entry.id));

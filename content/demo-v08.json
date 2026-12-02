@@ -1,0 +1,802 @@
+{
+  "format": "fitquest-content",
+  "schemaVersion": 1,
+  "id": "demo-v08",
+  "version": "1.0.0",
+  "app": {
+    "min": "0.8.0",
+    "max": "0.8.0"
+  },
+  "entries": [
+    {
+      "id": "ops-rules",
+      "type": "economyRules",
+      "name": "検証用のPT設定",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "workoutPT": 100,
+        "workoutCap": 3
+      }
+    },
+    {
+      "id": "ops-ticket",
+      "type": "item",
+      "name": "検証用の復刻券",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "description": "開催終了後の指定イベントを7日間開きます。",
+        "duplicate": "stack",
+        "rarity": "R",
+        "managed": true
+      }
+    },
+    {
+      "id": "ops-token",
+      "type": "item",
+      "name": "検証用の木のメダル",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "description": "探索の記念品です。",
+        "duplicate": "stack",
+        "rarity": "N",
+        "managed": true
+      }
+    },
+    {
+      "id": "ops-limited-outfit",
+      "type": "outfit",
+      "name": "検証用の季節ジャージ",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "description": "季節イベントの試着用衣装です。",
+        "duplicate": "convert",
+        "convertPT": 10,
+        "rarity": "R",
+        "wardrobe": {
+          "target": "self",
+          "category": "イベント",
+          "images": [
+            {
+              "view": "front",
+              "method": "full",
+              "asset": "sample-v06-front"
+            }
+          ]
+        },
+        "managed": true
+      }
+    },
+    {
+      "id": "ops-pin",
+      "type": "accessory",
+      "name": "検証用の腕章",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "description": "ダミーの記念品です。",
+        "duplicate": "convert",
+        "convertPT": 8,
+        "rarity": "N",
+        "managed": true
+      }
+    },
+    {
+      "id": "ops-pose",
+      "type": "pose",
+      "name": "検証用の立ち姿",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "description": "立ち姿のコレクションです。",
+        "rarity": "N"
+      }
+    },
+    {
+      "id": "ops-expression",
+      "type": "expression",
+      "name": "検証用の笑顔差分",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "description": "表情のコレクションです。",
+        "rarity": "R"
+      }
+    },
+    {
+      "id": "ops-theme",
+      "type": "theme",
+      "name": "検証用の森林テーマ",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "palette": "forest",
+        "description": "運営メニューの縁色を変更します。",
+        "rarity": "R"
+      }
+    },
+    {
+      "id": "ops-title",
+      "type": "title",
+      "name": "検証称号「季節の記録係」",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "rarity": "SR"
+      }
+    },
+    {
+      "id": "ops-illustration",
+      "type": "illustration",
+      "name": "検証用の季節イラスト",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "asset": "sample-image",
+        "rarity": "SSR",
+        "managed": true
+      }
+    },
+    {
+      "id": "ops-scenario",
+      "type": "scenario",
+      "name": "検証用の季節シナリオ",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "rarity": "SR",
+        "scenes": [
+          {
+            "id": "arrival",
+            "text": "ギルドの掲示板に季節の便りが届いた。",
+            "background": "sample-bg"
+          },
+          {
+            "id": "end",
+            "text": "また自分のペースで立ち寄ろう。"
+          }
+        ],
+        "managed": true
+      }
+    },
+    {
+      "id": "ops-hidden-item",
+      "type": "item",
+      "name": "検証専用・完全非公開の品",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "rarity": "UR",
+        "managed": true
+      }
+    },
+    {
+      "id": "ops-table",
+      "type": "dropTable",
+      "name": "検証用の宝箱テーブル",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "rows": [
+          {
+            "rarity": "N",
+            "weight": 65,
+            "prize": {
+              "pt": 10,
+              "items": [
+                "ops-token"
+              ]
+            }
+          },
+          {
+            "rarity": "R",
+            "weight": 23,
+            "prize": {
+              "pt": 15,
+              "items": [
+                "ops-pin"
+              ]
+            }
+          },
+          {
+            "rarity": "SR",
+            "weight": 8,
+            "prize": {
+              "pt": 25,
+              "items": [
+                "ops-pose"
+              ]
+            }
+          },
+          {
+            "rarity": "SSR",
+            "weight": 3,
+            "prize": {
+              "pt": 40,
+              "items": [
+                "ops-illustration"
+              ]
+            }
+          },
+          {
+            "rarity": "UR",
+            "weight": 1,
+            "prize": {
+              "pt": 60,
+              "items": [
+                "ops-title"
+              ]
+            }
+          }
+        ],
+        "pity": {
+          "after": 6,
+          "rarity": "SSR"
+        }
+      }
+    },
+    {
+      "id": "ops-box",
+      "type": "chest",
+      "name": "検証用の木箱",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "table": "ops-table",
+        "effect": "glow",
+        "sound": "ops-chime"
+      }
+    },
+    {
+      "id": "ops-rare-box",
+      "type": "chest",
+      "name": "検証用の銀箱",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "table": "ops-table",
+        "minimum": "R",
+        "effect": "glow",
+        "sound": "ops-chime"
+      }
+    },
+    {
+      "id": "ops-first-workout",
+      "type": "rewardRule",
+      "name": "筋トレ初回の記念宝箱",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "source": "workout",
+        "pace": "once",
+        "goal": {
+          "op": "visits",
+          "min": 1
+        },
+        "base": {
+          "pt": 0,
+          "items": [
+            "ops-box"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ops-plan-award",
+      "type": "rewardRule",
+      "name": "週間計画の記念報酬",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "weeklyPlan",
+          "min": 1
+        },
+        "base": {
+          "pt": 0,
+          "items": [
+            "ops-rare-box"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ops-winter",
+      "type": "festival",
+      "name": "検証イベント「冬の活動記録」",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "world": "real",
+        "startAt": "2026-11-30T15:00:00Z",
+        "endAt": "2026-12-31T15:00:00Z",
+        "afterPolicy": "exchange",
+        "returnAt": "2027-01-06T15:00:00Z",
+        "characters": [
+          "demo-character",
+          "sample-gym-b",
+          "sample-gym-c",
+          "sample-gym-d"
+        ],
+        "background": "sample-bg",
+        "description": "自分の予定で続けながら、ギルドの記念品を集める検証イベントです。",
+        "links": [
+          "ops-scenario",
+          "ops-illustration",
+          "ops-winter-quest"
+        ],
+        "stages": [
+          {
+            "id": "entry",
+            "label": "参加記念",
+            "goal": {
+              "op": "all",
+              "conditions": []
+            },
+            "prize": {
+              "pt": 0,
+              "items": [
+                "ops-box"
+              ]
+            }
+          },
+          {
+            "id": "training",
+            "label": "記録の記念",
+            "goal": {
+              "op": "visits",
+              "min": 1
+            },
+            "prize": {
+              "pt": 15,
+              "items": [
+                "ops-limited-outfit",
+                "ops-scenario"
+              ]
+            }
+          },
+          {
+            "id": "explore",
+            "label": "冒険の記念",
+            "goal": {
+              "op": "areaClear",
+              "id": "rpg-forest",
+              "min": 1
+            },
+            "prize": {
+              "pt": 20,
+              "items": [
+                "ops-illustration"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ops-spring",
+      "type": "festival",
+      "name": "検証イベント「春の散歩」",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "world": "real",
+        "startAt": "2026-03-31T15:00:00Z",
+        "endAt": "2026-04-30T15:00:00Z",
+        "afterPolicy": "ticket",
+        "ticket": "ops-ticket",
+        "stages": [
+          {
+            "id": "entry",
+            "label": "散歩の記念",
+            "goal": {
+              "op": "all",
+              "conditions": []
+            },
+            "prize": {
+              "pt": 0,
+              "items": [
+                "ops-expression"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ops-summer",
+      "type": "festival",
+      "name": "検証イベント「夏のギルド」",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "world": "fantasy",
+        "startAt": "2027-06-30T15:00:00Z",
+        "endAt": "2027-07-31T15:00:00Z",
+        "afterPolicy": "annual",
+        "stages": [
+          {
+            "id": "entry",
+            "label": "ギルドの記念",
+            "goal": {
+              "op": "all",
+              "conditions": []
+            },
+            "prize": {
+              "pt": 0,
+              "items": [
+                "ops-rare-box"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ops-winter-rerun",
+      "type": "festival",
+      "name": "検証イベント「冬の活動記録」復刻回",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "world": "real",
+        "startAt": "2027-02-28T15:00:00Z",
+        "endAt": "2027-03-31T15:00:00Z",
+        "original": "ops-winter",
+        "edition": "carry",
+        "stages": [
+          {
+            "id": "entry",
+            "label": "復刻参加記念",
+            "goal": {
+              "op": "all",
+              "conditions": []
+            },
+            "prize": {
+              "pt": 0,
+              "items": [
+                "ops-box"
+              ]
+            }
+          },
+          {
+            "id": "rerun",
+            "label": "復刻で追加された報酬",
+            "goal": {
+              "op": "all",
+              "conditions": []
+            },
+            "prize": {
+              "pt": 0,
+              "items": [
+                "ops-title"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ops-box-shop",
+      "type": "offer",
+      "name": "木箱を受け取る",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "product": "ops-box",
+        "price": 60,
+        "category": "アイテム",
+        "rarity": "N",
+        "limit": 3
+      }
+    },
+    {
+      "id": "ops-silver-shop",
+      "type": "offer",
+      "name": "銀箱を受け取る",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "product": "ops-rare-box",
+        "price": 140,
+        "category": "アイテム",
+        "rarity": "R",
+        "limit": 3
+      }
+    },
+    {
+      "id": "ops-pin-shop",
+      "type": "offer",
+      "name": "記念腕章",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "product": "ops-pin",
+        "price": 35,
+        "category": "衣装",
+        "rarity": "N",
+        "limit": 1
+      }
+    },
+    {
+      "id": "ops-token-shop",
+      "type": "offer",
+      "name": "木のメダル",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "product": "ops-token",
+        "price": 20,
+        "category": "アイテム",
+        "rarity": "N",
+        "limit": 3
+      }
+    },
+    {
+      "id": "ops-coat-shop",
+      "type": "offer",
+      "name": "探索用の検証コート",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "product": "rpg-coat",
+        "price": 90,
+        "category": "装備",
+        "rarity": "R",
+        "limit": 1
+      }
+    },
+    {
+      "id": "ops-map-shop",
+      "type": "offer",
+      "name": "探索用の検証地図",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "product": "rpg-map",
+        "price": 25,
+        "category": "アイテム",
+        "rarity": "N",
+        "limit": 1
+      }
+    },
+    {
+      "id": "ops-pose-shop",
+      "type": "offer",
+      "name": "検証ポーズ",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "product": "ops-pose",
+        "price": 45,
+        "category": "演出素材",
+        "rarity": "N",
+        "limit": 1
+      }
+    },
+    {
+      "id": "ops-expression-shop",
+      "type": "offer",
+      "name": "検証表情",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "product": "ops-expression",
+        "price": 50,
+        "category": "演出素材",
+        "rarity": "R",
+        "limit": 1
+      }
+    },
+    {
+      "id": "ops-theme-shop",
+      "type": "offer",
+      "name": "森林テーマ",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "product": "ops-theme",
+        "price": 70,
+        "category": "演出素材",
+        "rarity": "R",
+        "limit": 1
+      }
+    },
+    {
+      "id": "ops-ticket-shop",
+      "type": "offer",
+      "name": "復刻券",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "product": "ops-ticket",
+        "price": 80,
+        "category": "アイテム",
+        "rarity": "R",
+        "limit": 3
+      }
+    },
+    {
+      "id": "ops-outfit-shop",
+      "type": "offer",
+      "name": "季節の検証ジャージ",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "product": "ops-limited-outfit",
+        "price": 120,
+        "category": "衣装",
+        "rarity": "R",
+        "limit": 1,
+        "festival": "ops-winter",
+        "asset": "sample-v06-front"
+      }
+    },
+    {
+      "id": "ops-hidden-shop",
+      "type": "offer",
+      "name": "隠し商品の識別テキスト",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "product": "ops-hidden-item",
+        "price": 5,
+        "category": "その他",
+        "rarity": "UR",
+        "limit": 1
+      }
+    },
+    {
+      "id": "ops-past-shop",
+      "type": "offer",
+      "name": "季節の検証ジャージ（交換）",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "product": "ops-limited-outfit",
+        "price": 100,
+        "category": "衣装",
+        "rarity": "R",
+        "festival": "ops-winter",
+        "channel": "exchange"
+      }
+    },
+    {
+      "id": "ops-exchange-item",
+      "type": "offer",
+      "name": "検証用の装備交換",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "product": "rpg-badge",
+        "price": 75,
+        "category": "装備",
+        "rarity": "R",
+        "channel": "exchange"
+      }
+    },
+    {
+      "id": "ops-news",
+      "type": "bulletin",
+      "name": "Ver.0.8の運営機能",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "category": "system",
+        "important": true,
+        "text": "検証用の宝箱、ショップ、イベントを追加しました。",
+        "links": [
+          "ops-winter"
+        ]
+      }
+    },
+    {
+      "id": "ops-news-summary",
+      "type": "bulletin",
+      "name": "非公開コンテンツの内部タイトル",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "category": "new-content",
+        "summaryOnly": true,
+        "text": "内部確認用。"
+      }
+    },
+    {
+      "id": "ops-chime",
+      "type": "media",
+      "name": "検証用の開封音",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "mime": "audio/wav",
+        "scope": "public",
+        "base64": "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"
+      }
+    },
+    {
+      "id": "ops-winter-quest",
+      "type": "quest",
+      "name": "冬の検証クエスト・今月の記録",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "quest": {
+          "pace": "seasonal",
+          "start": "2026-12-01",
+          "end": "2026-12-31",
+          "goal": {
+            "op": "visits",
+            "min": 1
+          },
+          "prize": {
+            "pt": 15,
+            "items": [
+              "ops-token"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "sample-v06-trainer-offer",
+      "type": "offer",
+      "name": "トレーナー衣装",
+      "visibility": "public",
+      "enabled": true,
+      "data": {
+        "product": "sample-v06-trainer",
+        "price": 110,
+        "category": "衣装",
+        "rarity": "R",
+        "character": "demo-character"
+      }
+    },
+    {
+      "id": "sample-v06-pair-offer",
+      "type": "offer",
+      "name": "検証用ペア衣装",
+      "visibility": "public",
+      "enabled": true,
+      "data": {
+        "product": "sample-v06-pair",
+        "price": 140,
+        "category": "衣装",
+        "rarity": "R",
+        "character": "demo-character"
+      }
+    }
+  ],
+  "manifest": {
+    "publishedAt": "2026-12-02T00:00:00Z",
+    "dependencies": [
+      {
+        "id": "demo-v04",
+        "min": "1.0.0"
+      },
+      {
+        "id": "demo-v05",
+        "min": "1.0.0"
+      },
+      {
+        "id": "demo-v06",
+        "min": "1.0.0"
+      },
+      {
+        "id": "demo-v07",
+        "min": "1.0.0"
+      }
+    ],
+    "notices": [
+      "ops-news"
+    ],
+    "assets": [
+      "ops-chime"
+    ]
+  }
+}

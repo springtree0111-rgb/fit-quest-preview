@@ -1,11 +1,14 @@
-import { meets, writableProgress } from './conditions.mjs';
+import { commerce, commerceOf, markAcquired } from './commerce-state.mjs';
+import { inWindow } from './game-clock.mjs';
+import { gameDay } from './game-clock.mjs';
+import { meets, progressOf, writableProgress } from './conditions.mjs';
 import { drawTickets } from './content-game.mjs';
 import { canMeet, characterRules, migrateSocial, remember } from './social.mjs';
 import { newPerson, socialOf, writableSocial } from './social-state.mjs';
 import { statKeys, slots, rarities, rulesFor, isEnabled, baseStats, addStats, powerOf } from './rpg-stats.mjs';
 import { getKey, rpgOf, writableRpg } from './rpg-state.mjs';
 
-export const dateAt = ms => new Date(ms).toISOString().slice(0, 10);
+export const dateAt = gameDay;
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 const get = (entries, id, type) => entries.find(entry => entry.id === id && (!type || entry.type === type) && isEnabled(entry));
 const zeroPrize = () => ({ pt: 0, xp: 0, items: [] });
@@ -129,13 +132,24 @@ function joinPrizes(...prizes) {
   }), zeroPrize());
 }
 
-export function freezePrize(data, entries) {
+export function freezePrize(data, entries, depth = 0, now = Date.now()) {
   const items = (data?.items ?? []).flatMap(id => {
     const entry = get(entries, id);
     if (!entry) return [];
     const d = entry.data;
-    return [{ id, type: entry.type, name: entry.name, character: d.character ?? null,
-      duplicate: d.duplicate ?? 'ignore', convertPT: d.convertPT ?? 0, points: d.points ?? 0 }];
+    const item = { id, type: entry.type, name: entry.name, character: d.character ?? null,
+      duplicate: d.duplicate ?? 'ignore', convertPT: d.convertPT ?? 0, points: d.points ?? 0 };
+    if (!depth && d.substitutes) item.substitutes = freezePrize({ items: d.substitutes }, entries, 1, now).items;
+    if (!depth && entry.type === 'chest') {
+      const table = get(entries, d.table, 'dropTable');
+      if (!table || !inWindow(table.data, now)) return [];
+      const minimum = rarities[Math.max(rarities.indexOf(d.minimum), rarities.indexOf(table.data.minimum))];
+      item.table = { id: table.id, minimum, pity: table.data.pity,
+        rows: table.data.rows.map(row => ({ weight: row.weight, rarity: row.rarity,
+          prize: freezePrize(row.prize, entries, 1, now) })) };
+      item.effects = { effect: d.effect ?? 'glow', asset: d.asset ?? null, sound: d.sound ?? null, bgm: d.bgm ?? null };
+    }
+    return [item];
   });
   return { pt: data?.pt ?? 0, xp: data?.xp ?? 0, items };
 }
@@ -281,7 +295,7 @@ export function resolveAdventure(state, runId, choiceId, now = Date.now(), force
   }
   if (event) rpg.events[event.id] = getKey(rpg.events, event.id, 0) + 1;
   rpg.history.push({
-    id: run.id, area: run.area, name: run.name, companion: run.companion, date: dateAt(now),
+    id: run.id, area: run.area, name: run.name, companion: run.companion, date: dateAt(now), finishedAt: now,
     won, first, event: Boolean(event), eventId: event?.id ?? null, claimed: null, rarity: drop?.rarity ?? null, logs,
     prize: won ? joinPrizes(run.base, first && run.first, choice?.prize, success && event.prize, drop?.prize) : zeroPrize(),
     bondCap: run.bondCap, affinity: run.affinity, bondStep: run.bondStep,
@@ -290,23 +304,75 @@ export function resolveAdventure(state, runId, choiceId, now = Date.now(), force
   return true;
 }
 
-export function applyPrize(state, prize, date) {
-  const rpg = state.rpg;
+export function ownsPrize(state, id, type) {
+  const progress = progressOf(state);
+  return Boolean(getKey(state.rpg?.inventory ?? {}, id, 0) || progress.owned.includes(id) ||
+    Object.hasOwn(commerceOf(state).acquired, id) ||
+    (['scenario', 'illustration'].includes(type) && progress.unlocked.includes(id)) ||
+    (id === 'legacy-outfit-0' && state.owned.includes(0)) ||
+    (id === 'legacy-outfit-1' && state.owned.includes(1)));
+}
+
+export function acquireChest(state, item, now = Date.now(), roll = Math.random()) {
+  if (!item.table) return false;
+  const saved = commerce(state);
+  if (saved.chests.length >= 5000) throw new Error('宝箱の保存上限に達しました。');
+  const key = 'pity:' + item.table.id;
+  const misses = getKey(saved.claims, key, 0);
+  const drawn = drawReward(item.table, roll, misses);
+  if (!drawn) return false;
+  const pity = item.table.pity;
+  if (pity) saved.claims[key] = rarities.indexOf(drawn.rarity) >= rarities.indexOf(pity.rarity) ? 0 : misses + 1;
+  saved.chests.push({ id: 'box-' + (saved.chests.length + 1), definition: item.id, name: item.name,
+    at: now, opened: null, rarity: drawn.rarity, prize: drawn.prize, effects: item.effects, result: [] });
+  return true;
+}
+
+export function applyPrize(state, prize, date, options = {}) {
   const progress = writableProgress(state);
+  const { now = Date.now(), event = null, result = [], roll, rules, unlockedIsOwned = true, nested = false } = options;
   let extra = 0;
   for (const item of prize.items) {
-    const count = getKey(rpg.inventory, item.id, 0);
-    const owned = count > 0 || progress.owned.includes(item.id) || progress.unlocked.includes(item.id);
+    if (item.type === 'chest') {
+      if (acquireChest(state, item, now, roll)) result.push({ id: item.id, label: item.name, duplicate: false });
+      continue;
+    }
+    const owned = unlockedIsOwned ? ownsPrize(state, item.id, item.type) :
+      Boolean(getKey(state.rpg?.inventory ?? {}, item.id, 0) || progress.owned.includes(item.id));
+    result.push({ id: item.id, label: item.name, duplicate: owned });
     if (owned && item.duplicate === 'convert') { extra += item.convertPT; continue; }
-    if (owned && item.duplicate === 'ignore') continue;
-    if (['gear', 'item', 'title'].includes(item.type)) rpg.inventory[item.id] = count + 1;
+    if (owned && ['replace', 'alternate', 'bonus'].includes(item.duplicate)) {
+      const candidates = item.substitutes ?? [];
+      const replacement = item.duplicate === 'alternate' ? candidates.find(next => !ownsPrize(state, next.id, next.type)) : candidates[0];
+      if (replacement && !nested) applyPrize(state, { ...zeroPrize(), items: [replacement] }, date,
+        { ...options, now, event, result, nested: true });
+      extra += item.convertPT;
+      continue;
+    }
+    if (owned && item.duplicate !== 'stack') continue;
+    if (['gear', 'item', 'title'].includes(item.type) || item.duplicate === 'stack') {
+      const rpg = writableRpg(state, rules);
+      rpg.inventory[item.id] = getKey(rpg.inventory, item.id, 0) + 1;
+    }
     if (!progress.unlocked.includes(item.id)) progress.unlocked.push(item.id);
     if (['scenario', 'illustration'].includes(item.type)) {
       if (item.type === 'illustration') remember({ id: item.id, data: { character: item.character } }, state, date);
     } else if (!progress.owned.includes(item.id)) progress.owned.push(item.id);
+    markAcquired(state, item.id, now, event);
     extra += item.points;
   }
   state.pt += prize.pt + extra;
+  return result;
+}
+
+export function openChests(state, ids, now = Date.now(), rules) {
+  const opened = commerce(state).chests.filter(row => row.opened === null && ids.includes(row.id));
+  for (const row of opened) {
+    row.result = applyPrize(state, row.prize, gameDay(now), { now, rules });
+    if (row.prize.pt) row.result.unshift({ label: row.prize.pt + ' PT', duplicate: false });
+    row.opened = now;
+  }
+  return opened;
 }
 
 export function claimAdventure(state, runId, date = dateAt(Date.now())) {

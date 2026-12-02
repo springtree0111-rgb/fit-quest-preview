@@ -1,3 +1,4 @@
+import { awardTypes } from './operations-schema.mjs';
 import { muscles } from './catalog.mjs';
 import { day, identifier, integer, record, validCondition } from './conditions.mjs';
 import { rarities, slots, statKeys } from './rpg-stats.mjs';
@@ -20,7 +21,7 @@ const condition = v => optional(v, validCondition);
 export const statsShape = (data, max = 100000, min = 0) => record(data) &&
   Object.entries(data).every(([key, v]) => statKeys.includes(key) && number(v, min, max));
 
-const rewardTypes = ['gear', 'item', 'outfit', 'accessory', 'reward', 'title', 'scenario', 'illustration'];
+const rewardTypes = awardTypes;
 const prize = v => record(v) && optional(v.pt, points) && optional(v.xp, points) && optional(v.items, ids);
 const option = v => record(v) && identifier(v.id) && text(v.label) && optional(v.text, text) &&
   condition(v.when) && optional(v.require, statsShape) && optional(v.modifier, n => number(n, -0.6, 0.6)) &&
@@ -42,10 +43,10 @@ export function validRpgPayload(type, d) {
     optional(d.armor, identifier) && optional(d.exploreLine, text) && optional(d.combatLine, text) && sceneLink(d);
   if (type === 'gear') return Object.hasOwn(slots, d.slot) && rarities.includes(d.rarity) &&
     statsShape(d.stats, 100, -30) && optional(d.skill, identifier) && optional(d.character, identifier) &&
-    optional(d.source, text) && optional(d.duplicate, v => ['ignore', 'stack', 'convert'].includes(v)) &&
+    optional(d.source, text) && optional(d.duplicate, v => ['ignore', 'stack', 'convert', 'replace', 'alternate', 'bonus'].includes(v)) &&
     optional(d.convertPT, points);
   if (type === 'item' || type === 'title') return optional(d.rarity, v => rarities.includes(v)) &&
-    optional(d.duplicate, v => ['ignore', 'stack', 'convert'].includes(v)) && optional(d.convertPT, points);
+    optional(d.duplicate, v => ['ignore', 'stack', 'convert', 'replace', 'alternate', 'bonus'].includes(v)) && optional(d.convertPT, points);
   if (type === 'dropTable') return seq(d.rows, row => record(row) && number(row.weight, 0.001, 100000) &&
     rarities.includes(row.rarity) && prize(row.prize), 80) && d.rows.length > 0 &&
     optional(d.minimum, v => rarities.includes(v)) && optional(d.pity, v => record(v) && integer(v.after) &&

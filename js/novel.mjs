@@ -111,7 +111,7 @@ export function mountNovel(host, library, entry, player, save, allow, close) {
     if (allowed(scenes[index + 1])) button(panel, '次へ', () => move(index + 1));
     else if (index + 1 < scenes.length) node('p', '次のシーンは未解放です。', panel);
     else button(panel, '読み終える', () => persist(async () => {
-      if (await save(draft => meets(scene.unlock, draft, entry.id) && finishScenario(library.entries, draft, entry)) && !disposed) {
+      if (await save(draft => meets(scene.unlock, draft, entry.id) && finishScenario(library.entries, draft, entry), { reason: 'シナリオ読了', ref: entry.id, source: 'interaction' }) && !disposed) {
         close('シナリオを読み終えました。');
       }
     }));

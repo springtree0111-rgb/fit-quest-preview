@@ -98,7 +98,7 @@ export function mountContentPlay(host, library, player, save) {
           recordDialogue(preview, draft);
         discoverCharacterContent(entries, draft, preview.data.character);
         return true;
-      });
+      }, { source: 'interaction', reason: 'キャラクター交流', ref: speakerId ?? '' });
       dialogue = saved ? selected : undefined;
       message = dialogue ? '' : '現在読める会話はありません。';
       show();
@@ -207,7 +207,7 @@ export function mountContentPlay(host, library, player, save) {
             writableProgress(draft).owned.push(entry.id);
             if (entry.type === 'reward') draft.pt += entry.data.points ?? 0;
             return true;
-          });
+          }, { reason: 'コンテンツ報酬', ref: entry.id });
           show();
         });
       }

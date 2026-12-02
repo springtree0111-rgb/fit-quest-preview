@@ -1,7 +1,8 @@
+import { weekStart as weekOf } from './game-clock.mjs';
 import { allReadings } from './avatar-model.mjs';
 import { levelsFor } from './avatar-growth.mjs';
 import { day } from './conditions.mjs';
-import { applyPrize, checkRpg, dateAt, freezePrize } from './rpg-adventure.mjs';
+import { applyPrize, checkRpg, freezePrize } from './rpg-adventure.mjs';
 import { rulesFor, isEnabled } from './rpg-stats.mjs';
 import { getKey, rpgOf, writableRpg } from './rpg-state.mjs';
 
@@ -9,12 +10,6 @@ export function dateOfWorkout(row) {
   if (row.rpgDate) return row.rpgDate;
   const parts = row.date.split(/[/-]/);
   return parts.length === 3 ? parts.map((part, i) => part.padStart(i ? 2 : 4, '0')).join('-') : '';
-}
-
-function weekOf(date) {
-  const ms = Date.parse(date);
-  const weekday = new Date(ms).getUTCDay();
-  return dateAt(ms - ((weekday + 6) % 7) * 86400000);
 }
 
 export function questPeriod(quest, date) {
@@ -37,8 +32,10 @@ function inPeriod(value, quest, date) {
 export function questCheck(entries, entry, state, date, studio) {
   const config = entry.data.quest;
   const rpg = rpgOf(state, rulesFor(entries));
-  const workout = state.history.filter(row => inPeriod(dateOfWorkout(row), config, date));
-  const runs = rpg.history.filter(run => inPeriod(run.date, config, date));
+  const withinWindow = stamp => stamp === undefined ||
+    ((config.from === undefined || stamp >= config.from) && (config.until === undefined || stamp < config.until));
+  const workout = state.history.filter(row => inPeriod(dateOfWorkout(row), config, date) && withinWindow(row.finishedAt));
+  const runs = rpg.history.filter(run => inPeriod(run.date, config, date) && withinWindow(run.finishedAt));
   const uniqueDays = new Set(state.history.map(dateOfWorkout).filter(value => day(value) && value <= date && weekOf(value) === weekOf(date)));
   const clears = Object.fromEntries(Object.keys(rpg.clears).map(id => [id, runs.filter(row => row.area === id && row.won).length]));
   const events = Object.fromEntries(Object.keys(rpg.events).map(id => [id, runs.filter(row => row.eventId === id).length]));
@@ -62,7 +59,7 @@ export function sealQuests(entries, state, date, studio) {
     const period = questPeriod(entry.data.quest, date);
     if (!period) continue;
     const key = entry.id + ':' + period;
-    if (getKey(state.rpg?.quests ?? {}, key, null)) continue;
+    if (state.gameClock?.blockedQuests.includes(key) || getKey(state.rpg?.quests ?? {}, key, null)) continue;
     if (!checkRpg(entries, entry.unlock, state, entry.id, date) || !questCheck(entries, entry, state, date, studio)) continue;
     const rpg = writableRpg(state, rulesFor(entries));
     rpg.quests[key] = { id: entry.id, name: entry.name, date, claimed: null, private: Boolean(entry.data.quest.character), prize: freezePrize(entry.data.quest.prize, entries) };

@@ -1,9 +1,10 @@
+import { awardTypes, duplicateModes } from './operations-schema.mjs';
 import { muscles } from './catalog.mjs';
 import { day, identifier, integer, record } from './conditions.mjs';
-import { rarities, seedPoints, slots, statKeys } from './rpg-stats.mjs';
+import { rarities, defaultRules, seedPoints, slots, statKeys } from './rpg-stats.mjs';
 
 export const getKey = (map, key, fallback) => Object.hasOwn(map, key) ? map[key] : fallback;
-export const rpgOf = (state, rules) => state.rpg ?? {
+export const rpgOf = (state, rules = defaultRules) => state.rpg ?? {
   schema: 1, points: seedPoints(state, rules), legacyClears: state.adventures, training: {},
   inventory: {}, equipped: {}, found: [], clears: {}, events: {}, misses: {}, starts: {},
   bondDays: {}, active: null, history: [], quests: {}, plan: { week: 2, long: 12, rest: [], rested: [] },
@@ -15,9 +16,9 @@ const str = value => typeof value === 'string' && value.length <= 10000;
 const time = value => integer(value) && value <= 8640000000000000;
 const idOrNull = value => value === null || identifier(value);
 const pool = (v, check, cap) => Array.isArray(v) && v.length <= cap && v.every(check);
-const rewardTypes = ['gear', 'item', 'outfit', 'accessory', 'reward', 'title', 'scenario', 'illustration'];
+const rewardTypes = awardTypes;
 const reward = v => record(v) && identifier(v.id) && str(v.name) && rewardTypes.includes(v.type) &&
-  ['ignore', 'stack', 'convert'].includes(v.duplicate) && idOrNull(v.character) &&
+  duplicateModes.includes(v.duplicate) && idOrNull(v.character) &&
   integer(v.convertPT) && integer(v.points);
 const prize = v => record(v) && integer(v.pt) && integer(v.xp) && pool(v.items, reward, 260);
 const line = value => record(value) && str(value.text) && typeof value.private === 'boolean';
@@ -27,7 +28,7 @@ const choice = value => record(value) && identifier(value.id) && str(value.name)
   (value.event === null || (record(value.event) && identifier(value.event.id) && str(value.event.name) &&
     str(value.event.text) && typeof value.event.private === 'boolean' && typeof value.event.success === 'boolean' && prize(value.event.prize)));
 const resolved = value => record(value) && identifier(value.id) && identifier(value.area) && str(value.name) &&
-  idOrNull(value.companion) && day(value.date) && typeof value.won === 'boolean' &&
+  idOrNull(value.companion) && day(value.date) && (value.finishedAt === undefined || time(value.finishedAt)) && typeof value.won === 'boolean' &&
   typeof value.first === 'boolean' && typeof value.event === 'boolean' && checkedDate(value.claimed) &&
   (value.rarity === null || rarities.includes(value.rarity)) && prize(value.prize) &&
   pool(value.logs, line, 24) && idOrNull(value.eventId) && integer(value.bondCap) && integer(value.affinity) &&

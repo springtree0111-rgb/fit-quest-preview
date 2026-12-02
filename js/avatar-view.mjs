@@ -1,3 +1,4 @@
+import { dayStart } from './game-clock.mjs';
 import { muscles } from './catalog.mjs';
 import { avatarExperience, growthProgress, growthThresholds, levelsFor, todayKey } from './avatar-growth.mjs';
 import { allReadings, approveImage, assetBlob, daysFrom, fixedFields, generationRequest, latestImage, modes, restoreImage, styledImage,
@@ -96,6 +97,7 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
   status.setAttribute('role', 'status');
   const panel = node('div', undefined, host);
   const report = text => { status.textContent = text; };
+  const timestamp = () => lab ? dayStart(simDate) : Date.now();
   function currentDay() { return lab ? simDate : todayKey(); }
 
   async function run(operation) {
@@ -108,9 +110,9 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
         ? '保存容量不足です。以前のデータは維持されています。' : error.message || '処理に失敗しました。');
     } finally { panel.inert = false; busy = false; }
   }
-  async function commit(change, message) {
+  async function commit(change, message, source) {
     studio = await repo.commit(studio.revision, draft => { change(draft); return draft; });
-    onChange(studio);
+    onChange(studio, source);
     if (!disposed) {
       render();
       report(message);
@@ -173,7 +175,7 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
     const state = getPlayer();
     const previous = latestImage(studio, mode, view);
     painter.paint(panel, previous?.asset, modes[mode] + 'の最新画像', view);
-    const pending = updateStatus(studio, state, view, currentDay());
+    const pending = updateStatus(studio, state, view, currentDay(), timestamp());
     if (mode === 'game') {
       node('h3', 'ゲーム内の部位別成長', panel);
       node('p', pending.due ? '週間更新が可能です。' : pending.changed ? '更新まで ' + pending.daysLeft + ' 日' : '画像に反映するレベル変化はありません。', panel);
@@ -189,7 +191,7 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
 
     function create(manual) {
       run(() => commit(draft => {
-        const request = generationRequest(draft, state, mode, view, currentDay(), crypto.randomUUID(), manual);
+        const request = generationRequest(draft, state, mode, view, currentDay(), crypto.randomUUID(), manual, timestamp());
         draft.requests.push(request);
         selectedRequest = request.id;
       }, '生成リクエストを作成しました。'));
@@ -239,7 +241,7 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
       painter.paint(panel, request.asset, '承認前の生成画像プレビュー');
       button(panel, '承認して適用', () => run(() => {
         if (!confirm('この画像を適用して成長アルバムへ登録しますか？')) return;
-        return commit(draft => approveImage(draft, request.id, currentDay()), '画像を適用しました。');
+        return commit(draft => approveImage(draft, request.id, currentDay(), timestamp()), '画像を適用しました。', 'avatar');
       }));
     }
     if (request.status === 'generated' || request.status === 'pending') {
@@ -292,7 +294,7 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
       node('h4', row.date + ' · ' + views[row.view], item);
       button(item, 'この画像に復元', () => run(() => {
         if (!confirm('この画像を最新表示に戻しますか？')) return;
-        return commit(draft => restoreImage(draft, row.id, currentDay()), '画像を復元しました。');
+        return commit(draft => restoreImage(draft, row.id, currentDay(), timestamp()), '画像を復元しました。');
       }));
     }
   }
@@ -338,7 +340,7 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
           else button(card, '着用する', () => run(() => commit(draft => dress(draft, entry, getPlayer(), subject.value), '衣装を変更しました。')));
         } else if (entry.data.wardrobe?.price !== undefined) {
           button(card, entry.data.wardrobe.price + ' PTで購入', () => run(async () => {
-            if (!await savePlayer(draft => purchaseGarment(entry, draft))) throw new Error('購入できません。条件とポイントを確認してください。');
+            if (!await savePlayer(draft => purchaseGarment(entry, draft), { reason: '衣装購入', ref: entry.id })) throw new Error('購入できません。条件とポイントを確認してください。');
             report('衣装を購入しました。');
             render();
           }));

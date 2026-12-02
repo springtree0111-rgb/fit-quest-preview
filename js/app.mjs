@@ -1,3 +1,8 @@
+import { mountOperations, dashboard } from './operations-view.mjs';
+import { migrateClock } from './clock-migration.mjs';
+import { gameDay } from './game-clock.mjs';
+import { commerceOf, transact } from './commerce-state.mjs';
+import { sealRewards, sealFestivals, workoutBudget } from './operations.mjs';
 import { creditCompanion } from './rpg-adventure.mjs';
 import { mountGuild } from './rpg-view.mjs';
 import { rulesFor, recordRpgWorkout } from './rpg-stats.mjs';
@@ -24,7 +29,7 @@ import { createStore, decode, fresh, SAVE_KEY, validRate, validTempo } from './s
 import { addExercise, recordSet, removeExercise, startWorkout } from './workout.mjs';
 
 const $ = id => document.getElementById(id);
-const today = () => new Date().toLocaleDateString('ja-JP');
+const today = () => gameDay().split('-').map(Number).join('/');
 const guide = createGuide((label, phase) => {
   if ($('clock').textContent !== label) $('clock').textContent = label;
   const progress = $('guide-progress');
@@ -47,6 +52,7 @@ let contentLibrary = emptyLibrary();
 let unmountContent;
 let unmountStudio;
 let unmountGuild;
+let unmountOperations;
 let questStudio;
 let studioReady;
 const avatarStore = () => studioReady ??= openAvatarStore(window.indexedDB).catch(() => {
@@ -59,15 +65,17 @@ async function loadPackage(file) {
   if (!response.ok) throw new Error('初期コンテンツを取得できません。');
   return parsePackage(await response.text());
 }
-const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('demo-v05.json'), loadPackage('demo-v06.json'), loadPackage('demo-v07.json')])
-  .then(async ([base, social, avatar, guild]) => {
+const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('demo-v05.json'), loadPackage('demo-v06.json'), loadPackage('demo-v07.json'), loadPackage('demo-v08.json')])
+  .then(async ([base, social, avatar, guild, operations]) => {
     const store = await openContentStore(window.indexedDB, planImport(emptyLibrary(), base).next);
     await store.seed(social);
     await store.seed(avatar);
-    contentLibrary = await store.seed(guild);
+    await store.seed(guild);
+    contentLibrary = await store.seed(operations);
     return store;
   }).catch(() => null);
 contentReady.then(store => {
+  if (store && tab === 'ホーム' && snapshot.state) show();
   if (store && tab === '筋トレ' && snapshot.state?.session?.encounter?.pending) show();
 });
 
@@ -98,6 +106,8 @@ function show(preserveDetails = false) {
   unmountStudio = undefined;
   unmountGuild?.();
   unmountGuild = undefined;
+  unmountOperations?.();
+  unmountOperations = undefined;
   const revision = ++viewRevision;
   render(snapshot.state, tab, notice, preserveDetails, contentLibrary.entries);
   const studioHost = $('studio-host');
@@ -111,15 +121,16 @@ function show(preserveDetails = false) {
         return;
       }
       const getPlayer = lab ? () => lab.player : projectedPlayer;
-      const savePlayer = lab ? async change => change(lab.player) : async change => {
-        const saved = await save(draft => !socialOf(draft).privacy && change(draft));
+      const savePlayer = lab ? async change => change(lab.player) : async (change, detail) => {
+        const saved = await save(draft => !socialOf(draft).privacy && change(draft), undefined, detail);
         if (saved) $('balance').textContent = snapshot.state.pt + ' PT';
         return saved;
       };
-      unmountStudio = mountStudio(studioHost, repo, getPlayer, contentLibrary, savePlayer, lab, updated => {
+      unmountStudio = mountStudio(studioHost, repo, getPlayer, contentLibrary, savePlayer, lab, (updated, source) => {
         if (lab) return;
         questStudio = updated;
-        void save(draft => sealQuests(contentLibrary.entries, draft, todayKey(), updated));
+        void save(draft => sealQuests(contentLibrary.entries, draft, todayKey(), updated) || source === 'avatar',
+          undefined, { source, reason: 'アバター更新' });
       });
     });
   }
@@ -141,10 +152,10 @@ function show(preserveDetails = false) {
           await save(draft => sealQuests(contentLibrary.entries, draft, todayKey(), studio));
         }
         if (revision !== viewRevision) return;
-        const useSave = lab ? async change => change(test) : save;
+        const useSave = lab ? async change => change(test) : (change, detail) => save(change, undefined, detail);
         unmountGuild = mountGuild(guildHost, contentLibrary, lab ? () => test : projectedPlayer,
-          async change => {
-            const saved = await useSave(change);
+          async (change, detail) => {
+            const saved = await useSave(change, detail);
             if (saved && !lab) $('balance').textContent = snapshot.state.pt + ' PT';
             return saved;
           }, studio, lab);
@@ -152,6 +163,29 @@ function show(preserveDetails = false) {
         if (revision === viewRevision) guildHost.textContent = '冒険者ギルドを読み込めません。';
       }
     });
+  }
+  const operationsHost = $('operations-host');
+  const dashboardHost = $('operations-dashboard');
+  if ((operationsHost || dashboardHost) && snapshot.state) {
+    contentReady.then(async backend => {
+      if (revision !== viewRevision) return;
+      if (!backend) { if (operationsHost) operationsHost.textContent = '運営コンテンツを読み込めません。'; return; }
+      contentLibrary = await backend.read();
+      if (revision !== viewRevision) return;
+      if (dashboardHost) dashboard(dashboardHost, contentLibrary.entries, projectedPlayer());
+      if (operationsHost) {
+        const lab = tab === '運営検証';
+        const test = lab ? fresh() : null;
+        unmountOperations = mountOperations(operationsHost, contentLibrary.entries,
+          lab ? () => test : projectedPlayer, async (change, detail) => {
+            if (lab) return change(test);
+            const saved = await save(change, undefined, detail);
+            if (saved) $('balance').textContent = snapshot.state.pt + ' PT';
+            return saved;
+          }, lab);
+        unmountOperations.start(contentLibrary);
+      }
+    }).catch(() => { if (operationsHost && revision === viewRevision) operationsHost.textContent = '運営コンテンツを読み込めません。'; });
   }
   const host = $('content-host');
   if (!host) return;
@@ -165,12 +199,12 @@ function show(preserveDetails = false) {
       contentLibrary = await store.read();
       if (revision !== viewRevision) return;
       const player = projectedPlayer;
-      const saveContent = async change => {
+      const saveContent = async (change, detail) => {
         const saved = await save(draft => {
           if (socialOf(draft).privacy) return false;
           migrateSocial(draft, contentLibrary.entries);
           return change(draft);
-        });
+        }, undefined, detail);
         if (saved && snapshot.state) $('balance').textContent = snapshot.state.pt + ' PT';
         return saved;
       };
@@ -218,13 +252,25 @@ function conflict() {
   notify(conflictMessage);
 }
 
-function save(change, replacement) {
+function save(change, replacement, detail = {}) {
   const result = writes.then(async () => {
     if (stale || !store) return false;
     try {
       const result = await store.commit(snapshot, change ? draft => {
-        const changed = change(draft);
-        if (changed) sealQuests(contentLibrary.entries, draft, todayKey(), questStudio);
+        const now = Date.now();
+        migrateClock(draft, now);
+        const before = draft.pt;
+        const previousTransaction = commerceOf(draft).ledger.at(-1);
+        const changed = change(draft, now);
+        if (changed) {
+          const recordedBalance = commerceOf(draft).ledger.at(-1) !== previousTransaction ? draft.pt : before;
+          transact(draft, recordedBalance, detail.reason ?? 'プレイ報酬', detail.ref ?? '', now);
+          sealQuests(contentLibrary.entries, draft, gameDay(now), questStudio);
+          const rewardBalance = draft.pt;
+          sealRewards(contentLibrary.entries, draft, detail.source, now, Math.random, questStudio);
+          sealFestivals(contentLibrary.entries, draft, now, questStudio);
+          transact(draft, rewardBalance, '共通報酬', detail.ref ?? '', now);
+        }
         return changed;
       } : null, replacement);
       if (result.conflict) {
@@ -342,18 +388,22 @@ async function update(action, id) {
       break;
     }
     case 'finish': {
+      await contentReady;
       if (!state.session.sets.length) return alert('セットを記録してください。');
       const note = value('daily');
-      if (!await save(draft => {
+      if (!await save((draft, now) => {
         draft.session.note = note;
         const session = draft.session;
         const character = session.encounter?.character;
         const rules = rulesFor(contentLibrary.entries);
         const rpg = writableRpg(draft, rules);
-        const date = todayKey();
-        if (!finishWorkout(draft, today())) return false;
+        const date = gameDay(now);
+        const budget = workoutBudget(contentLibrary.entries, draft, now);
+        if (!finishWorkout(draft, date.split('-').map(Number).join('/'), Math.random, date)) return false;
+        draft.pt += (budget.available ? budget.pt : 0) - 100;
+        if (!budget.available) draft.rewards.pop();
         recordRpgWorkout(rpg, session, rules, date);
-        draft.history.at(-1).rpgDate = date;
+        Object.assign(draft.history.at(-1), { rpgDate: date, finishedAt: now });
         if (character) {
           improveRelationship(contentLibrary.entries, draft, character, 'train');
           const gained = improveRelationship(contentLibrary.entries, draft, character, 'finish');
@@ -361,7 +411,7 @@ async function update(action, id) {
           rememberContext(draft, character, ['best', 'muscle', ...gained, 'gymAfter']);
         }
         return true;
-      })) return;
+      }, undefined, { reason: '筋トレ完了', source: 'workout' })) return;
       guide.stop();
       tab = 'コレクション';
       break;
@@ -404,11 +454,11 @@ async function update(action, id) {
       if (!await save(draft => { draft.mode = draft.mode === 'game' ? 'real' : 'game'; return true; })) return;
       break;
     case 'openReward':
-      if (!await save(draft => openReward(draft, id))) return;
+      if (!await save(draft => openReward(draft, id), undefined, { reason: '旧版宝箱開封', ref: String(id) })) return;
       break;
     case 'buy':
       if (state.pt < outfits[id].cost) return alert('ポイント不足');
-      if (!await save(draft => buyOutfit(draft, id))) return;
+      if (!await save(draft => buyOutfit(draft, id), undefined, { reason: '旧版ショップ購入', ref: String(id) })) return;
       break;
     case 'adventureBefore': {
       await contentReady;

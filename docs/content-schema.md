@@ -50,3 +50,15 @@ JSONはUTF-8です。[サンプル](../content/demo-v04.json)と検証器 [conte
 rpgRules、area、monster、job、skill、gear、rpgEvent、dropTable、title を追加します。item の重複設定と quest.data.quest は任意です。報酬は { "pt": 10, "xp": 5, "items": ["item-id"] } で、xp は同行時の絆EXPに使います。参照先の種類、選択肢IDの重複、最低保証が成立することを取り込み時に検証します。[ダミーパッケージ](../content/demo-v07.json)
 
 area.data に mode、duration（秒）、difficulty、recommended、recommendedStats、blockLow、monsters、events、options、base、first、drops、companion、retry、season、scenario 等を設定します。rpgEvent.data に chance、weight、text、success、options、prize、character、scenario、illustration を設定できます。人物・恋愛的な出来事には romantic:true または人物IDを付けてください。
+
+## Ver.0.8の追加定義
+
+`chest`、`rewardRule`、`offer`、`festival`、`bulletin`、`economyRules`、`pose`、`expression`、`theme` を追加しました。 `data.managed: true` を賞品に設定すると、旧版の「新しいコンテンツを探す」による直接解放を避けられます。購入・イベント等から同じIDを付与します。
+
+- [共通報酬](common-rewards.md)
+- [宝箱](chests.md)
+- [ショップ・交換所](shop-exchange.md)
+- [季節イベント](festivals.md)
+- [復刻](festival-reruns.md)
+- [お知らせ](bulletins.md)
+- [更新マニフェスト](content-distribution.md)

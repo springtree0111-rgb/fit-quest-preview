@@ -25,7 +25,7 @@ function home(state) {
     <p>${state.visits ? '今日までの積み重ね、いい調子だな。' : '初めまして。まずは普段のメニューを登録しよう。'}</p>
     ${button('筋トレを始める', 'go', '筋トレ', 'primary')}
     ${button('未確認報酬 ' + unopened + '件', 'go', 'コレクション')}</section>
-    <section><h2>部位別成長</h2><small>既存のRPG用EXP</small>${growth}</section><section id="content-host" hidden></section>`;
+    <section><h2>部位別成長</h2><small>既存のRPG用EXP</small>${growth}</section><section id="content-host" hidden></section><div id="operations-dashboard"></div>`;
 }
 
 function workoutOverview(state) {
@@ -102,8 +102,8 @@ function collection(state) {
     escape(reward.label) : '未開封の宝箱 ' + button('開封', 'openReward', id)}</p>`).join('');
   const shop = outfits.map(({ name, cost }, id) => `<p>${name} — ${state.owned.includes(id) ?
     '購入済み' : cost + ' PT ' + button('購入', 'buy', id)}</p>`).join('');
-  return `<section><h2>未確認報酬</h2>${rewards || '報酬なし'}</section>
-    <section><h2>ショップ</h2>${shop}<small>衣装画像・着せ替えは未実装</small></section>
+  return `<section><h2>収集とイベント</h2>${button('ショップ・宝箱・イベント', 'go', '運営メニュー')}</section><section><h2>未確認報酬</h2>${rewards || '報酬なし'}</section>
+    <section><h2>旧版ショップ</h2>${shop}<small>衣装画像・着せ替えは未実装</small></section>
     <section><h2>クエスト</h2><p>初回筋トレ：${Math.min(state.visits, 1)}/1</p>
     <p>累計5回：${Math.min(state.visits, 5)}/5</p>${button('冒険者ギルドのクエスト', 'go', '冒険')}</section>${socialOf(state).privacy ? '' : '<section id="content-host"></section>'}`;
 }
@@ -115,7 +115,7 @@ function settings(state) {
     <p>${field('読み上げ速度', 'voice-rate', state.voiceRate, `min="${RATE_MIN}" max="${RATE_MAX}" step="any"`)}
     ${button('適用', 'voiceRate')}</p>` : ''}
     ${state ? button(socialOf(state).privacy ? 'プライバシーモードを解除' : 'プライバシーモードを有効にする', 'privacy') : ''}
-    ${state ? button('RPG検証', 'go', 'RPG検証') : ''}
+    ${state ? button('RPG検証', 'go', 'RPG検証') + button('運営検証', 'go', '運営検証') : ''}
     ${state && !socialOf(state).privacy ? button('身体とアバター', 'go', '身体とアバター') + button('アバター検証', 'go', 'アバター検証') : ''}
     ${!state || !socialOf(state).privacy ? button('コンテンツ管理', 'go', 'コンテンツ管理') : ''}
     ${button(state ? 'バックアップ出力' : '元の保存データを出力', 'backup')}
@@ -148,6 +148,10 @@ export function render(state, tab, notice, preserveDetails = false, entries = []
       ${character ? `<p>${escape(character.name)}</p>` : ''}
       ${dialogue && character ? `<p>${escape(dialogue.data.text)}</p>` : ''}
       ${button('筋トレへ進む', 'continueWorkout')}${button('演出をスキップ', 'continueWorkout')}</section>`;
+    return;
+  }
+  if (['運営メニュー', '運営検証'].includes(tab) && state) {
+    $('view').innerHTML = `<section>${button('戻る', 'go', tab === '運営検証' ? '設定' : 'コレクション')}<div id="operations-host"></div></section>`;
     return;
   }
   if (tab === 'RPG検証' && state) {

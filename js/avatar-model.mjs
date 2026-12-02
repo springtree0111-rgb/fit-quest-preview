@@ -87,16 +87,16 @@ export function styledImage(studio, mode) {
     image.pose === pose && image.expression === expression && image.background === background);
 }
 
-export function updateStatus(studio, state, view, date = todayKey()) {
+export function updateStatus(studio, state, view, date = todayKey(), timestamp = Date.now()) {
   const previous = latestImage(studio, 'game', view);
   const levels = levelsFor(state, studio.thresholds ?? undefined);
   const since = previous?.date ?? studio.date;
-  const elapsed = Math.floor((Date.parse(date) - Date.parse(since)) / 86400000);
+  const elapsed = Math.floor((previous?.appliedAt === undefined ? Date.parse(date) - Date.parse(since) : timestamp - previous.appliedAt) / 86400000);
   const changed = muscles.some(part => levels[part] !== (previous?.levels ?? studio.initialLevels)[part]);
   return { due: elapsed >= studio.interval && changed, daysLeft: Math.max(0, studio.interval - elapsed), changed, levels };
 }
 
-export function generationRequest(studio, state, mode, view, date = todayKey(), id = crypto.randomUUID(), manual = false) {
+export function generationRequest(studio, state, mode, view, date = todayKey(), id = crypto.randomUUID(), manual = false, timestamp = Date.now()) {
   if (!modeKey(mode) || !avatarView(view) || !day(date) || !identifier(id)) throw new Error('生成対象を確認してください。');
   const previous = latestImage(studio, mode, view);
   if (studio.requests.some(r => r.mode === mode && r.view === view && r.date === date)) {
@@ -104,7 +104,7 @@ export function generationRequest(studio, state, mode, view, date = todayKey(), 
   }
   if (studio.requests.some(r => r.mode === mode && r.view === view &&
     ['pending', 'generated'].includes(r.status))) throw new Error('処理中のリクエストを適用か却下してください。');
-  if (!manual && mode === 'game' && !updateStatus(studio, state, view, date).due) throw new Error('現時点では週間更新の対象外です。');
+  if (!manual && mode === 'game' && !updateStatus(studio, state, view, date, timestamp).due) throw new Error('現時点では週間更新の対象外です。');
   const anchor = previous?.date ?? studio.date;
   const cycle = mode === 'game' && !manual
     ? anchor + '-' + studio.interval + '-' + Math.floor((Date.parse(date) - Date.parse(anchor)) / (studio.interval * 86400000))
@@ -138,20 +138,20 @@ export function generationRequest(studio, state, mode, view, date = todayKey(), 
   };
 }
 
-export function approveImage(studio, requestId, date = todayKey()) {
+export function approveImage(studio, requestId, date = todayKey(), appliedAt) {
   const request = studio.requests.find(item => item.id === requestId);
   if (!request || request.status !== 'generated' || !request.asset || !studio.assets[request.asset]) throw new Error('承認対象の画像がありません。');
   studio.images.push({ id: crypto.randomUUID(), request: request.id, asset: request.asset,
-    mode: request.mode, view: request.view, date, targetDate: request.date,
+    mode: request.mode, view: request.view, date, appliedAt, targetDate: request.date,
     levels: { ...request.current }, workout: request.workout, outfit: request.outfit,
     pose: request.pose, expression: request.expression, background: request.background });
   request.status = 'applied';
 }
 
-export function restoreImage(studio, id, date = todayKey()) {
+export function restoreImage(studio, id, date = todayKey(), appliedAt) {
   const image = studio.images.find(item => item.id === id);
   if (!image) throw new Error('復元できる画像がありません。');
-  studio.images.push({ ...image, id: crypto.randomUUID(), date });
+  studio.images.push({ ...image, id: crypto.randomUUID(), date, appliedAt });
   for (const key of ['view', 'pose', 'expression', 'background']) {
     if (image[key] !== undefined) studio.style[key] = image[key];
   }
@@ -185,7 +185,7 @@ export function validStudio(studio, allowMissing = false) {
   return studio.photos.every(photo => day(photo.date) && Object.hasOwn(views, photo.view) &&
     asset(photo.asset) && note(photo.memo)) &&
     studio.images.every(image => ids.has(image.request) && asset(image.asset) && modeKey(image.mode) &&
-      avatarView(image.view) && day(image.date) && day(image.targetDate) && parts(image.levels) &&
+      avatarView(image.view) && day(image.date) && (image.appliedAt === undefined || integer(image.appliedAt)) && day(image.targetDate) && parts(image.levels) &&
       optional(image.outfit, identifier) &&
       ['pose', 'expression', 'background'].every(key => image[key] === undefined || short(image[key])) && workout(image.workout)) &&
     studio.requests.every(r => modeKey(r.mode) && r.avatarId === 'self-' + r.mode && avatarView(r.view) &&

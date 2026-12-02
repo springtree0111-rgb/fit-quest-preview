@@ -1,3 +1,4 @@
+import { dayStart } from './game-clock.mjs';
 import { latestImage, assetBlob } from './avatar-model.mjs';
 import { choose, input } from './body-view.mjs';
 import { button, createMedia, node } from './content-view.mjs';
@@ -43,7 +44,7 @@ export function mountGuild(host, library, player, save, studio, lab) {
     (entry.visibility === 'public' || progressOf(player()).unlocked.includes(entry.id));
   const state = () => rpgOf(player(), rulesFor(entries));
 
-  async function run(change, success, failure = '現在は実行できません。') {
+  async function run(change, success, failure = '現在は実行できません。', detail) {
     if (busy || disposed) return;
     busy = true;
     panel.inert = true;
@@ -52,7 +53,7 @@ export function mountGuild(host, library, player, save, studio, lab) {
         if (!change(draft)) return false;
         sealQuests(entries, draft, currentDay(), studio);
         return true;
-      });
+      }, detail);
       if (!disposed && ok) {
         render();
         status.textContent = success;
@@ -200,7 +201,7 @@ export function mountGuild(host, library, player, save, studio, lab) {
     if (result.rarity) node('p', '追加報酬 ' + result.rarity, section);
     drawPrize(section, result.prize);
     if (!result.claimed) button(section, '冒険報酬を受け取る', () =>
-      run(draft => claimAdventure(draft, result.id, currentDay()), '冒険報酬を受け取りました。'));
+      run(draft => claimAdventure(draft, result.id, currentDay()), '冒険報酬を受け取りました。', undefined, { reason: '冒険報酬', ref: result.id }));
     else {
       node('p', '受領済み', section);
       if (!socialOf(player()).privacy) for (const item of result.prize.items.filter(item => item.type === 'scenario')) {
@@ -255,7 +256,7 @@ export function mountGuild(host, library, player, save, studio, lab) {
       const area = node('article', undefined, panel);
       node('h4', earned.name + ' · 達成済み', area);
       drawPrize(area, earned.prize);
-      button(area, 'クエスト報酬を受け取る', () => run(draft => claimQuest(draft, key, currentDay()), 'クエスト報酬を受け取りました。'));
+      button(area, 'クエスト報酬を受け取る', () => run(draft => claimQuest(draft, key, currentDay()), 'クエスト報酬を受け取りました。', undefined, { reason: 'クエスト報酬', ref: key }));
     }
     for (const quest of entries.filter(entry => entry.type === 'quest' && entry.data.quest && isEnabled(entry))) {
       const config = quest.data.quest;
@@ -311,7 +312,7 @@ export function mountGuild(host, library, player, save, studio, lab) {
     const desired = input(area, '検証日', currentDay(), 'date');
     desired.addEventListener('change', () => {
       if (!desired.value) return;
-      simNow = Date.parse(desired.value);
+      simNow = dayStart(desired.value);
       render();
     });
     const gear = choose(area, '検証で取得する装備', entries.filter(item => item.type === 'gear').map(item => [item.id, item.name]));

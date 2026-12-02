@@ -1,12 +1,14 @@
+import { validInstant } from './game-clock.mjs';
+import { operationsTypes, operationsRefs, validOperationsPayload } from './operations-schema.mjs';
 import { rpgTypes, validRpgPayload, rpgRefs } from './rpg-schema.mjs';
 import { activities, dialogueContexts } from './social-state.mjs';
 import { catalog, muscles } from './catalog.mjs';
 import { day, identifier, integer, record, referenceConditions, validCondition } from './conditions.mjs';
 
-export const APP_VERSION = '0.7.0';
+export const APP_VERSION = '0.8.0';
 export const MAX_PACKAGE_BYTES = 24 * 1024 * 1024;
 export const TYPES = {
-  ...rpgTypes,
+  ...rpgTypes, ...operationsTypes,
   character: 'キャラクター', profile: 'プロフィール', portrait: '立ち絵・表情・ポーズ',
   dialogue: '会話', encouragement: '応援', scenario: 'シナリオ', illustration: 'イベントイラスト',
   outfit: '衣装', accessory: 'アクセサリー', background: '背景', media: '音声・動画・画像素材',
@@ -26,7 +28,7 @@ const list = (value, check, limit = 500) => Array.isArray(value) && value.length
 const optional = (value, check) => value === undefined || check(value);
 const boolean = value => typeof value === 'boolean';
 const version = value => typeof value === 'string' && /^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(value);
-function compareVersions(a, b) {
+export function compareVersions(a, b) {
   const parts = b.split('.').map(Number);
   return a.split('.').map((part, i) => Number(part) - parts[i]).find(Boolean) ?? 0;
 }
@@ -34,7 +36,7 @@ function compareVersions(a, b) {
 const visual = ['portrait', 'illustration', 'background'];
 const mediaFields = { portrait: ['portrait'], illustration: ['illustration'], background: ['background'], bgm: ['media'], sound: ['media'], voice: ['media'] };
 const references = {
-  character: ['character'], outfit: ['outfit'], event: ['seasonal'], speaker: ['character'], profile: ['profile'], asset: ['media'],
+  character: ['character'], outfit: ['outfit'], event: ['seasonal', 'festival'], speaker: ['character'], profile: ['profile'], asset: ['media'],
   expression: ['portrait'], pose: ['portrait'], ...mediaFields,
 };
 const audioSlots = new Set(['bgm', 'sound', 'voice']);
@@ -48,8 +50,20 @@ const scene = value => record(value) && identifier(value.id) && text(value.text)
   optional(value.rewards, rewards) && optional(value.choices, choices => list(choices, choice =>
     record(choice) && name(choice.label) && identifier(choice.next) && condition(choice.unlock), 20));
 const asset = data => MIME.includes(data.mime) && ['public', 'local'].includes(data.scope) &&
-  typeof data.base64 === 'string' && data.base64.length >= 4 && data.base64.length <= 16 * 1024 * 1024 &&
-  data.base64.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(data.base64);
+  (data.availability === 'pending' ? data.scope === 'public' && data.base64 === undefined :
+    optional(data.availability, value => value === 'installed') &&
+    typeof data.base64 === 'string' && data.base64.length >= 4 && data.base64.length <= 16 * 1024 * 1024 &&
+    data.base64.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(data.base64));
+const manifest = value => record(value) && optional(value.publishedAt, validInstant) &&
+  optional(value.notes, text) && optional(value.dependencies, deps =>
+    list(deps, d => record(d) && identifier(d.id) && version(d.min), 40) &&
+    new Set(deps.map(d => d.id)).size === deps.length) &&
+  optional(value.assets, ids => list(ids, identifier, 500)) &&
+  optional(value.notices, ids => list(ids, identifier, 100));
+const packageInfo = value => record(value) && version(value.version) && version(value.appMin) && manifest(value);
+const updateRecord = value => record(value) && identifier(value.id) && version(value.version) &&
+  integer(value.added) && integer(value.updated);
+
 
 const rate = n => Number.isFinite(n) && n >= 0 && n <= 1;
 const weight = n => Number.isFinite(n) && n > 0 && n <= 10000;
@@ -71,8 +85,8 @@ function validRelationship(data) {
 
 function validPayload(type, data) {
   if (!record(data) || !typedRefs(data) || !optional(data.description, text) ||
-      !optional(data.text, text) || !condition(data.participation) || !optional(data.rewards, rewards)) return false;
-  if (!validRpgPayload(type, data)) return false;
+      !optional(data.text, text) || !optional(data.managed, boolean) || !condition(data.participation) || !optional(data.rewards, rewards)) return false;
+  if (!validRpgPayload(type, data) || !validOperationsPayload(type, data)) return false;
   if (type === 'relationship') return validRelationship(data);
   if (type === 'media') return asset(data);
   if (type === 'dialogue') return identifier(data.character) && nameOrLong(data.text) &&
@@ -122,14 +136,17 @@ export function emptyLibrary() {
 export function validateLibrary(library) {
   if (!record(library) || library.schemaVersion !== 1 || !integer(library.revision) ||
       !list(library.entries, validEntry, 2000) || !record(library.packages) ||
-      !Object.entries(library.packages).every(([id, v]) => identifier(id) && version(v))) {
+      !Object.entries(library.packages).every(([id, v]) => identifier(id) && version(v)) ||
+      !optional(library.packageInfo, items => record(items) &&
+        Object.entries(items).every(([id, info]) => identifier(id) && packageInfo(info) && library.packages[id] === info.version)) ||
+      !optional(library.updates, items => list(items, updateRecord, 200))) {
     throw new Error('コンテンツの形式または必須項目が正しくありません。');
   }
   const byId = new Map(library.entries.map(entry => [entry.id, entry]));
   if (byId.size !== library.entries.length) throw new Error('コンテンツIDが重複しています。');
   function checkRef(id, types) {
     const item = byId.get(id);
-    if (!item || !types.includes(item.type)) throw new Error('参照先が存在しないか、種類が一致しません。');
+    if (!item || (types && !types.includes(item.type))) throw new Error('参照先が存在しないか、種類が一致しません。');
     return item;
   }
   function checkCondition(c) {
@@ -149,11 +166,44 @@ export function validateLibrary(library) {
     data.rewards?.forEach(id => checkRef(id, ['reward', 'item', 'outfit', 'accessory']));
     checkCondition(data.participation);
   }
+  const metadata = library.packageInfo ?? {};
+  const visited = new Set();
+  const visiting = new Set();
+  function visitPackage(id) {
+    if (visited.has(id)) return;
+    if (visiting.has(id)) throw new Error('パッケージの依存関係が循環しています。');
+    visiting.add(id);
+    const info = Object.hasOwn(metadata, id) ? metadata[id] : undefined;
+    for (const dependency of info?.dependencies ?? []) {
+      if (!Object.hasOwn(library.packages, dependency.id) || compareVersions(library.packages[dependency.id], dependency.min) < 0) {
+        throw new Error('必要な依存パッケージまたはバージョンがありません。');
+      }
+      visitPackage(dependency.id);
+    }
+    visiting.delete(id);
+    visited.add(id);
+  }
+  for (const [id, info] of Object.entries(metadata)) {
+    visitPackage(id);
+    info.assets?.forEach(id => checkRef(id, ['media']));
+    info.notices?.forEach(id => checkRef(id, ['bulletin']));
+  }
   for (const entry of library.entries) {
     checkCondition(entry.unlock);
     checkCondition(entry.reveal);
     checkFields(entry.data, visual.includes(entry.type));
     rpgRefs(entry, checkRef, checkCondition);
+    operationsRefs(entry, checkRef, checkCondition);
+    if (entry.type === 'chest') {
+      const table = byId.get(entry.data.table);
+      if (table.data.rows.some(row => row.prize.items?.some(id => byId.get(id)?.type === 'chest'))) {
+        throw new Error('宝箱の抽選に別の宝箱は設定できません。');
+      }
+    }
+    if (entry.type === 'festival' && entry.data.original) {
+      const original = byId.get(entry.data.original);
+      if (original?.data.original || original?.id === entry.id) throw new Error('復刻元は元のイベントを指定してください。');
+    }
     if (entry.type === 'relationship') {
       checkCondition(entry.data.partner);
       checkCondition(entry.data.encounter?.when);
@@ -165,7 +215,7 @@ export function validateLibrary(library) {
       const w = entry.data.wardrobe;
       if (w.character) checkRef(w.character, ['character']);
       if (w.paired) checkRef(w.paired, ['outfit']);
-      if (w.event) checkRef(w.event, ['seasonal']);
+      if (w.event) checkRef(w.event, ['seasonal', 'festival']);
       w.images.forEach(image => checkFields(image, true));
     }
     if (entry.type !== 'scenario') continue;
@@ -196,8 +246,8 @@ export function parsePackage(raw) {
       !identifier(pkg.id) || !version(pkg.version) || !record(pkg.app) ||
       !version(pkg.app.min) || !version(pkg.app.max) ||
       compareVersions(pkg.app.min, pkg.app.max) > 0 || compareVersions(APP_VERSION, pkg.app.min) < 0 ||
-      (compareVersions(APP_VERSION, pkg.app.max) > 0 && !['0.4.0', '0.5.0', '0.6.0'].includes(pkg.app.max)) ||
-      !list(pkg.entries, validEntry, 2000)) throw new Error('パッケージ形式、対応バージョン、必須項目を確認してください。');
+      (compareVersions(APP_VERSION, pkg.app.max) > 0 && !['0.4.0', '0.5.0', '0.6.0', '0.7.0'].includes(pkg.app.max)) ||
+      !list(pkg.entries, validEntry, 2000) || !optional(pkg.manifest, manifest)) throw new Error('パッケージ形式、対応バージョン、必須項目を確認してください。');
   if (new Set(pkg.entries.map(entry => entry.id)).size !== pkg.entries.length) throw new Error('コンテンツIDが重複しています。');
   return pkg;
 }
@@ -215,7 +265,11 @@ export function planImport(library, pkg) {
     if (previous) updated++; else added++;
     entries.set(item.id, item);
   }
-  const next = validateLibrary({ ...library, entries: [...entries.values()], packages: { ...library.packages, [pkg.id]: pkg.version } });
+  const next = validateLibrary({ ...library, entries: [...entries.values()],
+    packages: { ...library.packages, [pkg.id]: pkg.version },
+    packageInfo: { ...library.packageInfo, [pkg.id]: { ...pkg.manifest, version: pkg.version, appMin: pkg.app.min } },
+    updates: [...(library.updates ?? []), { id: pkg.id, version: pkg.version, added, updated }].slice(-200),
+  });
   return { next, added, updated };
 }
 
@@ -242,6 +296,7 @@ export function publicLibrary(library) {
     fromCondition(entry.data.participation);
     fromFields(entry.data);
     rpgRefs(entry, id => ids.push(id), fromCondition);
+    operationsRefs(entry, id => { ids.push(id); }, fromCondition);
     if (entry.type === 'relationship') {
       fromCondition(entry.data.partner);
       fromCondition(entry.data.encounter?.when);

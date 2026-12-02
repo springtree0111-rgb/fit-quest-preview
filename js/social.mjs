@@ -1,8 +1,11 @@
+import { applyPrize, freezePrize } from './rpg-adventure.mjs';
+import { rulesFor } from './rpg-stats.mjs';
+import { gameDay } from './game-clock.mjs';
 import { includesCondition, meets, progressOf, writableProgress } from './conditions.mjs';
 import { chooseDialogue, markRead, markUnlocked, playable, unlocked } from './content-game.mjs';
 import { newPerson, personOf, socialOf, writableSocial } from './social-state.mjs';
 
-export const utcDay = () => new Date().toISOString().slice(0, 10);
+export const utcDay = gameDay;
 export const enabled = entry => entry.enabled && !entry.deleted;
 export const characterRules = (entries, id) => entries.findLast(entry =>
   entry.type === 'relationship' && enabled(entry) && entry.data.character === id)?.data;
@@ -59,10 +62,10 @@ export function grantRewards(ids, entries, state) {
     if (!entry || progress.owned.includes(id)) continue;
     const points = entry.type === 'reward' ? (entry.data.points ?? 0) : 0;
     if (!Number.isSafeInteger(state.pt + points)) continue;
-    progress.owned.push(id);
-    state.pt += points;
-    markUnlocked(entry, state);
-    if (!socialOf(state).notices.includes(id)) writableSocial(state).notices.push(id);
+    const prize = freezePrize({ items: [id] }, entries);
+    for (const item of prize.items) item.points = points;
+    const awarded = applyPrize(state, prize, gameDay(), { rules: rulesFor(entries), unlockedIsOwned: false });
+    if (awarded.length && !socialOf(state).notices.includes(id)) writableSocial(state).notices.push(id);
   }
 }
 

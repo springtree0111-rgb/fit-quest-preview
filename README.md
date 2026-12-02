@@ -1,4 +1,4 @@
-# FIT QUEST 0.7 テスト環境
+# FIT QUEST 0.8 テスト環境
 
 筋トレを記録し、部位別経験値やポイントをためるブラウザアプリです。ビルドや外部APIは不要です。GitHub Pagesではリポジトリのルートを公開元に設定できます。
 
@@ -102,3 +102,12 @@ Linuxでブラウザのシステム依存パッケージが不足する場合は
 
 - [能力値](docs/rpg-stats.md) · [冒険](docs/adventure-system.md) · [戦闘](docs/battle.md)
 - [装備・アイテム](docs/rpg-equipment.md) · [クエスト](docs/rpg-quests.md) · [報酬](docs/rpg-rewards.md) · [共同冒険](docs/rpg-companions.md)
+
+## Ver.0.8の運営機能
+
+「コレクション → ショップ・宝箱・イベント」で運営メニューを開きます。検証用のPT、日時、宝箱のレアリティ、更新プレビューを操作する場合は「設定 → 運営検証」を開きます。検証データはメモリ内に保存するため、通常のテスト版の進行に反映されません。手動コンテンツ更新のサンプルは「設定 → コンテンツ管理」で取り込めます。
+
+- [共通報酬](docs/common-rewards.md) / [宝箱と抽選](docs/chests.md) / [PT経済](docs/pt-economy.md)
+- [ショップと交換](docs/shop-exchange.md) / [イベント](docs/festivals.md) / [復刻](docs/festival-reruns.md)
+- [お知らせ](docs/bulletins.md) / [コンテンツ更新](docs/content-distribution.md) / [日本時間と旧版移行](docs/game-time.md)
+- [運営ダミー](content/demo-v08.json) / [手動更新サンプル](content/demo-v08-update.json)

@@ -1,3 +1,4 @@
+import { gameDay } from './game-clock.mjs';
 import { baseStats, defaultRules, seedPoints, statKeys } from './rpg-stats.mjs';
 import { catalog, muscles } from './catalog.mjs';
 
@@ -16,7 +17,7 @@ export function validProgress(p) {
     (p.lastDialogue === null || identifier(p.lastDialogue)) && (p.partner === null || identifier(p.partner));
 }
 
-export const referenceConditions = { read: ['scenario', 'dialogue'], owned: ['item', 'outfit', 'accessory', 'reward'], partner: ['character'], characterAffinity: ['character'], characterBond: ['character'], met: ['character'], wearing: ['outfit'],
+export const referenceConditions = { read: ['scenario', 'dialogue'], owned: ['item', 'outfit', 'accessory', 'reward', 'gear', 'title', 'scenario', 'illustration', 'background', 'media', 'pose', 'expression', 'theme'], partner: ['character'], characterAffinity: ['character'], characterBond: ['character'], met: ['character'], wearing: ['outfit'],
   areaClear: ['area'], areaFound: ['area'], eventSeen: ['rpgEvent'], companion: ['character'],
   resource: ['gear', 'item', 'title', 'outfit', 'accessory', 'reward'] };
 const metrics = ['visits', 'muscleVisits', 'exerciseVisits', 'xp', 'stage', 'affinity', 'bond', 'clears'];
@@ -61,7 +62,7 @@ function bestImproved(history, exercise) {
   });
 }
 
-export function meets(c, state, entryId, date = new Date().toISOString().slice(0, 10)) {
+export function meets(c, state, entryId, date = gameDay()) {
   if (!c) return true;
   const p = progressOf(state);
   switch (c.op) {

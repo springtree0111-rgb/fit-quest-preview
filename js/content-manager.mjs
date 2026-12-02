@@ -104,6 +104,20 @@ export function mountManager(host, libraryStore, player, onChange) {
   function renderList() {
     if (!library) return;
     results.replaceChildren();
+    const information = node('details', undefined, results);
+    node('summary', 'コンテンツ更新情報', information);
+    node('p', 'アプリ ' + APP_VERSION, information);
+    const assets = library.entries.filter(entry => entry.type === 'media' && !entry.deleted);
+    const bytes = assets.reduce((size, item) => size + Math.floor((item.data.base64?.length ?? 0) * 3 / 4), 0);
+    node('p', '素材 約 ' + (bytes / 1024).toFixed(1) + ' KiB ・ 未取得 ' +
+      assets.filter(item => item.data.availability === 'pending').length + '件', information);
+    for (const [id, version] of Object.entries(library.packages)) {
+      const info = library.packageInfo?.[id];
+      const details = [author ? id : '導入済みパッケージ', '版 ' + version, info && '最低対応 ' + info.appMin].filter(Boolean);
+      node('p', details.join(' ・ '), information);
+    }
+    for (const update of [...(library.updates ?? [])].reverse()) node('p',
+      '更新履歴 ・ 版 ' + update.version + ' ・ 追加 ' + update.added + '件 ・ 更新 ' + update.updated + '件', information);
     node('p', '登録 ' + library.entries.filter(entry => !entry.deleted).length + '件', results);
     let hidden = 0;
     for (const entry of library.entries) {

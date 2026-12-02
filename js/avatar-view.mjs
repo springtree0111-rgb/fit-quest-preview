@@ -1,3 +1,8 @@
+import { assetEditor } from './avatar-image-editor.mjs';
+import { defaultPlacement, extraAsset, placementFor, positionImage, validPlacement, writableVisuals } from './avatar-visual.mjs';
+import { playable } from './content-game.mjs';
+import { publicContent } from './social-view.mjs';
+import { commerceOf } from './commerce-state.mjs';
 import { applyBase, baseAsset, faceKeys, restoreBase } from './avatar-base.mjs';
 import { buildBasePackage, readBasePackage } from './avatar-base-files.mjs';
 import { dayStart } from './game-clock.mjs';
@@ -42,26 +47,56 @@ function images(studio) {
   };
 }
 
+function homeBackgrounds(entries, state) {
+  return entries.filter(entry => entry.type === 'background' && publicContent(entries, entry, state) && playable(entry, state));
+}
+
 export function mountAvatarHome(host, studio, state, library) {
-  if (socialOf(state).privacy) return () => {};
+  if (!host || socialOf(state).privacy) return () => {};
   const media = createMedia(library);
   const painter = images(() => studio);
+  const stage = host.querySelector('.home-stage');
+  host.dataset.sceneTheme = commerceOf(state).settings.theme;
   const selected = socialOf(state).home;
+  const allow = item => publicContent(library.entries, item, state);
+  const place = (image, key) => positionImage(image, studio.visuals?.placement['image-' + key] ?? placementFor(studio, selected));
+  const background = extraAsset(studio, 'background');
+  const sceneId = studio.visuals?.backdrop;
+  let scene;
+  if (sceneId === 'local-image' && background && Object.hasOwn(studio.assets, background)) {
+    scene = painter.paint(stage, background, '');
+  } else if (sceneId && homeBackgrounds(library.entries, state).some(item => item.id === sceneId)) {
+    scene = media.show(stage, sceneId, allow);
+  }
+  if (scene) {
+    stage.querySelectorAll('.partner-backdrop').forEach(item => item.remove());
+    scene.classList.add('stage-backdrop');
+  }
   const outfit = library.entries.find(entry => entry.id === wearingForHome(studio, state, selected) &&
     entry.enabled && !entry.deleted && ownedGarment(entry, state));
   const combination = garmentImage(outfit, studio.style);
-  if (selected === 'avatar') {
+
+  function ownPicture() {
     const { view } = studio.style;
     const mode = state.mode;
     const matched = styledImage(studio, mode);
     const entry = matched ?? latestImage(studio, mode, view);
-    const figure = node('div', undefined, host);
-    figure.className = 'avatar-figure';
-    host.querySelector('.avatar')?.remove();
-    if (combination?.method !== 'full' || !media.show(figure, combination.asset)) {
-      painter.paint(figure, entry?.asset ?? baseAsset(studio, view), modes[mode] + 'アバター ' + views[view], view);
+    const variantMode = studio.visuals?.variant;
+    const variant = variantMode === 'base' ? baseAsset(studio, view) :
+      view === 'front' && extraAsset(studio, variantMode);
+    const id = variant || entry?.asset || baseAsset(studio, view);
+    const figure = node('div', undefined, stage);
+    figure.className = 'avatar-figure home-own-picture';
+    stage.querySelector('.avatar')?.remove();
+    const clothing = selected === 'avatar' && combination?.method === 'full' && media.show(figure, combination.asset, allow);
+    place(clothing || painter.paint(figure, id, modes[mode] + 'アバター ' + views[view], view), clothing ? combination.asset : id ?? view);
+    if (selected === 'avatar' && combination?.method === 'layer') {
+      const layer = media.show(figure, combination.asset, allow);
+      place(layer, id ?? view);
+      layer?.classList.add('avatar-layer');
     }
-    if (combination?.method === 'layer') media.show(figure, combination.asset)?.classList.add('avatar-layer');
+    if (selected !== 'avatar') return;
+    if (studio.visuals?.variant && !variant) node('small', 'この視点に登録済みの差分はありません。', host);
     if (entry && !matched) node('small', '選択したポーズ・表情・背景の画像がないため、同じ視点の最新画像を表示しています。', host);
     if (outfit && !combination) node('small', '選択した衣装の対応画像はありません。', host);
     if (mode === 'game' && combination?.level !== undefined &&
@@ -69,14 +104,40 @@ export function mountAvatarHome(host, studio, state, library) {
       node('small', '衣装画像の更新が可能です。現在の画像を表示しています。', host);
     }
     if (mode === 'game' && updateStatus(studio, state, view).due) node('p', '週間アバター更新を作成できます。', host);
-  } else if (outfit && ['partner', 'pair'].includes(selected)) {
-    const area = node('div', undefined, document.getElementById('content-host') ?? host);
-    node('p', outfit.name, area);
-    if (combination) {
-      const target = document.querySelector('.home-social-picture') ?? area;
-      if (combination.method === 'full') target.replaceChildren();
-      media.show(target, combination.asset)?.classList.toggle('avatar-layer', combination.method === 'layer');
-    } else node('small', '選択した衣装の対応画像はありません。', area);
+  }
+
+  if (selected === 'avatar') ownPicture();
+  else if (selected === 'partner' || selected === 'pair') {
+    const partner = stage.querySelector('.home-social-picture');
+    if (partner) {
+      const id = extraAsset(studio, selected);
+      if (id && Object.hasOwn(studio.assets, id)) {
+        partner.replaceChildren();
+        place(painter.paint(partner, id, selected === 'pair' ? 'ツーショット画像' : 'パートナー全身画像'), id);
+        if (selected === 'pair') stage.classList.remove('stage-pair');
+      } else {
+        if (combination?.method === 'full') {
+          const image = media.show(partner, combination.asset, allow);
+          if (image) { partner.replaceChildren(image); place(image, combination.asset); }
+        } else if (studio.visuals?.placement[selected]) {
+          place(partner.querySelector('img'), selected);
+        }
+        if (combination?.method === 'layer') place(media.show(partner, combination.asset, allow), selected);
+        if (selected === 'pair') ownPicture();
+      }
+      if (outfit && !combination) node('small', '選択した衣装の対応画像はありません。', host);
+    }
+  } else if (selected === 'illustration') {
+    const id = extraAsset(studio, 'illustration');
+    let figure = stage.querySelector('.home-event-picture');
+    if (id && Object.hasOwn(studio.assets, id)) {
+      if (!figure) {
+        figure = node('div', undefined, stage);
+        figure.className = 'home-event-picture avatar-figure';
+      }
+      figure.replaceChildren();
+      place(painter.paint(figure, id, '端末内のイベントイラスト'), id);
+    } else if (studio.visuals?.placement.illustration) place(figure?.querySelector('img'), selected);
   }
   return () => { painter.clear(); media.clear(); };
 }
@@ -93,6 +154,14 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
   let archiveA;
   let archiveB;
   const painter = images(() => studio);
+  const editorURLs = new Set();
+  const clearEditors = () => { editorURLs.forEach(url => URL.revokeObjectURL(url)); editorURLs.clear(); };
+  const trackedURL = blob => {
+    const url = URL.createObjectURL(blob);
+    if (disposed) URL.revokeObjectURL(url);
+    else editorURLs.add(url);
+    return url;
+  };
   const media = createMedia(library);
   const tabs = node('div', undefined, host);
   const status = node('p', '読み込み中…', host);
@@ -135,6 +204,7 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
 
   function render() {
     if (disposed) return;
+    clearEditors();
     painter.clear();
     media.clear();
     panel.replaceChildren();
@@ -322,6 +392,34 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
     const pose = input(panel, 'ポーズ', studio.style.pose);
     const expression = input(panel, '表情', studio.style.expression);
     const background = input(panel, '背景', studio.style.background);
+    const detail = node('details', undefined, panel);
+    node('summary', '背景・画角・位置', detail);
+    const backdrop = choose(detail, 'ホーム背景', [['', 'テーマの背景'],
+      ...(extraAsset(studio, 'background') ? [['local-image', '端末内の背景']] : []),
+      ...homeBackgrounds(library.entries, state).map(item => [item.id, item.name])], studio.visuals?.backdrop ?? '');
+    const variant = choose(detail, '本人の画像差分', [['', '最新の画像'], ['base', '初期画像'], ['pose', 'ポーズ差分'], ['outfit', '衣装差分']], studio.visuals?.variant ?? '');
+    const keys = [['avatar', '本人'], ['partner', 'パートナー'], ['pair', 'ツーショット'], ['illustration', 'イベントイラスト']];
+    const image = latestImage(studio, state.mode, studio.style.view)?.asset ?? baseAsset(studio, studio.style.view);
+    if (image) keys.push(['image-' + image, '現在の本人画像']);
+    const target = choose(detail, '位置設定の対象', keys, 'avatar');
+    const zoom = input(detail, '表示倍率（％）', 100, 'number');
+    const x = input(detail, '水平位置（％）', 0, 'number');
+    const y = input(detail, '垂直位置（％）', 0, 'number');
+    const framing = choose(detail, '画角', [['full', '全身'], ['upper', '上半身']], 'full');
+    const setControls = value => { zoom.value = value.zoom; x.value = value.x; y.value = value.y; framing.value = value.framing; };
+    target.onchange = () => setControls(placementFor(studio, target.value));
+    setControls(placementFor(studio, target.value));
+    button(detail, '初期位置に戻す', () => setControls(defaultPlacement));
+    button(detail, '背景と画角を保存', () => run(() => {
+      const placement = { zoom: zoom.valueAsNumber, x: x.valueAsNumber, y: y.valueAsNumber, framing: framing.value };
+      if (!validPlacement(placement) || !target.value) throw new Error('倍率は70〜160、位置は−35〜35の整数を入力してください。');
+      return commit(draft => {
+        const visuals = writableVisuals(draft);
+        visuals.placement[target.value] = placement;
+        visuals.backdrop = backdrop.value || null;
+        visuals.variant = variant.value || null;
+      }, '背景と画角を保存しました。');
+    }));
     const list = node('div', undefined, panel);
     function saveStyle() {
       return commit(draft => Object.assign(draft.style, {
@@ -399,19 +497,6 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
     node('h3', '非公開の本人アバター', panel);
     if (studio.base) {
       node('p', '基準デザイン版 ' + studio.base.version, panel);
-      const gallery = node('details', undefined, panel);
-      node('summary', '顔アイコンと表情', gallery);
-      gallery.addEventListener('toggle', () => {
-        if (!gallery.open || gallery.querySelector('img')) return;
-        const grid = node('div', undefined, gallery);
-        grid.className = 'avatar-review';
-        const labels = ['顔アイコン', '通常', '笑顔', '驚き', '考え中', '照れ', '意欲'];
-        faceKeys.forEach((key, i) => {
-          const item = node('figure', undefined, grid);
-          painter.paint(item, baseAsset(studio, key), labels[i]);
-          node('figcaption', labels[i], item);
-        });
-      });
       button(panel, '本人・ゲームをホームに設定', () => run(async () => {
         const saved = await savePlayer(draft => {
           draft.mode = 'game';
@@ -441,6 +526,24 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
         return commit(draft => applyBase(draft, pkg, currentDay()), '初期画像を登録しました。過去の画像履歴と進行は維持されています。');
       }));
     }
+    if (studio.base || faceKeys.some(key => extraAsset(studio, key))) {
+      const gallery = node('details', undefined, panel);
+      node('summary', '顔アイコンと表情', gallery);
+      gallery.addEventListener('toggle', () => {
+        if (!gallery.open || gallery.querySelector('img')) return;
+        const grid = node('div', undefined, gallery);
+        grid.className = 'avatar-review';
+        const labels = ['顔アイコン', '通常', '笑顔', '驚き', '考え中', '照れ', '意欲'];
+        faceKeys.forEach((key, i) => {
+          const id = baseAsset(studio, key);
+          if (!id) return;
+          const item = node('figure', undefined, grid);
+          painter.paint(item, id, labels[i]);
+          node('figcaption', labels[i], item);
+        });
+      });
+    }
+    assetEditor(panel, studio, run, commit, trackedURL);
     node('h3', '端末バックアップ', panel);
     node('p', '筋トレ・ゲーム内XP・所持衣装は、アプリ設定のプレイヤーバックアップも保存してください。', panel);
     const include = input(panel, '非公開画像もバックアップに含める', '', 'checkbox');
@@ -471,5 +574,5 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
     report(lab ? '検証データはページ移動後に破棄されます。' : BODY_CAPTION);
     render();
   });
-  return () => { disposed = true; painter.clear(); media.clear(); };
+  return () => { disposed = true; clearEditors(); painter.clear(); media.clear(); };
 }

@@ -953,7 +953,7 @@ class BrowserTests(unittest.TestCase):
         for width, height in ((390, 844), (820, 1180)):
             self.page.set_viewport_size({"width": width, "height": height})
             self.assert_no_horizontal_overflow(self.page, str(width))
-            self.assertLessEqual(front.bounding_box()["height"], 330)
+            self.assertLessEqual(front.bounding_box()["height"], self.page.locator(".home-stage").bounding_box()["height"])
 
         host = self.studio()
         for view, label in (("side", "側面"), ("back", "背面")):
@@ -992,6 +992,113 @@ class BrowserTests(unittest.TestCase):
         self.action("privacy").click()
         self.navigate("ホーム")
         expect(self.page.get_by_alt_text("ゲームアバター 正面", exact=True)).to_have_count(0)
+
+    def test_v10a1_visual_editor_transparency_crop_and_responsive_stage(self):
+        webp = base64.b64decode("UklGRjAAAABXRUJQVlA4TCMAAAAvH8ALEA8wlqM1yPMf8FDathHU7r/yx3rscET/JwB3lQ+aAQA=")
+        test_file = {"name": "dummy-alpha.webp", "mimeType": "image/webp", "buffer": webp}
+
+        def editor():
+            host.get_by_role("button", name="設定・バックアップ").click()
+            host.get_by_text("個別画像・切り出し", exact=True).click()
+
+        def alpha(image):
+            return image.evaluate("""async image => {
+                await image.decode();
+                const canvas = document.createElement('canvas');
+                canvas.width = image.naturalWidth;
+                canvas.height = image.naturalHeight;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(image, 0, 0);
+                return ctx.getImageData(0, 0, 1, 1).data[3];
+            }""")
+
+        host = self.studio()
+        editor()
+        host.get_by_label("個別画像ファイル").set_input_files(test_file)
+        host.get_by_role("button", name="個別画像をプレビュー").click()
+        self.assertEqual(alpha(host.get_by_alt_text("差し替え候補", exact=True)), 0)
+        host.get_by_role("button", name="この画像を適用").click()
+        expect(host.get_by_role("status")).to_contain_text("正面全身を差し替えました")
+
+        host.get_by_text("個別画像・切り出し", exact=True).click()
+        host.get_by_label("差し替える素材").select_option("background")
+        host.get_by_label("個別画像ファイル").set_input_files(test_file)
+        host.get_by_role("button", name="切り出し枠を調整").click()
+        host.get_by_label("切り出し 幅").fill("21")
+        host.get_by_label("切り出し 左").fill("2")
+        host.get_by_label("切り出し 左").press("Tab")
+        host.get_by_role("button", name="切り出し結果をプレビュー").click()
+        crop = host.get_by_alt_text("切り出し候補")
+        expect(crop).to_be_visible()
+        self.assertEqual(crop.evaluate("async img => { await img.decode(); return img.naturalWidth; }"), 21)
+        self.assertEqual(alpha(crop), 0)
+        host.get_by_role("button", name="この切り出しを適用").click()
+        expect(host.get_by_role("status")).to_contain_text("背景画像を差し替えました")
+
+        host.get_by_role("button", name="着せ替え").click()
+        host.get_by_text("背景・画角・位置", exact=True).click()
+        host.get_by_label("ホーム背景").select_option("local-image")
+        host.get_by_label("表示倍率（％）").fill("120")
+        host.get_by_label("水平位置（％）").fill("12")
+        host.get_by_label("垂直位置（％）").fill("-5")
+        host.get_by_role("button", name="背景と画角を保存").click()
+        expect(host.get_by_role("status")).to_contain_text("背景と画角を保存しました")
+        self.navigate("ホーム")
+        sprite = self.page.get_by_alt_text("ゲームアバター 正面", exact=True)
+        expect(sprite).to_be_visible()
+        expect(self.page.locator(".home-stage .stage-backdrop")).to_be_visible()
+        self.assertEqual(sprite.evaluate("img => img.style.getPropertyValue('--sprite-scale')"), "1.2")
+        self.assertEqual(sprite.evaluate("img => img.style.getPropertyValue('--sprite-x')"), "12%")
+        for width, height in [(320, 568), (390, 844), (820, 1180), (1180, 820), (1440, 900), (844, 390)]:
+            self.page.set_viewport_size({"width": width, "height": height})
+            self.assert_no_horizontal_overflow(self.page, f"{width}x{height}")
+            self.assertTrue(self.page.get_by_role("button", name="コレクション", exact=True).evaluate("""button => {
+                const span = button.querySelector('span');
+                const range = document.createRange();
+                range.selectNodeContents(span);
+                return range.getClientRects().length === 1 && span.getBoundingClientRect().width <= button.clientWidth;
+            }"""))
+        expect(self.page.locator("nav svg")).to_have_count(5)
+        self.assertIn("viewport-fit=cover", self.page.locator('meta[name=viewport]').get_attribute("content"))
+
+        self.page.wait_for_function("navigator.serviceWorker.controller !== null")
+        StaticHandler.unavailable = True
+        try:
+            self.page.goto(self.url + "?offline-test=1")
+            expect(self.page.locator(".home-stage .stage-backdrop")).to_be_visible()
+            self.assertEqual(alpha(self.page.get_by_alt_text("ゲームアバター 正面", exact=True)), 0)
+        finally:
+            StaticHandler.unavailable = False
+        self.navigate("設定")
+        transfer = self.page.locator("#transfer-host")
+        transfer.get_by_label("アバター画像を含める").check()
+        password = "dummy-only-visual-password"
+        transfer.get_by_label("書き出し用パスワード", exact=True).fill(password)
+        transfer.get_by_label("書き出し用パスワードの再入力", exact=True).fill(password)
+        with self.page.expect_download() as result:
+            transfer.get_by_role("button", name="移行ファイルを書き出す").click()
+        other_context = self.browser.new_context(accept_downloads=True)
+        self.addCleanup(other_context.close)
+        other = other_context.new_page()
+        other.goto(self.url)
+        self.navigate("設定", other)
+        backup = other.locator("#transfer-host")
+        backup.get_by_label("移行ファイルを選ぶ").set_input_files(result.value.path())
+        backup.get_by_label("復号用パスワード", exact=True).fill(password)
+        backup.get_by_role("button", name="復号して確認").click()
+        expect(backup.get_by_role("status")).to_contain_text("整合性確認済み")
+        other.once("dialog", lambda dialog: dialog.accept())
+        backup.get_by_role("button", name="測定・アバターを復元").click()
+        expect(backup.get_by_role("status")).to_contain_text("測定・アバターを復元しました")
+        self.navigate("ホーム", other)
+        expect(other.locator(".home-stage .stage-backdrop")).to_be_visible()
+        restored = other.get_by_alt_text("ゲームアバター 正面", exact=True)
+        self.assertEqual(alpha(restored), 0)
+        self.assertEqual(restored.evaluate("img => img.style.getPropertyValue('--sprite-scale')"), "1.2")
+
+        self.action("privacy").click()
+        self.navigate("ホーム")
+        expect(self.page.locator(".home-stage img")).to_have_count(0)
 
     def test_avatar_lab_weekly_snapshot_approval_and_quota(self):
         host = self.studio(lab=True)

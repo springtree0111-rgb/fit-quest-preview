@@ -17,15 +17,28 @@ function home(state) {
   const growth = Object.entries(state.xp).map(([name, xp]) =>
     `<div class="row">${name}<small>${xp} EXP</small></div>
      <progress aria-label="${name}" max="500" value="${xp}"></progress>`).join('');
-  return `<section class="hero"><small>テスト用アバター</small>
-    <div class="avatar">♙</div><h2>${state.mode === 'game' ? 'ゲーム型' : '現実型'}アバター</h2>
+  const privacy = socialOf(state).privacy;
+  return `<div class="home-layout"${privacy ? ' data-private="true"' : ''}>
+    <section class="hero">
+      <div class="home-stage">
+        <div class="stage-caption"><h2>${privacy ? 'トレーニング' : state.mode === 'game' ? 'ゲーム型アバター' : '現実型アバター'}</h2></div>
+        ${privacy ? '' : '<div class="avatar" aria-hidden="true"></div>'}
+      </div>
     </section>
-    ${socialOf(state).privacy ? '' : button('現実型 / ゲーム型', 'mode') + button('身体とアバター', 'go', '身体とアバター')}
-    <section><h2>トレーナーから</h2>
-    <p>${state.visits ? '今日までの積み重ね、いい調子だな。' : '初めまして。まずは普段のメニューを登録しよう。'}</p>
-    ${button('筋トレを始める', 'go', '筋トレ', 'primary')}
-    ${button('未確認報酬 ' + unopened + '件', 'go', 'コレクション')}</section>
-    <section><h2>部位別成長</h2><small>既存のRPG用EXP</small>${growth}</section><section id="content-host" hidden></section><div id="operations-dashboard"></div>`;
+    <div class="home-controls">
+      <section class="home-training"><h2>トレーナーから</h2>
+      <p>${state.visits ? '今日までの積み重ね、いい調子だな。' : '初めまして。まずは普段のメニューを登録しよう。'}</p>
+      <div class="home-quick">
+        ${button('筋トレを始める', 'go', '筋トレ', 'primary')}
+        ${button('未確認報酬 ' + unopened + '件', 'go', 'コレクション')}
+      </div>
+      <div id="operations-dashboard"></div></section>
+      ${privacy ? '' : `<section class="home-display"><h2>表示設定</h2>
+        ${button('現実型 / ゲーム型', 'mode')}${button('身体とアバター', 'go', '身体とアバター')}
+        <div id="content-host" hidden></div></section>`}
+      <section class="home-growth"><h2>部位別成長</h2><small>既存のRPG用EXP</small>${growth}</section>
+    </div></div>`;
+
 }
 
 function workoutOverview(state, limit) {
@@ -126,7 +139,14 @@ function settings(state) {
 }
 
 const pages = { ホーム: home, 筋トレ: workout, 交流: exchange, 冒険: forest, コレクション: collection };
-const icons = ['⌂', '▥', '♡', '⚔', '▧'];
+const icons = [
+  'M3 11l9-8 9 8v9h-6v-6H9v6H3z',
+  'M7 5v14m10-14v14M3 8v8m18-8v8M7 12h10M1 12h2m18 0h2',
+  'M12 21l-8-8c-6-6 2-12 8-6 6-6 14 0 8 6z',
+  'M3 21l8-8m-3 6-3-3m16-13-5 1-6 6 4 4 6-6zM3 3l5 1 3 3m2 9 5 5m-2-6 4 4',
+  'M4 8h16v13H4zM3 4h18v4H3zm7 8h4',
+];
+const navIcon = path => `<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
 const $ = id => document.getElementById(id);
 
 export function render(state, tab, notice, preserveDetails = false, entries = [], historyLimit = 40) {
@@ -134,6 +154,7 @@ export function render(state, tab, notice, preserveDetails = false, entries = []
     [...$('view').querySelectorAll('details[open]')].map(element => element.dataset.detail) : [];
   $('notice').textContent = notice;
   $('notice').hidden = !notice;
+  document.querySelector('main').dataset.screen = tab === 'ホーム' ? 'home' : 'other';
   const encounter = state?.session?.encounter;
   const privacy = state && socialOf(state).privacy;
   const meeting = tab === '筋トレ' && encounter?.pending && !privacy;
@@ -141,7 +162,7 @@ export function render(state, tab, notice, preserveDetails = false, entries = []
   $('balance').textContent = state ? state.pt + ' PT' : '';
   $('nav').innerHTML = state ? Object.keys(pages).map((name, id) =>
     `<button type="button" class="${tab === name ? 'active' : ''}" data-action="go" data-id="${name}"
-    ${tab === name ? 'aria-current="page"' : ''}><b aria-hidden="true">${icons[id]}</b>${name}</button>`).join('') : '';
+    ${tab === name ? 'aria-current="page"' : ''}>${navIcon(icons[id])}<span>${name}</span></button>`).join('') : '';
   if (meeting) {
     const character = entries.find(item => item.id === encounter.character && item.enabled && !item.deleted);
     const dialogue = entries.find(item => item.id === encounter.dialogue && item.enabled && !item.deleted);

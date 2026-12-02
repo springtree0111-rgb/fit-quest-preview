@@ -30,7 +30,7 @@ export async function imageAsset(input, { preserve = false } = {}) {
     canvas.height = height;
     canvas.getContext('2d').drawImage(image, 0, 0);
     // プライバシー情報を含むコンテナや画像メタデータを保存しない。
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, mime, 0.92));
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, mime === 'image/webp' ? 'image/png' : mime, 0.92));
     if (!blob || blob.size > maxImageBytes) throw new Error('保存用画像が8 MiBを超えています。解像度を下げてください。');
     return { bytes: new Uint8Array(await blob.arrayBuffer()), mime: blob.type, width, height };
   } finally {

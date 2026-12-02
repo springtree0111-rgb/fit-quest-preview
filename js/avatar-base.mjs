@@ -1,3 +1,4 @@
+import { extraAsset } from './avatar-visual.mjs';
 import { identifier, day, record } from './conditions.mjs';
 
 export const faceKeys = ['portrait', 'normal', 'smile', 'surprised', 'thinking', 'shy', 'motivated'];
@@ -5,7 +6,7 @@ export const viewKeys = ['front', 'side', 'back'];
 export const baseKeys = ['reference', ...viewKeys, ...faceKeys];
 export const BASE_FORMAT = 'fitquest-private-avatar-base';
 export const BASE_LIMIT = 24 * 1024 * 1024;
-export const baseAsset = (studio, view) => studio.base?.assets[view];
+export const baseAsset = (studio, view) => extraAsset(studio, view) ?? studio.base?.assets[view];
 export const defaultFixed = {
   face: '成人男性。マスターに沿った目・眉・鼻・口元・輪郭と適度なデフォルメ。',
   hair: '黒色の自然な短髪。', eyes: '基準画像の色と形。', skin: '基準画像と同じ自然な肌色。',
@@ -46,6 +47,7 @@ export const regionGrowth = {
 
 export function restoreBase(current, incoming) {
   const base = current.base;
+  if (!incoming.visuals && current.visuals) incoming = { ...incoming, visuals: current.visuals };
   if (!base) return incoming;
   if (incoming.base && (base.id !== incoming.base.id || base.version !== incoming.base.version)) {
     throw new Error('異なる基準デザインが登録済みです。端末の基準を維持しました。');

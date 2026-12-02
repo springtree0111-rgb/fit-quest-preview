@@ -1,3 +1,4 @@
+import { validPlacement } from './avatar-visual.mjs';
 import { validInstant } from './game-clock.mjs';
 import { operationsTypes, operationsRefs, validOperationsPayload } from './operations-schema.mjs';
 import { rpgTypes, validRpgPayload, rpgRefs } from './rpg-schema.mjs';
@@ -123,7 +124,7 @@ function validPayload(type, data) {
 const nameOrLong = value => text(value) && value.trim().length > 0;
 export function validEntry(entry) {
   return record(entry) && identifier(entry.id) && typeof entry.type === 'string' && Object.hasOwn(TYPES, entry.type) &&
-    name(entry.name) && boolean(entry.enabled) && optional(entry.deleted, boolean) &&
+    name(entry.name) && boolean(entry.enabled) && optional(entry.data?.stage, validPlacement) && optional(entry.deleted, boolean) &&
     typeof entry.visibility === 'string' && Object.hasOwn(VISIBILITY, entry.visibility) && optional(entry.hint, text) &&
     optional(entry.once, boolean) && condition(entry.reveal) && condition(entry.unlock) &&
     (entry.visibility !== 'revealed' || Boolean(entry.reveal)) && validPayload(entry.type, entry.data);

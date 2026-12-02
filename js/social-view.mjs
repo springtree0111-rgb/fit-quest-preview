@@ -1,3 +1,4 @@
+import { positionImage } from './avatar-visual.mjs';
 import { progressOf } from './conditions.mjs';
 import { presentation } from './content-game.mjs';
 import { button, createMedia, field, node, options } from './content-view.mjs';
@@ -26,30 +27,38 @@ export function mountHomeSocial(host, library, player, save, refresh) {
     const allow = entry => publicContent(entries, entry, player());
     const partner = media.resolve(progressOf(state).partner);
     const hero = document.querySelector('.hero');
-    if (hero) hero.hidden = p.home !== 'avatar';
+    const stage = hero?.querySelector('.home-stage');
+    const caption = hero?.querySelector('.stage-caption');
+    if (p.home !== 'avatar') stage?.querySelector('.avatar')?.remove();
     if (p.home === 'partner' || p.home === 'pair') {
       node('h2', p.home === 'pair' ? 'ツーショット' : 'パートナー', area);
       if (p.home === 'pair') node('p', '自分のアバター', area);
       if (partner && allow(partner)) {
         node('p', partner.name, area);
         const home = characterRules(entries, partner.id)?.home;
-        media.show(area, home?.background, allow);
-        const picture = node('div', undefined, area);
+        if (stage) media.show(stage, home?.background, allow)?.classList.add('stage-backdrop', 'partner-backdrop');
+        const picture = node('div', undefined, stage ?? area);
         picture.className = 'home-social-picture avatar-figure';
-        if (!media.show(picture, home?.portrait ?? partner.data.portrait, allow)) node('p', '画像準備中', picture);
-        if (home?.greeting) node('p', home.greeting, area);
+        const portrait = media.resolve(home?.portrait ?? partner.data.portrait);
+        const sprite = media.show(picture, portrait?.id, allow);
+        if (!sprite) node('p', '画像準備中', picture);
+        else positionImage(sprite, portrait.data.stage);
+        if (p.home === 'pair') stage?.classList.add('stage-pair');
+        if (home?.greeting) node('p', home.greeting, caption ?? area);
       } else node('p', 'パートナーを選択すると表示できます。', area);
     }
     if (p.home === 'illustration') {
       const illustrations = entries.filter(entry => entry.type === 'illustration' && Object.hasOwn(p.memories, entry.id) && allow(entry));
       const item = illustrations.find(entry => entry.id === p.homeIllustration) ?? illustrations[0];
       if (item) {
-        media.show(area, item.id, allow);
+        const picture = node('div', undefined, stage ?? area);
+        picture.className = 'home-event-picture avatar-figure';
+        positionImage(media.show(picture, item.id, allow), item.data.stage);
         const picker = field(area, 'ホームのイラスト', 'select');
         options(picker, illustrations.map(entry => [entry.id, entry.name]));
         picker.value = item.id;
         picker.addEventListener('change', async () => {
-          if (await save(draft => { writableSocial(draft).homeIllustration = picker.value; return true; })) draw();
+          if (await save(draft => { writableSocial(draft).homeIllustration = picker.value; return true; })) refresh();
         });
       } else node('p', '表示できるイベントイラストはありません。', area);
     }

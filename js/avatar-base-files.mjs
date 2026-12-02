@@ -3,7 +3,7 @@ import { assetBlob } from './avatar-model.mjs';
 import { decodeImageData, imageAsset } from './avatar-files.mjs';
 import { record } from './conditions.mjs';
 
-// Source layout of the 1280×853 design sheet, coordinates exclude the labels.
+// Presets for the 1280×853 sheet. Confirm the actual edges in the adjustable editor.
 export const crops = {
   front: [281, 46, 493, 791], side: [502, 46, 647, 791], back: [651, 46, 873, 791],
   portrait: [17, 104, 276, 379],

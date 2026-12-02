@@ -1,3 +1,4 @@
+import { positionImage } from './avatar-visual.mjs';
 import { meets } from './conditions.mjs';
 import { finishScenario, scenarioAvailable } from './social.mjs';
 import { socialOf, writableSocial } from './social-state.mjs';
@@ -66,8 +67,12 @@ export function mountNovel(host, library, entry, player, save, allow, close) {
       for (const sprite of scene.cast) {
         const character = media.resolve(sprite.character);
         if (!character || !allow(character)) continue;
-        const portrait = media.show(stage, sprite.expression ?? sprite.pose ?? sprite.portrait ?? character.data.portrait, allow);
-        if (portrait) portrait.className = 'novel-sprite novel-' + sprite.position;
+        const id = sprite.expression ?? sprite.pose ?? sprite.portrait ?? character.data.portrait;
+        const portrait = media.show(stage, id, allow);
+        if (portrait) {
+          portrait.className = 'novel-sprite novel-' + sprite.position;
+          positionImage(portrait, media.resolve(id)?.data.stage);
+        }
       }
     } else {
       media.show(stage, scene.expression ?? scene.pose ?? scene.portrait, allow);

@@ -1,3 +1,4 @@
+import { validVisuals } from './avatar-visual.mjs';
 import { baseAsset, regionGrowth, validBase } from './avatar-base.mjs';
 import { muscles } from './catalog.mjs';
 import { dateKey, levelsFor, todayKey, zeroParts } from './avatar-growth.mjs';
@@ -208,6 +209,7 @@ export function validStudio(studio, allowMissing = false) {
         integer(asset.width) && integer(asset.height) && asset.width > 0 && asset.height > 0 &&
         Math.max(asset.width, asset.height) <= maxSide && asset.width * asset.height <= maxPixels)) return false;
   const asset = id => identifier(id) && (allowMissing || Object.hasOwn(studio.assets, id));
+  if (studio.visuals !== undefined && !validVisuals(studio.visuals, asset)) return false;
   if (studio.base !== undefined && !validBase(studio.base, asset)) return false;
   if (studio.progressStep !== undefined && (!integer(studio.progressStep) || studio.progressStep < 1 || studio.progressStep > 100)) return false;
   const snapshot = (value, max) => value == null || (record(value) && muscles.every(part => integer(value[part]) && value[part] <= max));

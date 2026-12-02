@@ -48,3 +48,18 @@ node --test tests/*.test.mjs
 - Web Locksでタブ間の書き込みを直列化し、保存直前に読込時のデータと比較します。競合時は画面の案内に従って再読み込みしてください。
 - 読み込めないデータは元の値を保持します。設定で元データの出力や、確認後のバックアップ復元ができます。
 - 実施中のセッションも保存します。休憩タイマーは画面切替の間は動き続け、ページの再読み込みで終了します。
+
+## ブラウザの自動テスト
+
+Python 3とPlaywrightを使います。テストはローカルで自動起動するHTTPサーバーと、テストごとに独立したブラウザコンテキストで実行します。保存・復元にはダミーデータを使います。
+
+```sh
+python3 -m pip install -r tests/browser/requirements.txt
+python3 -m playwright install chromium webkit
+python3 -B -m unittest discover -s tests/browser -v
+FITQUEST_BROWSER=webkit python3 -B -m unittest discover -s tests/browser -v
+```
+
+Linuxでブラウザのシステム依存パッケージが不足する場合は、Playwrightの `install --with-deps chromium webkit` を使います。既存のChromiumを使う場合は `FITQUEST_BROWSER_EXECUTABLE` に実行ファイルのパスを設定できます。
+
+音声テストは発話の依頼順、キューのキャンセル、秒数設定、進捗表示、停止を確認します。iPad固有の音声合成や聞き取りやすさは実機で確認します。

@@ -1,0 +1,301 @@
+import functools
+import json
+import os
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+import unittest
+
+from playwright.sync_api import expect, sync_playwright
+
+
+ROOT = Path(__file__).resolve().parents[2]
+SAVE_KEY = "fitquest-preview:save"
+PRODUCTION_KEYS = ["fitquest-public-demo-v02", "fitquest-v03"]
+DUMMY_MEMO = "動作確認用メモ"
+
+
+class StaticHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *_args):
+        pass
+
+
+class BrowserTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        handler = functools.partial(StaticHandler, directory=ROOT.parent)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        cls.addClassCleanup(server.server_close)
+        Thread(target=server.serve_forever, daemon=True).start()
+        cls.addClassCleanup(server.shutdown)
+        cls.url = f"http://127.0.0.1:{server.server_port}/{ROOT.name}/"
+        playwright = sync_playwright().start()
+        cls.addClassCleanup(playwright.stop)
+        cls.devices = playwright.devices
+        engine = getattr(playwright, os.environ.get("FITQUEST_BROWSER", "chromium"))
+        executable = os.environ.get("FITQUEST_BROWSER_EXECUTABLE")
+        cls.browser = engine.launch(**({"executable_path": executable} if executable else {}))
+        cls.addClassCleanup(cls.browser.close)
+
+    def setUp(self):
+        self.context = self.browser.new_context()
+        self.addCleanup(self.context.close)
+        self.page = self.context.new_page()
+        self.errors = []
+        self.page.on("pageerror", lambda error: self.errors.append(error))
+        self.page.goto(self.url)
+
+    def tearDown(self):
+        self.assertEqual(self.errors, [])
+
+    def action(self, name, item=None, page=None):
+        selector = f'[data-action="{name}"]'
+        if item is not None:
+            selector += f'[data-id="{item}"]'
+        return (page or self.page).locator(selector)
+
+    def navigate(self, name, page=None):
+        self.action("go", name, page).first.click()
+
+    def save(self):
+        return self.page.evaluate("(key) => JSON.parse(localStorage.getItem(key))", SAVE_KEY)
+
+    def start(self):
+        self.navigate("筋トレ")
+        self.action("start", "上半身").click()
+        expect(self.page.locator("#w0")).to_be_visible()
+
+    def record(self, weight, reps, count, item=0):
+        self.page.locator(f"#w{item}").fill(weight)
+        self.page.locator(f"#r{item}").fill(reps)
+        self.action("record", item).click()
+        expect(self.page.get_by_text(f"合計 {count}セット", exact=True)).to_be_visible()
+
+    def finish(self):
+        self.action("finish").click()
+        expect(self.page.get_by_role("heading", name="未確認報酬")).to_be_visible()
+
+    def test_navigation_and_device_layouts(self):
+        for device in ("iPhone 13", "iPad (gen 7)"):
+            with self.subTest(device=device):
+                context = self.browser.new_context(**self.devices[device])
+                try:
+                    page = context.new_page()
+                    page.goto(self.url)
+                    expect(page.get_by_text("テスト環境 · 記録はテスト専用に保存されます")).to_be_visible()
+                    for tab, heading in (
+                        ("筋トレ", "プログラム選択"), ("交流", "専属トレーナー（仮）"),
+                        ("冒険", "訓練の森"), ("コレクション", "未確認報酬"),
+                        ("設定", "設定"), ("ホーム", "部位別成長"),
+                    ):
+                        self.navigate(tab, page)
+                        expect(page.get_by_role("heading", name=heading, exact=True)).to_be_visible()
+                        expect(page.locator("#timerbar")).to_be_hidden()
+                        self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+                    self.navigate("筋トレ", page)
+                    self.action("start", "上半身", page).click()
+                    expect(page.locator("#timerbar")).to_be_visible()
+                    self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+                    self.action("rest", 60, page).tap()
+                    expect(page.locator("#clock")).to_contain_text("休憩")
+                finally:
+                    context.close()
+
+    def test_previous_sets_1rm_and_extra_sets(self):
+        self.start()
+        exercise = self.page.locator("section").filter(has=self.page.locator("#w0")).last
+        expect(exercise).to_contain_text("推定1RM最高：記録なし")
+        self.record("20", "8", 1)
+        expect(exercise).to_contain_text("推定1RM最高：24.00 kg")
+        self.finish()
+        self.start()
+        expect(exercise).to_contain_text("0 / 3 セット")
+        expect(self.page.locator("#w0")).to_have_value("20")
+        expect(self.page.locator("#r0")).to_have_value("8")
+        for count, (weight, reps) in enumerate((("20", "8"), ("25", "4"), ("22", "6"), ("20", "5")), 1):
+            self.record(weight, reps, count)
+        expect(exercise).to_contain_text("4 / 3 セット")
+        expect(exercise).to_contain_text("推定1RM最高：27.50 kg")
+        self.finish()
+        self.start()
+        self.record("20", "8", 1)
+        expect(self.page.locator("#w0")).to_have_value("25")
+        expect(self.page.locator("#r0")).to_have_value("4")
+
+    def test_record_validation_memo_and_reload(self):
+        self.start()
+        for weight, reps in (("", "10"), ("-1", "10"), ("5", "2.5"), ("5", "0"), ("5", "")):
+            with self.page.expect_event("dialog") as prompt:
+                self.page.once("dialog", lambda dialog: dialog.accept())
+                self.page.locator("#w0").fill(weight)
+                self.page.locator("#r0").fill(reps)
+                self.action("record", 0).click()
+            self.assertIn("重量と回数", prompt.value.message)
+            expect(self.page.get_by_text("合計 0セット")).to_be_visible()
+        self.record("0", "10", 1)
+        expect(self.page.get_by_text("推定1RM最高：0.00 kg")).to_be_visible()
+        summary = self.page.locator('[data-detail="memo-0"] summary')
+        summary.click()
+        self.page.locator("#m0").fill(DUMMY_MEMO)
+        self.action("memo", 0).click()
+        expect(summary).to_contain_text(DUMMY_MEMO)
+        self.page.reload()
+        self.navigate("筋トレ")
+        expect(summary).to_contain_text(DUMMY_MEMO)
+        expect(self.page.get_by_text("合計 1セット")).to_be_visible()
+        expect(self.page.get_by_text("推定1RM最高：0.00 kg")).to_be_visible()
+
+    def test_remove_cancel_keep_delete(self):
+        self.start()
+        self.record("10", "5", 1)
+        self.record("11", "6", 2, item=1)
+        for item, choice in ((0, "キャンセル"), (0, "実績を保持"), (1, "実績を削除")):
+            self.action("remove", item).click()
+            self.page.get_by_role("dialog").get_by_role("button", name=choice).click()
+            if choice == "キャンセル":
+                expect(self.page.locator("#w0")).to_be_visible()
+                expect(self.page.get_by_text("合計 2セット", exact=True)).to_be_visible()
+            else:
+                expect(self.page.locator(f"#w{item}")).to_have_count(0)
+        expect(self.page.get_by_text("外した種目の実績 1セットを含む")).to_be_visible()
+        self.finish()
+        self.assertEqual(self.save()["history"][0]["details"], [{"i": 0, "w": 10, "r": 5}])
+
+    def test_rest_navigation_finish_and_rewards(self):
+        self.page.clock.install()
+        self.start()
+        self.record("10", "10", 1)
+        self.navigate("交流")
+        expect(self.page.locator("#timerbar")).to_be_hidden()
+        self.page.clock.fast_forward(12000)
+        self.navigate("筋トレ")
+        remaining = int(self.page.locator("#clock").inner_text().split()[1].removesuffix("秒"))
+        self.assertIn(remaining, range(45, 49))
+        self.finish()
+        expect(self.page.locator("#timerbar")).to_be_hidden()
+        self.page.clock.fast_forward(60000)
+        expect(self.page.locator("#clock")).to_have_text("ガイド・休憩タイマー")
+        expect(self.page.locator("#balance")).to_have_text("100 PT")
+        state = self.save()
+        self.assertEqual((state["xp"]["胸"], state["aff"], state["visits"]), (10, 5, 1))
+        self.assertEqual(len(state["rewards"]), 1)
+        self.action("openReward", 0).dblclick()
+        expect(self.action("openReward", 0)).to_have_count(0)
+        after = 100 + state["rewards"][0]["bonus"]
+        expect(self.page.locator("#balance")).to_have_text(f"{after} PT")
+        self.page.reload()
+        self.navigate("コレクション")
+        expect(self.action("openReward", 0)).to_have_count(0)
+        self.assertEqual(self.save()["pt"], after)
+
+    def test_stop_during_pending_set_save(self):
+        self.start()
+        self.page.evaluate(
+            """key => navigator.locks.request(key, () => new Promise(resolve => {
+                window.releaseSaveLock = resolve;
+            })) && true""",
+            SAVE_KEY,
+        )
+        self.page.wait_for_function("typeof releaseSaveLock === 'function'")
+        self.action("record", 0).click()
+        self.action("stop").click()
+        expect(self.page.locator("#clock")).to_have_text("停止")
+        self.page.evaluate("releaseSaveLock()")
+        expect(self.page.get_by_text("合計 1セット", exact=True)).to_be_visible()
+        expect(self.page.locator("#clock")).to_have_text("停止")
+
+    def test_backup_restore_and_production_isolation(self):
+        originals = self.page.evaluate("""async keys => {
+            const { fresh } = await import('./js/storage.mjs');
+            const current = { ...fresh(), pt: 999 };
+            const { schemaVersion, revision, tempo, voiceRate, ...legacy } = current;
+            const originals = [JSON.stringify(legacy), JSON.stringify(current)];
+            keys.forEach((key, index) => localStorage.setItem(key, originals[index]));
+            return originals;
+        }""", PRODUCTION_KEYS)
+        self.page.reload()
+        expect(self.page.locator("#balance")).to_have_text("0 PT")
+        self.assertIsNone(self.save())
+        self.start()
+        self.record("10", "8", 1)
+        self.finish()
+        self.navigate("設定")
+        with self.page.expect_download() as download:
+            self.action("backup").click()
+        backup = json.loads(download.value.path().read_text())
+        self.assertEqual(backup, self.save())
+        payload = {"name": "dummy.json", "mimeType": "application/json", "buffer": json.dumps(backup).encode()}
+        self.page.once("dialog", lambda dialog: dialog.accept())
+        self.action("reset").click()
+        expect(self.page.locator("#balance")).to_have_text("0 PT")
+        self.navigate("設定")
+        self.page.once("dialog", lambda dialog: dialog.dismiss())
+        self.page.locator("#restore").set_input_files(payload)
+        expect(self.page.locator("#restore")).to_have_value("")
+        expect(self.page.locator("#balance")).to_have_text("0 PT")
+        self.page.once("dialog", lambda dialog: dialog.accept())
+        self.page.locator("#restore").set_input_files(payload)
+        expect(self.page.locator("#notice")).to_contain_text("復元しました")
+        expect(self.page.locator("#balance")).to_have_text("100 PT")
+        self.assertEqual(self.save()["history"], backup["history"])
+        self.assertEqual(
+            self.page.evaluate("(keys) => keys.map(key => localStorage.getItem(key))", PRODUCTION_KEYS),
+            originals,
+        )
+
+    def test_tab_conflict_blocks_stale_completion(self):
+        self.start()
+        self.record("10", "8", 1)
+        other = self.context.new_page()
+        other.goto(self.url)
+        self.navigate("筋トレ", other)
+        self.finish()
+        expect(other.locator("#notice")).to_contain_text("別のタブ")
+        self.action("finish", page=other).click()
+        state = self.save()
+        self.assertEqual((state["pt"], state["visits"], len(state["rewards"])), (100, 1, 1))
+        other.reload()
+        expect(other.locator("#balance")).to_have_text("100 PT")
+
+    def test_countdown_sequence_progress_and_stop(self):
+        self.page.add_init_script(
+            """window.speechLog = [];
+            speechSynthesis.speak = utterance => speechLog.push(utterance.text);
+            speechSynthesis.cancel = () => speechLog.push('cancel');"""
+        )
+        self.page.reload()
+        self.page.clock.install()
+        self.start()
+        self.page.locator("#r0").fill("1")
+        self.action("tempo", 0).click()
+        expect(self.page.locator("#clock")).to_have_text("1 / 1 レップ · 動かす · 残り 3 秒")
+        progress = self.page.locator("#guide-progress")
+        expect(progress).to_be_visible()
+        expect(progress).to_have_attribute("max", "3000")
+        self.page.clock.run_for(1100)
+        expect(self.page.locator("#clock")).to_contain_text("残り 2 秒")
+        self.assertGreater(progress.evaluate("(element) => element.value"), 1000)
+        self.page.clock.run_for(10000)
+        expect(self.page.locator("#clock")).to_contain_text("ガイド終了")
+        expect(progress).to_be_hidden()
+        calls = self.page.evaluate("speechLog")
+        self.assertEqual(
+            [cue for cue in calls if cue != "cancel"],
+            ["押して", "2", "1", "キープ", "1", "戻して", "3", "2", "1", "準備", "1", "終了"],
+        )
+        self.assertTrue(all(calls[index - 1] == "cancel" for index, cue in enumerate(calls) if cue != "cancel"))
+
+        self.page.locator('[data-detail="tempo-0"] summary').click()
+        self.page.locator("#tempo-0-0").fill("2.5")
+        self.action("saveTempo", 0).click()
+        self.page.wait_for_function("(key) => JSON.parse(localStorage.getItem(key)).tempo[0]?.[0] === 2.5", arg=SAVE_KEY)
+        self.page.locator("#r0").fill("2")
+        self.action("tempo", 0).click()
+        expect(progress).to_have_attribute("max", "2500")
+        self.page.clock.run_for(11000)
+        expect(self.page.locator("#clock")).to_contain_text("2 / 2 レップ")
+        self.action("stop").click()
+        self.page.clock.run_for(12000)
+        expect(self.page.locator("#clock")).to_have_text("停止")
+        expect(progress).to_be_hidden()
+        self.assertEqual(self.page.evaluate("speechLog.at(-1)"), "cancel")

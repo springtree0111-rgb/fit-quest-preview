@@ -1,10 +1,12 @@
 import { phases } from './catalog.mjs';
 
+const cues = ['押して', 'キープ', '戻して', '準備'];
+
 export function createGuide(display) {
   const speech = window.speechSynthesis;
   const idle = 'ガイド・休憩タイマー';
   let countdown;
-  let nextPhase;
+
 
   function speak(text, rate) {
     if (!speech || !window.SpeechSynthesisUtterance) return;
@@ -17,7 +19,6 @@ export function createGuide(display) {
 
   function stop(message = idle) {
     clearInterval(countdown);
-    clearTimeout(nextPhase);
     speech?.cancel();
     display(message);
   }
@@ -47,21 +48,41 @@ export function createGuide(display) {
 
   function tempo(reps, durations, rate) {
     stop();
-    let step = 0;
-    function advance() {
-      if (step === reps * phases.length) {
+    const milliseconds = durations.map(seconds => Math.round(seconds * 1000));
+    let total = 0;
+    const ends = milliseconds.map(duration => (total += duration));
+    const started = performance.now();
+    let previousStep = -1;
+    let previousSecond;
+
+    function tick() {
+      const elapsed = performance.now() - started;
+      const rep = Math.floor(elapsed / total);
+      if (rep >= reps) {
+        clearInterval(countdown);
         display('ガイド終了・実績を記録');
         speak('終了', rate);
         return;
       }
-      const phase = step % phases.length;
-      const label = (Math.floor(step / phases.length) + 1) + '回目 ' + phases[phase];
-      display(label);
-      speak(phase === 0 ? label : phases[phase], rate);
-      step++;
-      nextPhase = setTimeout(advance, durations[phase] * 1000);
+
+      const offset = elapsed - rep * total;
+      const phase = ends.findIndex(end => offset < end);
+      const remaining = ends[phase] - offset;
+      const seconds = Math.ceil(remaining / 1000);
+      const step = rep * phases.length + phase;
+      if (step !== previousStep) {
+        speak(cues[phase], rate);
+      } else if (seconds !== previousSecond) {
+        speak(String(seconds), rate);
+      }
+      previousStep = step;
+      previousSecond = seconds;
+      display(`${rep + 1} / ${reps} レップ · ${phases[phase]} · 残り ${seconds} 秒`, {
+        elapsed: milliseconds[phase] - remaining, duration: milliseconds[phase],
+      });
     }
-    advance();
+    countdown = setInterval(tick, 40);
+    tick();
   }
 
   return { stop, rest, form, tempo };

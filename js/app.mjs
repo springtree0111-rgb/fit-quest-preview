@@ -8,7 +8,15 @@ import { addExercise, recordSet, removeExercise, startWorkout } from './workout.
 
 const $ = id => document.getElementById(id);
 const today = () => new Date().toLocaleDateString('ja-JP');
-const guide = createGuide(label => { $('clock').textContent = label; });
+const guide = createGuide((label, phase) => {
+  if ($('clock').textContent !== label) $('clock').textContent = label;
+  const progress = $('guide-progress');
+  progress.hidden = !phase;
+  if (phase) {
+    progress.max = phase.duration;
+    progress.value = phase.elapsed;
+  }
+});
 const conflictMessage = '別のタブで保存データが変更されました。上書きを防ぐため、ページを再読み込みしてください。';
 let store;
 let snapshot = { state: null };
@@ -16,6 +24,7 @@ let notice = '';
 let tab = 'ホーム';
 let stale = false;
 let actionPending = false;
+let stopCount = 0;
 let writes = Promise.resolve();
 
 function show(preserveDetails = false) {
@@ -92,9 +101,6 @@ async function update(action, id) {
     case 'backup':
       backup();
       return;
-    case 'stop':
-      guide.stop('停止');
-      return;
     case 'rest':
       guide.rest(id, state.voiceRate);
       return;
@@ -111,6 +117,7 @@ async function update(action, id) {
       if (await save(draft => startWorkout(draft, id))) guide.stop();
       break;
     case 'record': {
+      const stopsBeforeSave = stopCount;
       const weight = value('w' + id);
       const reps = value('r' + id);
       const recorded = await save(draft => {
@@ -119,7 +126,7 @@ async function update(action, id) {
         return false;
       });
       if (!recorded) return;
-      guide.rest(60, snapshot.state.voiceRate);
+      if (!stale && stopCount === stopsBeforeSave) guide.rest(60, snapshot.state.voiceRate);
       break;
     }
     case 'remove': {
@@ -212,6 +219,7 @@ document.addEventListener('click', async event => {
   if (!button) return;
   const { action, id } = button.dataset;
   if (action === 'stop') {
+    stopCount++;
     guide.stop('停止');
     return;
   }

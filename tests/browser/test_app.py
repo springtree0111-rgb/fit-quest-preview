@@ -75,6 +75,16 @@ class BrowserTests(unittest.TestCase):
         self.action("finish").click()
         expect(self.page.get_by_role("heading", name="未確認報酬")).to_be_visible()
 
+    def assert_no_horizontal_overflow(self, page, screen):
+        layout = page.evaluate("""() => ({
+            width: innerWidth,
+            scrollWidth: document.documentElement.scrollWidth,
+            overflowing: Array.from(document.querySelectorAll('main *, nav *'))
+                .filter(node => node.getBoundingClientRect().right > innerWidth + 1)
+                .slice(0, 8).map(node => node.id || node.tagName)
+        })""")
+        self.assertLessEqual(layout["scrollWidth"], layout["width"], f"{screen}: {layout}")
+
     def test_navigation_and_device_layouts(self):
         for device in ("iPhone 13", "iPad (gen 7)"):
             with self.subTest(device=device):
@@ -91,11 +101,11 @@ class BrowserTests(unittest.TestCase):
                         self.navigate(tab, page)
                         expect(page.get_by_role("heading", name=heading, exact=True)).to_be_visible()
                         expect(page.locator("#timerbar")).to_be_hidden()
-                        self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+                        self.assert_no_horizontal_overflow(page, tab)
                     self.navigate("筋トレ", page)
                     self.action("start", "上半身", page).click()
                     expect(page.locator("#timerbar")).to_be_visible()
-                    self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+                    self.assert_no_horizontal_overflow(page, "筋トレ実施中")
                     self.action("rest", 60, page).tap()
                     expect(page.locator("#clock")).to_contain_text("休憩")
                 finally:

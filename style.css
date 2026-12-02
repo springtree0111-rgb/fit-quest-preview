@@ -7,11 +7,12 @@ h2{font-size:20px}
 small,p{color:#aab5c8}
 section{background:#252d3b;border:1px solid #394355;border-radius:16px;padding:16px;margin:12px 0}
 button,input,select{font:inherit;border-radius:9px;padding:12px;border:1px solid #52617a;background:#303c50;color:white}
+input,select{max-width:100%}
 button{cursor:pointer;margin:4px 2px}
 button.primary{background:#a6c8ff;color:#182235}
 button:disabled{opacity:.4}
 nav{position:fixed;bottom:0;left:0;right:0;background:#202735;display:flex;justify-content:center;padding:8px 0 max(8px,env(safe-area-inset-bottom))}
-nav button{border:0;background:none;font-size:12px;flex:1;max-width:150px}
+nav button{border:0;background:none;font-size:12px;flex:1;min-width:0;max-width:150px;padding-inline:4px;overflow-wrap:anywhere}
 nav button.active{color:#a6c8ff;background:#303c50}
 nav b{display:block;font-size:22px}
 progress{width:100%;accent-color:#9bbff3}

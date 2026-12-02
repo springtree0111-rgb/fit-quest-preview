@@ -15,7 +15,7 @@ export function validProgress(p) {
     (p.lastDialogue === null || identifier(p.lastDialogue)) && (p.partner === null || identifier(p.partner));
 }
 
-export const referenceConditions = { read: ['scenario', 'dialogue'], owned: ['item', 'outfit', 'accessory', 'reward'], partner: ['character'] };
+export const referenceConditions = { read: ['scenario', 'dialogue'], owned: ['item', 'outfit', 'accessory', 'reward'], partner: ['character'], characterAffinity: ['character'], characterBond: ['character'], met: ['character'], wearing: ['outfit'] };
 const metrics = ['visits', 'muscleVisits', 'exerciseVisits', 'xp', 'stage', 'affinity', 'bond', 'clears'];
 const muscleMetrics = ['muscleVisits', 'xp', 'stage'];
 const validExercise = n => integer(n) && n < catalog.length;
@@ -28,7 +28,8 @@ export function validCondition(c, depth = 0) {
   if (metrics.includes(c.op)) return integer(c.min) &&
     (!muscleMetrics.includes(c.op) || muscles.includes(c.muscle)) &&
     (c.op !== 'exerciseVisits' || validExercise(c.exercise));
-  if (Object.hasOwn(referenceConditions, c.op)) return identifier(c.id);
+  if (Object.hasOwn(referenceConditions, c.op)) return identifier(c.id) &&
+    (!['characterAffinity', 'characterBond'].includes(c.op) || integer(c.min));
   if (c.op === 'best') return c.exercise === undefined || validExercise(c.exercise);
   if (c.op === 'period') return day(c.start) && day(c.end) && c.start <= c.end;
   if (c.op === 'chance') return typeof c.probability === 'number' && c.probability >= 0 && c.probability <= 1;
@@ -71,6 +72,10 @@ export function meets(c, state, entryId, date = new Date().toISOString().slice(0
     case 'owned': return p.owned.includes(c.id) ||
       (c.id === 'legacy-outfit-0' && state.owned.includes(0)) ||
       (c.id === 'legacy-outfit-1' && state.owned.includes(1));
+    case 'characterAffinity': return (state.social?.people[c.id]?.affinity ?? 0) >= c.min;
+    case 'characterBond': return (state.social?.people[c.id]?.level ?? 0) >= c.min;
+    case 'met': return state.social?.people[c.id]?.met === true;
+    case 'wearing': return state.social?.worn === c.id && meets({ op: 'owned', id: c.id }, state, entryId, date);
     case 'partner': return p.partner === c.id;
     case 'period': return c.start <= date && date <= c.end;
     case 'chance': return p.tickets[entryId] < c.probability;

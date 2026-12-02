@@ -1,0 +1,108 @@
+import { progressOf } from './conditions.mjs';
+import { presentation } from './content-game.mjs';
+import { button, createMedia, field, node, options } from './content-view.mjs';
+import { canMeet, characterRules, enabled } from './social.mjs';
+import { homeModes, socialOf, writableSocial } from './social-state.mjs';
+
+export const publicContent = (entries, entry, state) => {
+  if (!enabled(entry) || socialOf(state).privacy) return false;
+  const owner = entry.data.character;
+  if (owner && !entries.some(item => item.type === 'character' && item.id === owner && canMeet(entries, item, state))) {
+    return false;
+  }
+  return entry.type === 'character' ? canMeet(entries, entry, state) : presentation(entry, state) === 'full';
+};
+
+export function mountHomeSocial(host, library, player, save) {
+  const media = createMedia(library);
+  const modes = ['自分のアバター', 'パートナー', 'ツーショット', 'イベントイラスト'];
+  const { entries } = library;
+  const area = node('div', undefined, host);
+  function draw() {
+    media.clear();
+    area.replaceChildren();
+    const state = player();
+    const p = socialOf(state);
+    const allow = entry => publicContent(entries, entry, player());
+    const partner = media.resolve(progressOf(state).partner);
+    const hero = document.querySelector('.hero');
+    if (hero) hero.hidden = p.home !== 'avatar';
+    if (p.home === 'partner' || p.home === 'pair') {
+      node('h2', p.home === 'pair' ? 'ツーショット' : 'パートナー', area);
+      if (p.home === 'pair') node('p', '自分のアバター', area);
+      if (partner && allow(partner)) {
+        node('p', partner.name, area);
+        const home = characterRules(entries, partner.id)?.home;
+        media.show(area, home?.background, allow);
+        if (!media.show(area, home?.portrait ?? partner.data.portrait, allow)) node('p', '画像準備中', area);
+        if (home?.greeting) node('p', home.greeting, area);
+      } else node('p', 'パートナーを選択すると表示できます。', area);
+    }
+    if (p.home === 'illustration') {
+      const illustrations = entries.filter(entry => entry.type === 'illustration' && Object.hasOwn(p.memories, entry.id) && allow(entry));
+      const item = illustrations.find(entry => entry.id === p.homeIllustration) ?? illustrations[0];
+      if (item) {
+        media.show(area, item.id, allow);
+        const picker = field(area, 'ホームのイラスト', 'select');
+        options(picker, illustrations.map(entry => [entry.id, entry.name]));
+        picker.value = item.id;
+        picker.addEventListener('change', async () => {
+          if (await save(draft => { writableSocial(draft).homeIllustration = picker.value; return true; })) draw();
+        });
+      } else node('p', '表示できるイベントイラストはありません。', area);
+    }
+    const mode = field(area, 'ホームの表示', 'select');
+    options(mode, homeModes.map((value, i) => [value, modes[i]]));
+    mode.value = p.home;
+    mode.addEventListener('change', async () => {
+      if (await save(draft => { writableSocial(draft).home = mode.value; return true; })) draw();
+    });
+  }
+  draw();
+  return () => media.clear();
+}
+
+export function mountMemories(host, library, player, openStory) {
+  const media = createMedia(library);
+  const { entries } = library;
+  const filters = node('div', undefined, host);
+  node('h2', '思い出', filters);
+  const character = field(filters, 'キャラクター', 'select');
+  const type = field(filters, 'コンテンツ種別', 'select');
+  const date = field(filters, '取得日');
+  date.type = 'date';
+  const result = node('div', undefined, host);
+  const labels = { dialogue: '特別な会話', scenario: 'シナリオ', illustration: 'イラスト', seasonal: '記念イベント' };
+  const allow = entry => publicContent(entries, entry, player());
+  const visible = entries.filter(entry => labels[entry.type] && allow(entry) &&
+    Object.hasOwn(socialOf(player()).memories, entry.id));
+  options(character, [['', 'すべて'], ...entries.filter(entry =>
+    entry.type === 'character' && allow(entry) &&
+    visible.some(item => socialOf(player()).memories[item.id].character === entry.id))
+    .map(entry => [entry.id, entry.name])]);
+  options(type, [['', 'すべて'], ...Object.entries(labels)]);
+  function draw() {
+    media.clear();
+    result.replaceChildren();
+    for (const entry of visible) {
+      const remembered = socialOf(player()).memories[entry.id];
+      if ((character.value && character.value !== remembered.character) ||
+          (type.value && type.value !== entry.type) || (date.value && date.value !== remembered.date)) continue;
+      const card = node('article', undefined, result);
+      node('h3', entry.name, card);
+      if (remembered.date) node('small', remembered.date, card);
+      if (entry.type === 'scenario') button(card, '読み返す', () => openStory(entry));
+      else button(card, '思い出を見る', () => {
+        if (card.querySelector('.memory-details')) return;
+        const details = node('div', undefined, card);
+        details.className = 'memory-details';
+        if (entry.data.text ?? entry.data.description) node('p', entry.data.text ?? entry.data.description, details);
+        if (entry.type === 'illustration') media.show(details, entry.id, allow);
+      });
+    }
+    if (!result.children.length) node('p', '表示できる思い出はありません。', result);
+  }
+  for (const filter of [character, type, date]) filter.addEventListener('change', draw);
+  draw();
+  return () => media.clear();
+}

@@ -34,3 +34,9 @@ JSONはUTF-8です。[サンプル](../content/demo-v04.json)と検証器 [conte
 素材形式は PNG、JPEG、WebP、GIF、MP3、M4A、Ogg、WAV、MP4、WebM です。音声スロットには audio MIME、背景・立ち絵・イラスト用のアセットには image MIME を指定します。外部URL、SVG、HTMLや実行可能なコードを素材として使えません。JSON文字列は画面にテキストとして描画します。
 
 プレイヤーの保存は `fitquest-preview:save` の既存スキーマ1を維持します。必要時に `contentProgress` を追加し、`unlocked`、`read`、`owned`、`tickets`、`lastDialogue`、`partner` を保存します。旧セーブは省略したまま読めます。コンテンツと素材は別のIndexedDB `fitquest-preview:content` に保存します。
+
+## Ver.0.5の追加
+
+[キャラクター](characters.md)、[遭遇](encounters.md)、[進行設定](relationships.md)、[ノベル](visual-novel.md)で拡張項目を定義します。 `relationship` の必須項目は `data.character` と `data.bondStep` です。台詞は任意の `contexts`、`partnerOnly`、`exercise`、`muscle`、`outfit`、`event` を持ちます。 `outfit` と `seasonal` コンテキストにはそれぞれ衣装IDとイベントIDが必須です。
+
+`social` はプレイヤーセーブの任意拡張です。人物別 `people`（遭遇・親密度・絆・履歴・解放）、日付付き `memories`、シーンIDによる `bookmarks`、通知、ホーム、プライバシー、音量と速度を含みます。筋トレセッションの `encounter` は保存済み遭遇結果です。IndexedDBのコンテンツ本体とは分離されています。

@@ -1,0 +1,168 @@
+import { meets } from './conditions.mjs';
+import { finishScenario, scenarioAvailable } from './social.mjs';
+import { socialOf, writableSocial } from './social-state.mjs';
+import { button, createMedia, field, node, options } from './content-view.mjs';
+
+export function mountNovel(host, library, entry, player, save, allow, close) {
+  const media = createMedia(library);
+  const scenes = entry.data.scenes;
+  const savedIndex = scenes.findIndex(scene => scene.id === socialOf(player()).bookmarks[entry.id]);
+  const allowed = scene => scene && meets(scene.unlock, player(), entry.id);
+  let index = savedIndex >= 0 && allowed(scenes[savedIndex]) ? savedIndex : 0;
+  let textTimer;
+  let autoTimer;
+  let disposed = false;
+  let busy = false;
+  let auto = false;
+  let fullText = false;
+  let musicId;
+  const audioHost = node('div', undefined, host);
+  const panel = node('div', undefined, host);
+
+  function clearTimers() {
+    clearInterval(textTimer);
+    clearTimeout(autoTimer);
+  }
+
+  function move(next) {
+    if (busy || !allowed(scenes[next])) return;
+    persist(async () => {
+      if (!await save(draft => {
+        if (!scenarioAvailable(entry, draft) || !meets(scenes[next].unlock, draft, entry.id)) return false;
+        Object.defineProperty(writableSocial(draft).bookmarks, entry.id,
+          { value: scenes[next].id, configurable: true, enumerable: true, writable: true });
+        return true;
+      }) || disposed) return;
+      index = next;
+      draw();
+    });
+  }
+
+  async function persist(action) {
+    if (busy || disposed) return;
+    busy = true;
+    try { await action(); }
+    finally { busy = false; }
+  }
+
+  function showTrack(area, id, loop = false) {
+    const track = media.show(area, id, allow);
+    if (!track || track.tagName !== 'AUDIO') return;
+    track.volume = socialOf(player()).volume;
+    track.loop = loop;
+    track.play()?.catch(() => {});
+  }
+
+  function draw() {
+    clearTimers();
+    panel.replaceChildren();
+    const scene = scenes[index];
+    node('h3', entry.name, panel);
+    const stage = node('div', undefined, panel);
+    stage.className = 'novel-stage' + (scene.transition === 'fade' ? ' novel-fade' : '');
+    const background = media.show(stage, scene.background, allow);
+    if (background) background.className = 'novel-background';
+    if (scene.cast) {
+      for (const sprite of scene.cast) {
+        const character = media.resolve(sprite.character);
+        if (!character || !allow(character)) continue;
+        const portrait = media.show(stage, sprite.expression ?? sprite.pose ?? sprite.portrait ?? character.data.portrait, allow);
+        if (portrait) portrait.className = 'novel-sprite novel-' + sprite.position;
+      }
+    } else {
+      media.show(stage, scene.expression ?? scene.pose ?? scene.portrait, allow);
+    }
+    media.show(stage, scene.illustration, allow);
+    if (musicId !== scene.bgm) {
+      musicId = scene.bgm;
+      audioHost.replaceChildren();
+      showTrack(audioHost, musicId, true);
+    }
+    const effects = node('div', undefined, panel);
+    showTrack(effects, scene.sound);
+    showTrack(effects, scene.voice);
+    const speaker = media.resolve(scene.speaker);
+    if (speaker && allow(speaker)) node('p', speaker.name, panel);
+    node('small', `${index + 1} / ${scenes.length}`, panel);
+    const line = node('button', undefined, panel);
+    line.type = 'button';
+    line.className = 'novel-line';
+    line.setAttribute('aria-label', '台詞を進める');
+    const chars = Array.from(scene.text);
+    let shown = 0;
+    const delay = socialOf(player()).speed;
+    fullText = delay === 0;
+    function reveal() {
+      clearInterval(textTimer);
+      line.textContent = scene.text;
+      fullText = true;
+      if (auto && allowed(scenes[index + 1])) autoTimer = setTimeout(() => move(index + 1), 1600);
+    }
+    if (fullText) reveal();
+    else textTimer = setInterval(() => {
+      line.textContent = chars.slice(0, ++shown).join('');
+      if (shown >= chars.length) reveal();
+    }, delay);
+    line.addEventListener('click', () => fullText ? move(index + 1) : reveal());
+    // 既存シナリオの分岐データは引き続き利用できる。
+    for (const choice of scene.choices ?? []) {
+      if (meets(choice.unlock, player(), entry.id)) button(panel, choice.label, () => move(scenes.findIndex(item => item.id === choice.next)));
+    }
+    if (allowed(scenes[index + 1])) button(panel, '次へ', () => move(index + 1));
+    else if (index + 1 < scenes.length) node('p', '次のシーンは未解放です。', panel);
+    else button(panel, '読み終える', () => persist(async () => {
+      if (await save(draft => meets(scene.unlock, draft, entry.id) && finishScenario(library.entries, draft, entry)) && !disposed) {
+        close('シナリオを読み終えました。');
+      }
+    }));
+    const autoplay = button(panel, auto ? 'オート停止' : 'オート再生', () => {
+      auto = !auto;
+      autoplay.textContent = auto ? 'オート停止' : 'オート再生';
+      clearTimeout(autoTimer);
+      if (auto && fullText && allowed(scenes[index + 1])) autoTimer = setTimeout(() => move(index + 1), 1600);
+    });
+    button(panel, 'スキップ', () => {
+      let next = index;
+      while (allowed(scenes[next + 1])) next++;
+      if (next > index) move(next); else reveal();
+    });
+    const log = node('details', undefined, panel);
+    node('summary', 'バックログ', log);
+    log.addEventListener('toggle', () => {
+      const summary = log.querySelector('summary');
+      log.replaceChildren(summary);
+      if (!log.open) return;
+      for (const shownScene of scenes.slice(0, index + 1).filter(allowed)) {
+        const character = media.resolve(shownScene.speaker);
+        node('p', (character && allow(character) ? character.name + '　' : '') + shownScene.text, log);
+      }
+    });
+    const speed = field(panel, '文字表示速度', 'select');
+    options(speed, [['0', '一括表示'], ['15', '速い'], ['25', '標準'], ['55', 'ゆっくり']]);
+    speed.value = String(delay);
+    speed.addEventListener('change', () => persist(async () => {
+      if (await save(draft => { writableSocial(draft).speed = Number(speed.value); return true; }) && !disposed) draw();
+    }));
+    const volume = field(panel, '音量');
+    volume.type = 'range';
+    volume.min = '0';
+    volume.max = '1';
+    volume.step = '0.1';
+    volume.value = String(socialOf(player()).volume);
+    volume.addEventListener('input', () => {
+      for (const audio of host.querySelectorAll('audio,video')) audio.volume = Number(volume.value);
+    });
+    volume.addEventListener('change', () => persist(() => save(draft => {
+      writableSocial(draft).volume = Number(volume.value);
+      return true;
+    })));
+    button(panel, '一覧へ戻る', () => close());
+  }
+  draw();
+  return () => {
+    disposed = true;
+    clearTimers();
+    for (const audio of host.querySelectorAll('audio,video')) audio.pause();
+    media.clear();
+  };
+}

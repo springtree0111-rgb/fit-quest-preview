@@ -1,14 +1,15 @@
-import { catalog } from './catalog.mjs';
+import { activities, dialogueContexts } from './social-state.mjs';
+import { catalog, muscles } from './catalog.mjs';
 import { day, identifier, integer, record, referenceConditions, validCondition } from './conditions.mjs';
 
-export const APP_VERSION = '0.4.0';
+export const APP_VERSION = '0.5.0';
 export const MAX_PACKAGE_BYTES = 24 * 1024 * 1024;
 export const TYPES = {
   character: 'キャラクター', profile: 'プロフィール', portrait: '立ち絵・表情・ポーズ',
   dialogue: '会話', encouragement: '応援', scenario: 'シナリオ', illustration: 'イベントイラスト',
   outfit: '衣装', accessory: 'アクセサリー', background: '背景', media: '音声・動画・画像素材',
   quest: 'クエスト', adventure: '冒険イベント', item: 'アイテム', reward: '報酬',
-  seasonal: '季節イベント', form: 'フォーム解説',
+  seasonal: '季節イベント', form: 'フォーム解説', relationship: 'キャラクター進行設定',
 };
 export const VISIBILITY = {
   public: '常時公開', existence: '存在のみ公開', hint: 'ヒントのみ公開',
@@ -31,7 +32,7 @@ function compareVersions(a, b) {
 const visual = ['portrait', 'illustration', 'background'];
 const mediaFields = { portrait: ['portrait'], illustration: ['illustration'], background: ['background'], bgm: ['media'], sound: ['media'], voice: ['media'] };
 const references = {
-  character: ['character'], speaker: ['character'], profile: ['profile'], asset: ['media'],
+  character: ['character'], outfit: ['outfit'], event: ['seasonal'], speaker: ['character'], profile: ['profile'], asset: ['media'],
   expression: ['portrait'], pose: ['portrait'], ...mediaFields,
 };
 const audioSlots = new Set(['bgm', 'sound', 'voice']);
@@ -39,19 +40,49 @@ const typedRefs = data => Object.entries(references).every(([key]) => optional(d
 const rewards = value => list(value, identifier, 100);
 const condition = value => optional(value, validCondition);
 const scene = value => record(value) && identifier(value.id) && text(value.text) && typedRefs(value) &&
-  condition(value.unlock) && optional(value.rewards, rewards) && optional(value.choices, choices => list(choices, choice =>
+  condition(value.unlock) && optional(value.transition, mode => ['none', 'fade'].includes(mode)) &&
+  optional(value.cast, cast => list(cast, sprite => record(sprite) &&
+    identifier(sprite.character) && typedRefs(sprite) && ['left', 'center', 'right'].includes(sprite.position), 6)) &&
+  optional(value.rewards, rewards) && optional(value.choices, choices => list(choices, choice =>
     record(choice) && name(choice.label) && identifier(choice.next) && condition(choice.unlock), 20));
 const asset = data => MIME.includes(data.mime) && ['public', 'local'].includes(data.scope) &&
   typeof data.base64 === 'string' && data.base64.length >= 4 && data.base64.length <= 16 * 1024 * 1024 &&
   data.base64.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(data.base64);
 
+const rate = n => Number.isFinite(n) && n >= 0 && n <= 1;
+const weight = n => Number.isFinite(n) && n > 0 && n <= 10000;
+const thresholds = items => list(items, item => record(item) && integer(item.min) &&
+  optional(item.label, name) && optional(item.rewards, rewards), 100);
+function validRelationship(data) {
+  return identifier(data.character) && optional(data.initial, boolean) && optional(data.legacy, boolean) &&
+    integer(data.bondStep) && data.bondStep > 0 && condition(data.partner) &&
+    optional(data.home, home => record(home) && typedRefs(home) && optional(home.greeting, text)) &&
+    optional(data.gains, gains => record(gains) && Object.entries(gains).every(([key, gain]) =>
+      activities.includes(key) && record(gain) && integer(gain.affinity) && gain.affinity <= 100 &&
+      integer(gain.xp) && gain.xp <= 10000)) &&
+    optional(data.stages, stages => thresholds(stages) && stages.every(stage => stage.min <= 100 && name(stage.label))) &&
+    optional(data.bondRewards, thresholds) &&
+    optional(data.encounter, encounter => record(encounter) && condition(encounter.when) &&
+      condition(encounter.force) && rate(encounter.chance) && weight(encounter.weight) &&
+      integer(encounter.pity) && encounter.pity > 0 && encounter.pity <= 1000);
+}
+
 function validPayload(type, data) {
   if (!record(data) || !typedRefs(data) || !optional(data.description, text) ||
       !optional(data.text, text) || !condition(data.participation) || !optional(data.rewards, rewards)) return false;
+  if (type === 'relationship') return validRelationship(data);
   if (type === 'media') return asset(data);
   if (type === 'dialogue') return identifier(data.character) && nameOrLong(data.text) &&
-    optional(data.weight, weight => Number.isFinite(weight) && weight > 0 && weight <= 10000);
-  if (type === 'encouragement' || type === 'profile') return nameOrLong(data.text);
+    optional(data.weight, weight) && optional(data.partnerOnly, boolean) &&
+    optional(data.contexts, contexts => list(contexts, key => dialogueContexts.includes(key), 16) && contexts.length > 0) &&
+    optional(data.muscle, value => muscles.includes(value)) &&
+    optional(data.exercise, value => integer(value) && value < catalog.length) &&
+    (!data.contexts?.includes('outfit') || identifier(data.outfit)) &&
+    (!data.contexts?.includes('seasonal') || identifier(data.event));
+  if (type === 'profile') return nameOrLong(data.text) && optional(data.age, age => integer(age) && age >= 18) &&
+    ['bodyType', 'temperament', 'speechStyle', 'romanceStyle', 'occupation', 'fantasyRole']
+      .every(key => optional(data[key], text));
+  if (type === 'encouragement') return nameOrLong(data.text);
   if (visual.includes(type)) return identifier(data.asset);
   if (type === 'form') return integer(data.exercise) && data.exercise < catalog.length && nameOrLong(data.text);
   if (type === 'scenario') return list(data.scenes, scene, 200) && data.scenes.length > 0 &&
@@ -110,10 +141,18 @@ export function validateLibrary(library) {
     checkCondition(entry.unlock);
     checkCondition(entry.reveal);
     checkFields(entry.data, visual.includes(entry.type));
+    if (entry.type === 'relationship') {
+      checkCondition(entry.data.partner);
+      checkCondition(entry.data.encounter?.when);
+      checkCondition(entry.data.encounter?.force);
+      if (entry.data.home) checkFields(entry.data.home);
+      for (const stage of [...(entry.data.stages ?? []), ...(entry.data.bondRewards ?? [])]) checkFields(stage);
+    }
     if (entry.type !== 'scenario') continue;
     const ids = new Set(entry.data.scenes.map(item => item.id));
     for (const item of entry.data.scenes) {
       checkFields(item);
+      item.cast?.forEach(sprite => checkFields(sprite));
       checkCondition(item.unlock);
       for (const choice of item.choices ?? []) {
         if (!ids.has(choice.next)) throw new Error('分岐先のシーンが存在しません。');
@@ -136,7 +175,8 @@ export function parsePackage(raw) {
   if (!record(pkg) || pkg.format !== 'fitquest-content' || pkg.schemaVersion !== 1 ||
       !identifier(pkg.id) || !version(pkg.version) || !record(pkg.app) ||
       !version(pkg.app.min) || !version(pkg.app.max) ||
-      compareVersions(APP_VERSION, pkg.app.min) < 0 || compareVersions(APP_VERSION, pkg.app.max) > 0 ||
+      compareVersions(pkg.app.min, pkg.app.max) > 0 || compareVersions(APP_VERSION, pkg.app.min) < 0 ||
+      (compareVersions(APP_VERSION, pkg.app.max) > 0 && pkg.app.max !== '0.4.0') ||
       !list(pkg.entries, validEntry, 2000)) throw new Error('パッケージ形式、対応バージョン、必須項目を確認してください。');
   if (new Set(pkg.entries.map(entry => entry.id)).size !== pkg.entries.length) throw new Error('コンテンツIDが重複しています。');
   return pkg;
@@ -181,9 +221,17 @@ export function publicLibrary(library) {
     fromCondition(entry.unlock);
     fromCondition(entry.data.participation);
     fromFields(entry.data);
+    if (entry.type === 'relationship') {
+      fromCondition(entry.data.partner);
+      fromCondition(entry.data.encounter?.when);
+      fromCondition(entry.data.encounter?.force);
+      if (entry.data.home) fromFields(entry.data.home);
+      for (const stage of [...(entry.data.stages ?? []), ...(entry.data.bondRewards ?? [])]) fromFields(stage);
+    }
     if (entry.type === 'scenario') {
       for (const scene of entry.data.scenes) {
         fromFields(scene);
+        scene.cast?.forEach(fromFields);
         fromCondition(scene.unlock);
         for (const choice of scene.choices ?? []) fromCondition(choice.unlock);
       }

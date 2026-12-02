@@ -1,3 +1,4 @@
+import { validEncounter, validSocial } from './social-state.mjs';
 import { validProgress } from './conditions.mjs';
 import { catalog, muscles, outfits, programs } from './catalog.mjs';
 
@@ -55,6 +56,7 @@ export function validateState(state) {
       !byExercise(state.last, value => array(value, set) && value.length > 0) ||
       !byExercise(state.tempo, validTempo) || !validRate(state.voiceRate)) return false;
 
+  if (state.social !== undefined && !validSocial(state.social)) return false;
   if (state.contentProgress !== undefined && !validProgress(state.contentProgress)) return false;
 
   return array(state.owned, value => count(value) && value < outfits.length) &&
@@ -68,7 +70,8 @@ export function validateState(state) {
       count(value.sets) && value.sets === value.details.length && value.sets > 0) &&
     (state.session === null || (object(state.session) && program(state.session.program) &&
       array(state.session.ids, id) && new Set(state.session.ids).size === state.session.ids.length &&
-      array(state.session.sets, performed) && string(state.session.note)));
+      array(state.session.sets, performed) && string(state.session.note) &&
+      (state.session.encounter == null || validEncounter(state.session.encounter))));
 }
 
 export function decode(raw, allowLegacy = true) {

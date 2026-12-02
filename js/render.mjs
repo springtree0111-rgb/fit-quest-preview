@@ -1,3 +1,5 @@
+import { progressOf } from './conditions.mjs';
+import { socialOf } from './social-state.mjs';
 import { catalog, outfits, phases, programs } from './catalog.mjs';
 import { power, trainer } from './adventure.mjs';
 import { exerciseStats } from './workout.mjs';
@@ -80,17 +82,20 @@ ${escape(session.note)}</textarea></label>
 }
 
 function exchange(state) {
+  if (socialOf(state).privacy) return '<section><h2>交流</h2><p>プライバシーモードが有効です。</p></section>';
   const { bondXp, message } = trainer(state);
   return `<section><h2>専属トレーナー（仮）</h2><div class="avatar">♟</div>
     <p>親密度 ${state.aff}/100</p><progress aria-label="親密度" max="100" value="${state.aff}"></progress>
     <p>絆 EXP ${bondXp}</p><p>「${message}」</p></section>
-    <section><h2>その他の出会い</h2><p>？？？ — 正式な登場人物は未収録</p></section><section id="content-host"></section>`;
+    <section id="content-host"></section>`;
 }
 
 function forest(state) {
   return `<section><h2>訓練の森</h2><p>筋トレで得た能力を使う簡易冒険。</p>
     <p>戦力 ${power(state)} / 20</p>${button('冒険に出る', 'adventure', '', 'primary')}
-    <p>クリア回数 ${state.adventures}</p></section>`;
+    <p>クリア回数 ${state.adventures}</p>
+    ${!socialOf(state).privacy && progressOf(state).partner ? button('冒険前の会話', 'adventureBefore') : ''}</section>
+    ${socialOf(state).privacy ? '' : '<section id="content-host" hidden></section>'}`;
 }
 
 function collection(state) {
@@ -101,7 +106,7 @@ function collection(state) {
   return `<section><h2>未確認報酬</h2>${rewards || '報酬なし'}</section>
     <section><h2>ショップ</h2>${shop}<small>衣装画像・着せ替えは未実装</small></section>
     <section><h2>クエスト</h2><p>初回筋トレ：${Math.min(state.visits, 1)}/1</p>
-    <p>累計5回：${Math.min(state.visits, 5)}/5</p><small>クエスト個別報酬は未実装</small></section>`;
+    <p>累計5回：${Math.min(state.visits, 5)}/5</p><small>クエスト個別報酬は未実装</small></section>${socialOf(state).privacy ? '' : '<section id="content-host"></section>'}`;
 }
 
 function settings(state) {
@@ -110,7 +115,8 @@ function settings(state) {
     ${button('適用', 'mult')}</p>
     <p>${field('読み上げ速度', 'voice-rate', state.voiceRate, `min="${RATE_MIN}" max="${RATE_MAX}" step="any"`)}
     ${button('適用', 'voiceRate')}</p>` : ''}
-    ${button('コンテンツ管理', 'go', 'コンテンツ管理')}
+    ${state ? button(socialOf(state).privacy ? 'プライバシーモードを解除' : 'プライバシーモードを有効にする', 'privacy') : ''}
+    ${!state || !socialOf(state).privacy ? button('コンテンツ管理', 'go', 'コンテンツ管理') : ''}
     ${button(state ? 'バックアップ出力' : '元の保存データを出力', 'backup')}
     <p><label>JSONバックアップを取り込む <input id="restore" type="file" accept=".json,application/json"></label></p>
     ${state ? button('試作品データ初期化', 'reset') : ''}
@@ -121,19 +127,32 @@ const pages = { ホーム: home, 筋トレ: workout, 交流: exchange, 冒険: f
 const icons = ['⌂', '▥', '♡', '⚔', '▧'];
 const $ = id => document.getElementById(id);
 
-export function render(state, tab, notice, preserveDetails = false) {
+export function render(state, tab, notice, preserveDetails = false, entries = []) {
   const details = preserveDetails ?
     [...$('view').querySelectorAll('details[open]')].map(element => element.dataset.detail) : [];
   $('notice').textContent = notice;
   $('notice').hidden = !notice;
-  $('timerbar').hidden = tab !== '筋トレ' || !state?.session;
+  const encounter = state?.session?.encounter;
+  const privacy = state && socialOf(state).privacy;
+  const meeting = tab === '筋トレ' && encounter?.pending && !privacy;
+  $('timerbar').hidden = tab !== '筋トレ' || !state?.session || Boolean(meeting);
   $('balance').textContent = state ? state.pt + ' PT' : '';
   $('nav').innerHTML = state ? Object.keys(pages).map((name, id) =>
     `<button type="button" class="${tab === name ? 'active' : ''}" data-action="go" data-id="${name}"
     ${tab === name ? 'aria-current="page"' : ''}><b aria-hidden="true">${icons[id]}</b>${name}</button>`).join('') : '';
-  $('view').innerHTML = tab === 'コンテンツ管理'
+  if (meeting) {
+    const character = entries.find(item => item.id === encounter.character && item.enabled && !item.deleted);
+    const dialogue = entries.find(item => item.id === encounter.dialogue && item.enabled && !item.deleted);
+    $('view').innerHTML = `<section><h2>${encounter.first ? '初対面' : '再会'}</h2>
+      ${character ? `<p>${escape(character.name)}</p>` : ''}
+      ${dialogue && character ? `<p>${escape(dialogue.data.text)}</p>` : ''}
+      ${button('筋トレへ進む', 'continueWorkout')}${button('演出をスキップ', 'continueWorkout')}</section>`;
+    return;
+  }
+  $('view').innerHTML = tab === 'コンテンツ管理' && !privacy
     ? `<section>${button('設定へ戻る', 'go', '設定')}<div id="content-host"></div></section>`
-    : tab === '設定' || !state ? settings(state) : pages[tab](state);
+    : tab === '設定' || tab === 'コンテンツ管理' || !state ? settings(state) : pages[tab](state);
+  if (privacy && tab === 'ホーム') $('content-host')?.remove();
   for (const element of $('view').querySelectorAll('details')) {
     element.open = details.includes(element.dataset.detail);
   }

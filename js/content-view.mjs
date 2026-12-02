@@ -61,6 +61,7 @@ export function createMedia(library) {
       if (kind === 'image') element.alt = entry.name;
       else { element.controls = true; element.preload = 'none'; }
       element.src = urls.get(asset.id);
+      return element;
     },
   };
 }

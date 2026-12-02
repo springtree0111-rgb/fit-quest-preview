@@ -1,19 +1,47 @@
+import { mountNovel } from './novel.mjs';
+import { attendEvent, eventAvailable, characterMet, characterRules, discoverCharacterContent, improveRelationship, partnerAllowed, scenarioAvailable, selectSocialDialogue, setPartner, remember, recordDialogue } from './social.mjs';
+import { personOf, socialOf, writableSocial } from './social-state.mjs';
+import { mountMemories, publicContent } from './social-view.mjs';
 import { meets, progressOf, writableProgress } from './conditions.mjs';
 import { chooseDialogue, drawTickets, markRead, markUnlocked, playable, presentation, unlocked } from './content-game.mjs';
 import { button, createMedia, node } from './content-view.mjs';
 
 const collectable = new Set(['item', 'outfit', 'accessory', 'reward']);
 const discoverable = new Set(['character', 'profile', 'scenario', 'portrait', 'illustration', 'background', 'media', ...collectable]);
-const listed = new Set(['character', 'scenario', ...collectable]);
+const listed = new Set(['character', 'scenario', 'seasonal', ...collectable]);
 
 export function mountContentPlay(host, library, player, save) {
   const { entries } = library;
   const media = createMedia(library);
   let busy = false;
-  let playing;
+  let cleanNovel;
+  let cleanMemories;
+  let detail;
   let message = '';
-  let dialogue;
-  const active = entry => presentation(entry, player()) === 'full';
+  const lastEvent = socialOf(player()).lastEvent;
+  let dialogue = entries.find(entry => entry.id === lastEvent?.dialogue && publicContent(entries, entry, player()));
+  const active = entry => publicContent(entries, entry, player());
+  function launch(entry) {
+    const state = player();
+    if (!active(entry) || !scenarioAvailable(entry, state)) return;
+    const bookmark = entry.data.scenes.find(scene => scene.id === socialOf(state).bookmarks[entry.id]);
+    if (![bookmark, entry.data.scenes[0]].some(scene => scene && meets(scene.unlock, state, entry.id))) {
+      message = '閲覧できる場面がありません。';
+      if (library.memoriesOnly) node('p', message, host); else show();
+      return;
+    }
+    cleanMemories?.();
+    host.replaceChildren();
+    cleanNovel = mountNovel(host, library, entry, player, save, active, text => {
+      cleanNovel?.();
+      cleanNovel = undefined;
+      message = text ?? '';
+      if (library.memoriesOnly) {
+        host.replaceChildren();
+        cleanMemories = mountMemories(host, library, player, launch);
+      } else show();
+    });
+  }
   const buttonFor = (area, label, action) => button(area, label, async () => {
     if (busy) return;
     busy = true;
@@ -27,55 +55,30 @@ export function mountContentPlay(host, library, player, save) {
     node('h2', 'コンテンツ', host);
     const status = node('p', message, host);
     status.setAttribute('role', 'status');
-    if (playing) {
-      const { entry, index } = playing;
-      const scene = entry.data.scenes[index];
-      node('h3', entry.name, host);
-      const speaker = media.resolve(scene.speaker);
-      if (speaker && active(speaker)) node('p', speaker.name, host);
-      node('p', scene.text, host);
-      for (const key of ['background', 'portrait', 'expression', 'pose', 'illustration', 'bgm', 'sound', 'voice']) {
-        media.show(host, scene[key], active);
-      }
-      function openScene(next) {
-        if (!meets(entry.data.scenes[next].unlock, player(), entry.id)) {
-          message = '次のシーンは未解放です。';
-          show();
-          return;
-        }
-        message = '';
-        playing.index = next;
-        show();
-      }
-      for (const choice of scene.choices ?? []) {
-        if (meets(choice.unlock, player(), entry.id)) {
-          button(host, choice.label, () => openScene(entry.data.scenes.findIndex(item => item.id === choice.next)));
-        }
-      }
-      if (index + 1 < entry.data.scenes.length) button(host, '次へ', () => openScene(index + 1));
-      else buttonFor(host, '読み終える', async () => {
-        const saved = await save(draft => {
-          if (!playable(entry, draft) || !meets(scene.unlock, draft, entry.id)) return false;
-          markRead(entry, draft);
-          return true;
-        });
-        if (!saved) return;
-        playing = undefined;
-        message = 'シナリオを読み終えました。';
+    const social = socialOf(player());
+    if (social.notices.some(id => entries.some(entry => entry.id === id && active(entry)))) {
+      node('p', '新しいイベント・報酬があります。', host);
+      buttonFor(host, '通知を確認済みにする', async () => {
+        await save(draft => { writableSocial(draft).notices = []; return true; });
         show();
       });
-      button(host, '一覧へ戻る', () => { playing = undefined; message = ''; show(); });
-      return;
     }
     buttonFor(host, '新しいコンテンツを探す', async () => {
       let count = 0;
       const saved = await save(draft => {
         const changed = drawTickets(entries, draft);
         for (const entry of entries) {
-          if (discoverable.has(entry.type) && !unlocked(entry, draft) && playable(entry, draft)) {
-            markUnlocked(entry, draft);
-            count++;
+          if (!discoverable.has(entry.type) || unlocked(entry, draft) || !playable(entry, draft)) continue;
+          if (entry.type === 'character' && characterRules(entries, entry.id) && !characterMet(entries, entry, draft)) continue;
+          const owner = entries.find(item => item.id === entry.data.character && item.type === 'character');
+          if (owner && !characterMet(entries, owner, draft)) continue;
+          markUnlocked(entry, draft);
+          if (entry.type === 'illustration') remember(entry, draft);
+          if (owner && ['scenario', 'illustration'].includes(entry.type)) {
+            const notices = writableSocial(draft).notices;
+            if (!notices.includes(entry.id)) notices.push(entry.id);
           }
+          count++;
         }
         return changed || count > 0;
       });
@@ -86,12 +89,14 @@ export function mountContentPlay(host, library, player, save) {
       let selected;
       const saved = await save(draft => {
         const changed = drawTickets(entries, draft);
-        selected = chooseDialogue(entries, draft, Math.random, speakerId);
-        if (!selected) return changed;
-        const character = entries.find(item => item.id === selected.data.character);
-        markUnlocked(character, draft);
-        markRead(selected, draft);
-        writableProgress(draft).lastDialogue = selected.id;
+        const candidates = entries.filter(entry => entry.type !== 'dialogue' || (
+          entries.some(character => character.id === entry.data.character && characterMet(entries, character, draft))));
+        const preview = chooseDialogue(candidates, draft, Math.random, speakerId, ['outfit', 'seasonal', 'rest']);
+        if (!preview) return changed;
+        const gains = improveRelationship(entries, draft, preview.data.character, 'talk');
+        selected = (gains.length ? selectSocialDialogue(candidates, draft, preview.data.character, gains) : null) ??
+          recordDialogue(preview, draft);
+        discoverCharacterContent(entries, draft, preview.data.character);
         return true;
       });
       dialogue = saved ? selected : undefined;
@@ -107,8 +112,12 @@ export function mountContentPlay(host, library, player, save) {
     }
     for (const entry of entries.filter(item => listed.has(item.type))) {
       const state = player();
-      const visible = presentation(entry, state);
-      if (visible === 'hidden') continue;
+      const visible = active(entry) ? 'full' : presentation(entry, state);
+      const owner = entries.find(item => item.id === entry.data.character && item.type === 'character');
+      const unmet = entry.type === 'character' ? !characterMet(entries, entry, state) :
+        owner && !characterMet(entries, owner, state);
+      if (visible === 'hidden' || (unmet && visible === 'full') ||
+          (entry.type === 'seasonal' && !eventAvailable(entry, state))) continue;
       if (visible !== 'full') {
         node('p', visible === 'hint' ? (entry.hint || 'ヒントはありません。') : '未解放コンテンツ', host);
         continue;
@@ -116,28 +125,82 @@ export function mountContentPlay(host, library, player, save) {
       const area = node('article', undefined, host);
       node('h3', entry.name, area);
       if (entry.data.description) node('p', entry.data.description, area);
-      if (entry.type === 'character' && playable(entry, state)) {
-        const profile = media.resolve(entry.data.profile);
-        if (profile && active(profile)) node('p', profile.data.text, area);
+      if (entry.type === 'character' && active(entry)) {
+        button(area, detail === entry.id ? '詳細を閉じる' : 'プロフィール・交流履歴', () => {
+          detail = detail === entry.id ? undefined : entry.id;
+          show();
+        });
+        if (detail === entry.id) {
+          const profile = media.resolve(entry.data.profile);
+          if (profile && (!profile.data.character || profile.data.character === entry.id) &&
+              (active(profile) || meets(profile.unlock, state, profile.id))) {
+            node('p', profile.data.text, area);
+            const fields = { age: '年齢', bodyType: '体型', temperament: '性格', speechStyle: '口調',
+              romanceStyle: '恋愛でのアプローチ', occupation: '職業', fantasyRole: 'ファンタジーでの役割' };
+            for (const [key, label] of Object.entries(fields)) {
+              if (profile.data[key] !== undefined) node('p', label + '　' + profile.data[key], area);
+            }
+          }
+          const stats = personOf(state, entry.id);
+          const stages = characterRules(entries, entry.id)?.stages ?? [];
+          const stage = stages.filter(item => item.min <= stats.affinity).sort((a, b) => b.min - a.min)[0];
+          node('p', `親密度 ${stats.affinity} / 100 · 絆レベル ${stats.level} · 絆EXP ${stats.xp}`, area);
+          if (stage) node('p', stage.label, area);
+          for (const kind of stats.events.slice(-8).reverse()) {
+            const labels = { encounter: '遭遇', train: '筋トレ', finish: '筋トレ完了', talk: '日常交流',
+              story: 'シナリオ', adventure: '冒険', event: 'イベント' };
+            node('p', kind.date + ' · ' + labels[kind.kind], area);
+          }
+          for (const item of entries.filter(item => item.data.character === entry.id && active(item))) {
+            if (item.type === 'scenario' && scenarioAvailable(item, state)) {
+              button(area, item.name + 'を読む', () => launch(item));
+            }
+            if (item.type === 'illustration' && Object.hasOwn(socialOf(state).memories, item.id)) {
+              button(area, item.name + 'を見る', () => media.show(area, item.id, active));
+            }
+          }
+        }
         media.show(area, entry.data.portrait, active);
         buttonFor(area, 'このキャラクターと話す', () => talk(entry.id));
         const selected = progressOf(state).partner === entry.id;
-        buttonFor(area, selected ? 'パートナーを解除' : 'パートナーに選択', async () => {
-          await save(draft => {
-            if (!playable(entry, draft)) return false;
-            markUnlocked(entry, draft);
-            writableProgress(draft).partner = selected ? null : entry.id;
-            return true;
+        if (selected || partnerAllowed(entries, state, entry)) {
+          buttonFor(area, selected ? 'パートナーを解除' : 'パートナーに選択', async () => {
+            if (await save(draft => setPartner(entries, draft, selected ? null : entry.id))) {
+              const event = socialOf(player()).lastEvent;
+              dialogue = entries.find(item => item.id === event?.dialogue);
+              show();
+            }
           });
-          show();
+        } else node('p', 'パートナー未解放', area);
+      }
+      if (entry.type === 'scenario' && active(entry) && scenarioAvailable(entry, state) &&
+          meets(entry.data.scenes[0].unlock, state, entry.id)) {
+        const resumed = Object.hasOwn(socialOf(state).bookmarks, entry.id);
+        button(area, resumed ? '続きを読む' : 'シナリオを読む', () => launch(entry));
+      }
+      if (entry.type === 'seasonal' && !progressOf(state).read.includes(entry.id)) {
+        buttonFor(area, 'イベントに参加', async () => {
+          if (await save(draft => attendEvent(entries, draft, entry))) {
+            message = 'イベントを思い出に登録しました。';
+            show();
+          }
         });
       }
-      if (entry.type === 'scenario' && playable(entry, state) && meets(entry.data.scenes[0].unlock, state, entry.id)) {
-        button(area, 'シナリオを読む', () => { playing = { entry, index: 0 }; message = ''; show(); });
-      }
       if (collectable.has(entry.type)) {
-        if (meets({ op: 'owned', id: entry.id }, state, entry.id)) node('p', '所持済み', area);
-        else if (playable(entry, state)) buttonFor(area, '受け取る', async () => {
+        if (meets({ op: 'owned', id: entry.id }, state, entry.id)) {
+          node('p', '所持済み', area);
+          if (entry.type === 'outfit') {
+            const worn = socialOf(state).worn === entry.id;
+            buttonFor(area, worn ? '着用を解除' : '衣装を着用扱いにする', async () => {
+              await save(draft => {
+                if (!meets({ op: 'owned', id: entry.id }, draft, entry.id)) return false;
+                writableSocial(draft).worn = worn ? null : entry.id;
+                return true;
+              });
+              show();
+            });
+          }
+        } else if (playable(entry, state)) buttonFor(area, '受け取る', async () => {
           await save(draft => {
             if (!playable(entry, draft) || meets({ op: 'owned', id: entry.id }, draft, entry.id)) return false;
             markRead(entry, draft);
@@ -150,6 +213,9 @@ export function mountContentPlay(host, library, player, save) {
       }
     }
   }
-  show();
-  return () => media.clear();
+  if (library.memoriesOnly) {
+    if (dialogue) node('p', dialogue.data.text, host);
+    cleanMemories = mountMemories(host, library, player, launch);
+  } else show();
+  return () => { cleanNovel?.(); cleanMemories?.(); media.clear(); };
 }

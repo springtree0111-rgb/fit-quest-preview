@@ -1,3 +1,7 @@
+import { chooseEncounter, discoverCharacterContent, improveRelationship, migrateSocial, selectSocialDialogue } from './social.mjs';
+import { socialOf, writableSocial } from './social-state.mjs';
+import { mountHomeSocial } from './social-view.mjs';
+import { progressOf } from './conditions.mjs';
 import { emptyLibrary, parsePackage, planImport } from './content-schema.mjs';
 import { openContentStore } from './content-store.mjs';
 import { mountManager } from './content-manager.mjs';
@@ -34,17 +38,35 @@ let writes = Promise.resolve();
 let contentLibrary = emptyLibrary();
 let unmountContent;
 let viewRevision = 0;
-const contentReady = fetch(new URL('../content/demo-v04.json', import.meta.url))
-  .then(response => {
-    if (!response.ok) throw new Error('初期コンテンツを取得できません。');
-    return response.text();
-  })
-  .then(raw => openContentStore(window.indexedDB, planImport(emptyLibrary(), parsePackage(raw)).next))
-  .then(async store => {
-    contentLibrary = await store.read();
+async function loadPackage(file) {
+  const response = await fetch(new URL('../content/' + file, import.meta.url));
+  if (!response.ok) throw new Error('初期コンテンツを取得できません。');
+  return parsePackage(await response.text());
+}
+const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('demo-v05.json')])
+  .then(async ([base, social]) => {
+    const store = await openContentStore(window.indexedDB, planImport(emptyLibrary(), base).next);
+    contentLibrary = await store.seed(social);
     return store;
-  })
-  .catch(() => null);
+  }).catch(() => null);
+contentReady.then(store => {
+  if (store && tab === '筋トレ' && snapshot.state?.session?.encounter?.pending) show();
+});
+
+function rememberContext(draft, character, contexts) {
+  writableSocial(draft).lastEvent = null;
+  if (!character) return;
+  const dialogue = selectSocialDialogue(contentLibrary.entries, draft, character, contexts);
+  if (dialogue) writableSocial(draft).lastEvent = { character, context: contexts[0], dialogue: dialogue.id };
+}
+
+function projectedPlayer() {
+  const current = snapshot.state ?? fresh();
+  if (socialOf(current).migrated) return current;
+  const projected = structuredClone(current);
+  migrateSocial(projected, contentLibrary.entries);
+  return projected;
+}
 
 function formTip(id, state) {
   return contentLibrary.entries.filter(entry => entry.type === 'form' && entry.data.exercise === id &&
@@ -55,7 +77,7 @@ function show(preserveDetails = false) {
   unmountContent?.();
   unmountContent = undefined;
   const revision = ++viewRevision;
-  render(snapshot.state, tab, notice, preserveDetails);
+  render(snapshot.state, tab, notice, preserveDetails, contentLibrary.entries);
   const host = $('content-host');
   if (!host) return;
   contentReady.then(async store => {
@@ -67,20 +89,31 @@ function show(preserveDetails = false) {
     try {
       contentLibrary = await store.read();
       if (revision !== viewRevision) return;
-      const player = () => snapshot.state ?? fresh();
+      const player = projectedPlayer;
+      const saveContent = async change => {
+        const saved = await save(draft => {
+          if (socialOf(draft).privacy) return false;
+          migrateSocial(draft, contentLibrary.entries);
+          return change(draft);
+        });
+        if (saved && snapshot.state) $('balance').textContent = snapshot.state.pt + ' PT';
+        return saved;
+      };
       if (tab === 'コンテンツ管理') {
         unmountContent = mountManager(host, store, player, library => { contentLibrary = library; });
-      } else if (tab === '交流') {
-        unmountContent = mountContentPlay(host, contentLibrary, player, async change => {
-          const saved = await save(change);
-          if (saved && snapshot.state) $('balance').textContent = snapshot.state.pt + ' PT';
-          return saved;
-        });
+      } else if (tab === '交流' || tab === 'コレクション') {
+        unmountContent = mountContentPlay(host, { ...contentLibrary, memoriesOnly: tab === 'コレクション' }, player, saveContent);
+      } else if (tab === '冒険') {
+        const event = socialOf(player()).lastEvent;
+        const line = contentLibrary.entries.find(entry => entry.id === event?.dialogue && entry.enabled && !entry.deleted);
+        if (line && event.context.startsWith('adventure')) host.textContent = line.data.text;
+        host.hidden = !host.textContent;
       } else if (tab === 'ホーム' && snapshot.state) {
         const message = contentLibrary.entries.find(entry => entry.type === 'encouragement' &&
           presentation(entry, player()) === 'full' && playable(entry, player()));
-        host.textContent = message?.data.text ?? '';
-        host.hidden = !message;
+        if (message) host.textContent = message.data.text;
+        host.hidden = false;
+        unmountContent = mountHomeSocial(host, contentLibrary, player, saveContent);
       }
     } catch {
       if (revision === viewRevision) host.textContent = 'コンテンツを読み込めません。';
@@ -171,7 +204,28 @@ async function update(action, id) {
       return;
     }
     case 'start':
-      if (await save(draft => startWorkout(draft, id))) guide.stop();
+      await contentReady;
+      if (await save(draft => {
+        if (!startWorkout(draft, id)) return false;
+        chooseEncounter(contentLibrary.entries, draft);
+        return true;
+      })) guide.stop();
+      break;
+    case 'continueWorkout':
+      if (!await save(draft => {
+        if (!draft.session?.encounter?.pending) return false;
+        draft.session.encounter.pending = false;
+        return true;
+      })) return;
+      break;
+    case 'privacy':
+      if (!await save(draft => {
+        const social = writableSocial(draft);
+        social.privacy = !social.privacy;
+        if (social.privacy && draft.session?.encounter) draft.session.encounter.pending = false;
+        return true;
+      })) return;
+      guide.stop();
       break;
     case 'record': {
       const stopsBeforeSave = stopCount;
@@ -203,7 +257,15 @@ async function update(action, id) {
       const note = value('daily');
       if (!await save(draft => {
         draft.session.note = note;
-        return finishWorkout(draft, today());
+        const character = draft.session.encounter?.character;
+        if (!finishWorkout(draft, today())) return false;
+        if (character) {
+          improveRelationship(contentLibrary.entries, draft, character, 'train');
+          const gained = improveRelationship(contentLibrary.entries, draft, character, 'finish');
+          discoverCharacterContent(contentLibrary.entries, draft, character);
+          rememberContext(draft, character, ['best', 'muscle', ...gained, 'gymAfter']);
+        }
+        return true;
       })) return;
       guide.stop();
       tab = 'コレクション';
@@ -253,10 +315,31 @@ async function update(action, id) {
       if (state.pt < outfits[id].cost) return alert('ポイント不足');
       if (!await save(draft => buyOutfit(draft, id))) return;
       break;
+    case 'adventureBefore': {
+      await contentReady;
+      if (await save(draft => {
+        const partner = progressOf(draft).partner;
+        if (socialOf(draft).privacy || !partner) return false;
+        const line = selectSocialDialogue(contentLibrary.entries, draft, partner, ['adventureBefore']);
+        if (!line) return false;
+        writableSocial(draft).lastEvent = { character: partner, context: 'adventureBefore', dialogue: line.id };
+        return true;
+      })) show();
+      return;
+    }
     case 'adventure': {
       const reason = adventureBlock(state);
       if (reason) return alert(reason);
-      if (!await save(adventure)) return;
+      await contentReady;
+      if (!await save(draft => {
+        if (!adventure(draft)) return false;
+        const partner = progressOf(draft).partner;
+        if (!socialOf(draft).privacy && partner) {
+          const gained = improveRelationship(contentLibrary.entries, draft, partner, 'adventure');
+          rememberContext(draft, partner, ['adventureAfter', ...gained]);
+        }
+        return true;
+      })) return;
       break;
     }
     case 'reset':
@@ -308,7 +391,7 @@ document.addEventListener('change', async event => {
     try {
       incoming = decode(await input.files[0].text());
     } catch {
-      alert('有効なFIT QUEST 0.2／0.3のJSONバックアップを選択してください。');
+      alert('有効なFIT QUEST 0.2〜0.5のJSONバックアップを選択してください。');
       return;
     }
     if (!confirm('バックアップでテスト環境のデータを置き換えますか？')) return;

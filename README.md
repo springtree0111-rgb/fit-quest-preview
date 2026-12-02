@@ -1,4 +1,4 @@
-# FIT QUEST 0.4 テスト環境
+# FIT QUEST 0.5 テスト環境
 
 筋トレを記録し、部位別経験値やポイントをためるブラウザアプリです。ビルドや外部APIは不要です。GitHub Pagesではリポジトリのルートを公開元に設定できます。
 
@@ -73,3 +73,13 @@ Linuxでブラウザのシステム依存パッケージが不足する場合は
 - [作成ガイド](docs/content-packages.md)
 - [サンプルJSON](content/demo-v04.json)
 - [共通条件判定](docs/conditions.md)
+
+## キャラクターと交流
+
+交流には初期トレーナーが登場します。他の人物とは筋トレ開始時に、条件に応じて出会います。ノベルは途中保存でき、読了した内容はコレクションの「思い出」から再閲覧できます。プライバシーモードは設定から選択できます。
+
+- [キャラクター仕様](docs/characters.md)
+- [遭遇仕様](docs/encounters.md)
+- [親密度・絆・パートナー仕様](docs/relationships.md)
+- [ビジュアルノベル仕様](docs/visual-novel.md)
+- [0.5 ダミーパッケージ](content/demo-v05.json)

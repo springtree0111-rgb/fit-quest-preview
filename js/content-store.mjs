@@ -1,4 +1,4 @@
-import { validateLibrary } from './content-schema.mjs';
+import { planImport, validateLibrary } from './content-schema.mjs';
 
 export const CONTENT_DB = 'fitquest-preview:content';
 
@@ -36,6 +36,15 @@ function contentStore(db, initial) {
     });
   }
   return {
+    seed: pkg => run('readwrite', (store, current) => {
+      if (Object.hasOwn(current.packages, pkg.id)) return current;
+      const oldIds = new Set(current.entries.map(entry => entry.id));
+      const next = planImport(current, { ...pkg, entries: pkg.entries.filter(entry => !oldIds.has(entry.id)) }).next;
+      next.revision = current.revision + 1;
+      store.put(current, 'backup');
+      store.put(next, 'current');
+      return next;
+    }),
     read: () => run('readonly', (_, current) => current),
     commit: (revision, candidate) => run('readwrite', (store, current) => {
       if (current.revision !== revision) throw new Error('別の画面で更新されました。管理画面を開き直してください。');

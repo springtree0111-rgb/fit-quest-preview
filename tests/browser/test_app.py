@@ -10,6 +10,8 @@ from playwright.sync_api import expect, sync_playwright
 
 
 ROOT = Path(__file__).resolve().parents[2]
+CONTENT_COUNT = sum(len(json.loads((ROOT / 'content' / file).read_text())['entries'])
+                    for file in ('demo-v04.json', 'demo-v05.json'))
 SAVE_KEY = "fitquest-preview:save"
 PRODUCTION_KEYS = ["fitquest-public-demo-v02", "fitquest-v03"]
 DUMMY_MEMO = "動作確認用メモ"
@@ -63,7 +65,14 @@ class BrowserTests(unittest.TestCase):
     def start(self):
         self.navigate("筋トレ")
         self.action("start", "上半身").click()
-        expect(self.page.locator("#w0")).to_be_visible()
+        self.enter_workout(self.page)
+
+    def enter_workout(self, page):
+        page.locator('#w0, [data-action="continueWorkout"]').first.wait_for()
+        skip = page.get_by_role("button", name="演出をスキップ")
+        if skip.count():
+            skip.click()
+        expect(page.locator("#w0")).to_be_visible()
 
     def record(self, weight, reps, count, item=0):
         self.page.locator(f"#w{item}").fill(weight)
@@ -104,14 +113,21 @@ class BrowserTests(unittest.TestCase):
                         self.assert_no_horizontal_overflow(page, tab)
                     self.navigate("設定", page)
                     self.navigate("コンテンツ管理", page)
-                    expect(page.get_by_text("登録 15件", exact=True)).to_be_visible()
+                    expect(page.get_by_text(f"登録 {CONTENT_COUNT}件", exact=True)).to_be_visible()
                     self.assert_no_horizontal_overflow(page, "コンテンツ管理")
                     self.navigate("筋トレ", page)
                     self.action("start", "上半身", page).click()
+                    self.enter_workout(page)
                     expect(page.locator("#timerbar")).to_be_visible()
                     self.assert_no_horizontal_overflow(page, "筋トレ実施中")
                     self.action("rest", 60, page).tap()
                     expect(page.locator("#clock")).to_contain_text("休憩")
+                    self.navigate("交流", page)
+                    story = page.locator("#content-host article").filter(has=page.get_by_role(
+                        "heading", name="ダミーノベル 1", exact=True))
+                    story.get_by_role("button", name="シナリオを読む").tap()
+                    expect(page.get_by_role("button", name="台詞を進める")).to_be_visible()
+                    self.assert_no_horizontal_overflow(page, "ビジュアルノベル")
                 finally:
                     context.close()
 
@@ -369,7 +385,7 @@ class BrowserTests(unittest.TestCase):
         page = page or self.page
         self.navigate("設定", page)
         self.navigate("コンテンツ管理", page)
-        expect(page.get_by_text("登録 15件", exact=True)).to_be_visible()
+        expect(page.get_by_text(f"登録 {CONTENT_COUNT}件", exact=True)).to_be_visible()
 
     def import_content(self, entries, version="1.0.0", page=None):
         page = page or self.page
@@ -390,19 +406,19 @@ class BrowserTests(unittest.TestCase):
         self.page.get_by_role("button", name="新規作成").click()
         editor = self.page.get_by_label("コンテンツJSON")
         entry = json.loads(editor.input_value())
-        entry["name"] = "<img src=x> ダミー"
+        entry["name"] = "<img src=x> 回帰用固有項目"
         editor.fill(json.dumps(entry))
         host.get_by_role("button", name="保存", exact=True).click()
-        expect(host.get_by_text("登録 16件", exact=True)).to_be_visible()
+        expect(host.get_by_text(f"登録 {CONTENT_COUNT + 1}件", exact=True)).to_be_visible()
         expect(host.get_by_text(entry["name"], exact=True)).to_have_count(0)
         self.page.once("dialog", lambda dialog: dialog.accept())
         host.get_by_role("button", name="ネタバレ防止を解除").click()
-        self.page.get_by_label("検索").fill("ダミー")
+        self.page.get_by_label("検索").fill("回帰用固有項目")
         card = host.locator("article")
         expect(card).to_have_count(1)
         expect(card.locator("img")).to_have_count(0)
         card.get_by_role("button", name="編集", exact=True).click()
-        entry["name"] = "ダミー編集済み"
+        entry["name"] = "回帰用固有項目 編集済み"
         editor.fill(json.dumps(entry))
         host.get_by_role("button", name="保存", exact=True).click()
         expect(card.get_by_role("heading")).to_have_text(entry["name"])
@@ -439,7 +455,7 @@ class BrowserTests(unittest.TestCase):
         expect(host.get_by_text(fixture[0]["name"])).to_have_count(0)
         self.page.once("dialog", lambda dialog: dialog.accept())
         host.get_by_role("button", name="件数を確認して取り込む").click()
-        expect(host.get_by_text("登録 16件", exact=True)).to_be_visible()
+        expect(host.get_by_text(f"登録 {CONTENT_COUNT + 1}件", exact=True)).to_be_visible()
         self.import_content(fixture)
         expect(host.get_by_role("status")).to_contain_text("登録済み")
         self.import_content([{**fixture[0], "data": {"asset": "missing-asset"}}], "1.0.1")
@@ -465,20 +481,21 @@ class BrowserTests(unittest.TestCase):
         self.assertIn(fixture[0], exported["entries"])
         self.page.once("dialog", lambda dialog: dialog.accept())
         host.get_by_role("button", name="更新前の状態に復元").click()
-        expect(host.get_by_text("登録 15件", exact=True)).to_be_visible()
+        expect(host.get_by_text(f"登録 {CONTENT_COUNT}件", exact=True)).to_be_visible()
         self.assertIsNone(self.save())
 
     def test_content_play_and_updated_unlock_retention(self):
         self.navigate("交流")
         host = self.page.locator("#content-host")
         expect(host.get_by_role("heading", name="コンテンツ", exact=True)).to_be_visible()
-        expect(host.get_by_text("テストトレーナー")).to_have_count(0)
+        expect(host.get_by_role("heading", name="テストトレーナー", exact=True)).to_be_visible()
+        expect(host.get_by_text("ダミーキャラクター B")).to_have_count(0)
         self.start()
         self.record("10", "8", 1)
         self.finish()
         self.navigate("交流")
         host.get_by_role("button", name="新しいコンテンツを探す").click()
-        expect(host.get_by_role("heading", name="テストトレーナー", exact=True)).to_be_visible()
+        expect(host.locator('article').get_by_role("heading", name="テストトレーナー", exact=True)).to_be_visible()
         expect(host.get_by_alt_text("テスト立ち絵")).to_be_visible()
         readings = []
         for index in range(2):
@@ -488,7 +505,8 @@ class BrowserTests(unittest.TestCase):
             if index:
                 expect(line).not_to_have_text(readings[-1])
             readings.append(line.inner_text())
-        host.get_by_role("button", name="シナリオを読む").click()
+        host.locator('article').filter(has=self.page.get_by_role('heading', name='テストシナリオ', exact=True)).get_by_role(
+            "button", name="シナリオを読む").click()
         expect(host.get_by_text("これは動作確認用の第1シーンです。")).to_be_visible()
         host.get_by_role("button", name="次へ").click()
         expect(host.get_by_text("第2シーンで確認を終了します。")).to_be_visible()
@@ -512,3 +530,109 @@ class BrowserTests(unittest.TestCase):
         updated = host.locator("article").filter(has=self.page.get_by_role("heading", name="更新されたテスト衣装"))
         expect(updated.get_by_text("所持済み")).to_be_visible()
         self.assertIn("demo-story", self.save()["contentProgress"]["read"])
+
+    def test_encounter_novel_memories_partner_and_privacy(self):
+        self.navigate("交流")
+        host = self.page.locator("#content-host")
+        trainer = host.locator("article").filter(has=self.page.get_by_role("heading", name="テストトレーナー", exact=True))
+        expect(trainer).to_be_visible()
+        expect(host.get_by_text("ダミーキャラクター B")).to_have_count(0)
+        expect(trainer.get_by_text("パートナー未解放")).to_be_visible()
+        self.navigate("筋トレ")
+        self.action("start", "上半身").click()
+        expect(self.page.get_by_role("heading", name="初対面")).to_be_visible()
+        expect(self.page.locator("#w0")).to_have_count(0)
+        encounter = self.save()["session"]["encounter"]
+        self.page.reload()
+        self.navigate("筋トレ")
+        expect(self.page.get_by_text("はじめまして。検証用の案内です。")).to_be_visible()
+        self.assertEqual(self.save()["session"]["encounter"], encounter)
+        self.enter_workout(self.page)
+        self.record("10", "8", 1)
+        self.finish()
+        self.navigate("交流")
+        story = host.locator("article").filter(has=self.page.get_by_role("heading", name="ダミーノベル 1", exact=True))
+        story.get_by_role("button", name="シナリオを読む").click()
+        expect(host.get_by_role("heading", name="ダミーノベル 1")).to_be_visible()
+        self.page.get_by_label("文字表示速度").select_option("0")
+        self.page.wait_for_function("(key) => JSON.parse(localStorage.getItem(key)).social.speed === 0", arg=SAVE_KEY)
+        line = host.get_by_role("button", name="台詞を進める")
+        expect(line).to_have_text("動作確認の短いノベルです。")
+        line.click()
+        expect(line).to_have_text("今日はここまで。休養も大切に。")
+        host.get_by_text("バックログ", exact=True).click()
+        expect(host.get_by_text("動作確認の短いノベルです。", exact=False)).to_be_visible()
+        self.page.reload()
+        self.navigate("交流")
+        story.get_by_role("button", name="続きを読む").click()
+        expect(line).to_have_text("今日はここまで。休養も大切に。")
+        host.get_by_role("button", name="読み終える").click()
+        expect(host.get_by_role("status")).to_contain_text("読み終えました")
+        award = self.save()["pt"]
+        self.assertIn("sample-story-reward-0", self.save()["contentProgress"]["owned"])
+        trainer.get_by_role("button", name="パートナーに選択").click()
+        expect(trainer.get_by_role("button", name="パートナーを解除")).to_be_visible()
+        self.navigate("コレクション")
+        story.get_by_role("button", name="読み返す").click()
+        host.get_by_role("button", name="スキップ", exact=True).click()
+        host.get_by_role("button", name="読み終える").click()
+        expect(story).to_be_visible()
+        self.assertEqual(self.save()["pt"], award)
+        self.navigate("ホーム")
+        self.page.get_by_label("ホームの表示").select_option("pair")
+        expect(host.get_by_role("heading", name="ツーショット")).to_be_visible()
+        expect(host.get_by_text("テストトレーナー", exact=True)).to_be_visible()
+        self.navigate("設定")
+        self.action("privacy").click()
+        expect(self.page.get_by_role("button", name="プライバシーモードを解除")).to_be_visible()
+        self.navigate("ホーム")
+        expect(self.page.get_by_text("テストトレーナー", exact=True)).to_have_count(0)
+        self.navigate("交流")
+        expect(self.page.get_by_text("プライバシーモードが有効です。")).to_be_visible()
+        expect(self.page.locator("#content-host")).to_have_count(0)
+        self.start()
+        self.assertIsNone(self.save()["session"]["encounter"])
+        self.navigate("設定")
+        with self.page.expect_download() as exported:
+            self.action("backup").click()
+        backup = exported.value.path().read_bytes()
+        self.assertEqual(json.loads(backup)["social"]["home"], "pair")
+        self.assertTrue(json.loads(backup)["social"]["privacy"])
+        self.action("privacy").click()
+        expect(self.page.get_by_role("button", name="プライバシーモードを有効にする")).to_be_visible()
+        self.page.once("dialog", lambda dialog: dialog.accept())
+        self.page.locator("#restore").set_input_files({
+            "name": "dummy-save.json", "mimeType": "application/json", "buffer": backup,
+        })
+        expect(self.page.locator("#notice")).to_contain_text("復元しました")
+        expect(self.page.get_by_role("button", name="プライバシーモードを解除")).to_be_visible()
+
+    def test_v04_catalog_and_player_upgrade_preserves_edits_and_progress(self):
+        self.manager()
+        original = json.loads((ROOT / "content" / "demo-v04.json").read_text())
+        original["entries"][0]["name"] = "既存セーブのダミートレーナー"
+        self.page.evaluate("""async ({ key, pkg }) => {
+            const { fresh } = await import('./js/storage.mjs');
+            const state = { ...fresh(), aff: 15, visits: 2, pt: 123, owned: [0] };
+            localStorage.setItem(key, JSON.stringify(state));
+            await new Promise((resolve, reject) => {
+                const request = indexedDB.open('fitquest-preview:content', 1);
+                request.onsuccess = () => {
+                    const db = request.result;
+                    const tx = db.transaction('library', 'readwrite');
+                    tx.objectStore('library').put({schemaVersion: 1, revision: 8, entries: pkg.entries,
+                        packages: {[pkg.id]: pkg.version}}, 'current');
+                    tx.oncomplete = () => { db.close(); resolve(); };
+                    tx.onabort = () => reject(tx.error);
+                };
+            });
+        }""", {"key": SAVE_KEY, "pkg": original})
+        self.page.reload()
+        self.navigate("交流")
+        card = self.page.locator("#content-host article").filter(has=self.page.get_by_role(
+            "heading", name="既存セーブのダミートレーナー", exact=True))
+        card.get_by_role("button", name="プロフィール・交流履歴").click()
+        expect(card.get_by_text("親密度 15 / 100 · 絆レベル 2 · 絆EXP 200")).to_be_visible()
+        expect(self.page.locator("#balance")).to_have_text("123 PT")
+        self.assertEqual(self.save()["owned"], [0])
+        self.manager()

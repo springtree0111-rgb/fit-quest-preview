@@ -1,0 +1,1533 @@
+{
+  "format": "fitquest-content",
+  "schemaVersion": 1,
+  "id": "demo-v05",
+  "version": "1.0.0",
+  "app": {
+    "min": "0.5.0",
+    "max": "0.5.0"
+  },
+  "entries": [
+    {
+      "id": "sample-rules-0",
+      "type": "relationship",
+      "name": "ダミー進行設定 1",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "initial": true,
+        "legacy": true,
+        "bondStep": 100,
+        "encounter": {
+          "chance": 1,
+          "weight": 1,
+          "pity": 3
+        },
+        "partner": {
+          "op": "all",
+          "conditions": [
+            {
+              "op": "characterAffinity",
+              "id": "demo-character",
+              "min": 5
+            },
+            {
+              "op": "read",
+              "id": "sample-story-0"
+            }
+          ]
+        },
+        "gains": {
+          "encounter": {
+            "affinity": 1,
+            "xp": 10
+          },
+          "train": {
+            "affinity": 1,
+            "xp": 10
+          },
+          "finish": {
+            "affinity": 2,
+            "xp": 25
+          },
+          "talk": {
+            "affinity": 1,
+            "xp": 15
+          },
+          "story": {
+            "affinity": 2,
+            "xp": 25
+          },
+          "adventure": {
+            "affinity": 1,
+            "xp": 20
+          },
+          "event": {
+            "affinity": 1,
+            "xp": 10
+          }
+        },
+        "stages": [
+          {
+            "min": 0,
+            "label": "顔見知り"
+          },
+          {
+            "min": 5,
+            "label": "親しい",
+            "rewards": []
+          },
+          {
+            "min": 20,
+            "label": "信頼"
+          }
+        ],
+        "bondRewards": [
+          {
+            "min": 1,
+            "rewards": [
+              "sample-bond-0"
+            ]
+          }
+        ],
+        "home": {
+          "portrait": "sample-default-portrait",
+          "greeting": "試作用の挨拶です。無理せず自分のペースで。"
+        }
+      },
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "sample-bond-0",
+      "type": "reward",
+      "name": "ダミー絆報酬 1",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "points": 3,
+        "character": "demo-character"
+      },
+      "unlock": {
+        "op": "characterBond",
+        "id": "demo-character",
+        "min": 1
+      }
+    },
+    {
+      "id": "sample-first-0",
+      "type": "dialogue",
+      "name": "ダミー台詞 first",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "text": "はじめまして。検証用の案内です。",
+        "contexts": [
+          "first"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "sample-reunion-0",
+      "type": "dialogue",
+      "name": "ダミー台詞 reunion",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "text": "また会いましたね。今日も自分のペースで。",
+        "contexts": [
+          "reunion"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "sample-rest-0",
+      "type": "dialogue",
+      "name": "ダミー台詞 rest",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "text": "テスト台詞。休養も大切です。今日はゆっくり過ごしましょう。",
+        "contexts": [
+          "rest"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "sample-partner-0",
+      "type": "dialogue",
+      "name": "ダミー台詞 partner",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "text": "パートナー選択のテスト台詞です。",
+        "contexts": [
+          "partner"
+        ],
+        "partnerOnly": true
+      },
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "sample-gymafter-0",
+      "type": "dialogue",
+      "name": "ダミー台詞 gymAfter",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "text": "おつかれさま。今日の取り組みを記録できました。",
+        "contexts": [
+          "gymAfter"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "sample-best-0",
+      "type": "dialogue",
+      "name": "ダミー台詞 best",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "text": "この種目の推定1RMが、記録上の自己ベストを更新しました。",
+        "contexts": [
+          "best"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "sample-affinity-0",
+      "type": "dialogue",
+      "name": "ダミー台詞 affinity",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "text": "テスト台詞。交流を重ねましたね。ゆっくり進めましょう。",
+        "contexts": [
+          "affinity"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "characterAffinity",
+        "id": "demo-character",
+        "min": 5
+      }
+    },
+    {
+      "id": "sample-illustration-0",
+      "type": "illustration",
+      "name": "ダミーイベントイラスト 1",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "asset": "sample-image"
+      },
+      "unlock": {
+        "op": "read",
+        "id": "sample-story-0"
+      }
+    },
+    {
+      "id": "sample-story-0",
+      "type": "scenario",
+      "name": "ダミーノベル 1",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "rewards": [
+          "sample-story-reward-0"
+        ],
+        "scenes": [
+          {
+            "id": "begin",
+            "speaker": "demo-character",
+            "text": "動作確認の短いノベルです。",
+            "transition": "fade",
+            "cast": [
+              {
+                "character": "demo-character",
+                "portrait": "sample-default-portrait",
+                "position": "left"
+              }
+            ],
+            "background": "sample-bg",
+            "voice": "sample-sound"
+          },
+          {
+            "id": "end",
+            "speaker": "demo-character",
+            "text": "今日はここまで。休養も大切に。",
+            "illustration": "sample-illustration-0"
+          }
+        ]
+      },
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "sample-story-reward-0",
+      "type": "reward",
+      "name": "ダミー読了報酬 1",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "points": 2,
+        "character": "demo-character"
+      },
+      "unlock": {
+        "op": "read",
+        "id": "sample-story-0"
+      }
+    },
+    {
+      "id": "sample-gym-b",
+      "type": "character",
+      "name": "ダミーキャラクター B",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "profile": "sample-gym-b-profile",
+        "portrait": "demo-portrait"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "sample-gym-b-profile",
+      "type": "profile",
+      "name": "ダミープロフィール B",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "text": "成人男性の検証用プロフィールです。",
+        "age": 26,
+        "bodyType": "ダミー",
+        "temperament": "未設定",
+        "speechStyle": "未設定",
+        "romanceStyle": "未設定",
+        "occupation": "検証用",
+        "fantasyRole": "検証用"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "sample-rules-1",
+      "type": "relationship",
+      "name": "ダミー進行設定 2",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "initial": false,
+        "legacy": false,
+        "bondStep": 120,
+        "encounter": {
+          "chance": 0.55,
+          "weight": 1,
+          "pity": 3,
+          "when": {
+            "op": "visits",
+            "min": 1
+          }
+        },
+        "partner": {
+          "op": "all",
+          "conditions": [
+            {
+              "op": "characterAffinity",
+              "id": "sample-gym-b",
+              "min": 5
+            },
+            {
+              "op": "read",
+              "id": "sample-story-1"
+            }
+          ]
+        },
+        "gains": {
+          "encounter": {
+            "affinity": 1,
+            "xp": 10
+          },
+          "train": {
+            "affinity": 1,
+            "xp": 10
+          },
+          "finish": {
+            "affinity": 2,
+            "xp": 25
+          },
+          "talk": {
+            "affinity": 1,
+            "xp": 15
+          },
+          "story": {
+            "affinity": 2,
+            "xp": 25
+          },
+          "adventure": {
+            "affinity": 1,
+            "xp": 20
+          },
+          "event": {
+            "affinity": 1,
+            "xp": 10
+          }
+        },
+        "stages": [
+          {
+            "min": 0,
+            "label": "顔見知り"
+          },
+          {
+            "min": 5,
+            "label": "親しい",
+            "rewards": []
+          },
+          {
+            "min": 25,
+            "label": "信頼"
+          }
+        ],
+        "bondRewards": [
+          {
+            "min": 1,
+            "rewards": [
+              "sample-bond-1"
+            ]
+          }
+        ],
+        "home": {
+          "portrait": "sample-default-portrait",
+          "greeting": "試作用の挨拶です。無理せず自分のペースで。"
+        }
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "sample-bond-1",
+      "type": "reward",
+      "name": "ダミー絆報酬 2",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "points": 3,
+        "character": "sample-gym-b"
+      },
+      "unlock": {
+        "op": "characterBond",
+        "id": "sample-gym-b",
+        "min": 1
+      }
+    },
+    {
+      "id": "sample-first-1",
+      "type": "dialogue",
+      "name": "ダミー台詞 first",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "text": "はじめまして。検証用の案内です。",
+        "contexts": [
+          "first"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "sample-reunion-1",
+      "type": "dialogue",
+      "name": "ダミー台詞 reunion",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "text": "また会いましたね。今日も自分のペースで。",
+        "contexts": [
+          "reunion"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "sample-rest-1",
+      "type": "dialogue",
+      "name": "ダミー台詞 rest",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "text": "休養も大切です。今日はゆっくり過ごしましょう。",
+        "contexts": [
+          "rest"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "sample-partner-1",
+      "type": "dialogue",
+      "name": "ダミー台詞 partner",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "text": "パートナー選択のテスト台詞です。",
+        "contexts": [
+          "partner"
+        ],
+        "partnerOnly": true
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "sample-gymafter-1",
+      "type": "dialogue",
+      "name": "ダミー台詞 gymAfter",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "text": "おつかれさま。今日の取り組みを記録できました。",
+        "contexts": [
+          "gymAfter"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "sample-best-1",
+      "type": "dialogue",
+      "name": "ダミー台詞 best",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "text": "この種目の推定1RMが、記録上の自己ベストを更新しました。",
+        "contexts": [
+          "best"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "sample-affinity-1",
+      "type": "dialogue",
+      "name": "ダミー台詞 affinity",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "text": "交流を重ねましたね。ゆっくり進めましょう。",
+        "contexts": [
+          "affinity"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "characterAffinity",
+        "id": "sample-gym-b",
+        "min": 5
+      }
+    },
+    {
+      "id": "sample-illustration-1",
+      "type": "illustration",
+      "name": "ダミーイベントイラスト 2",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "asset": "sample-image"
+      },
+      "unlock": {
+        "op": "read",
+        "id": "sample-story-1"
+      }
+    },
+    {
+      "id": "sample-story-1",
+      "type": "scenario",
+      "name": "ダミーノベル 2",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "rewards": [
+          "sample-story-reward-1"
+        ],
+        "scenes": [
+          {
+            "id": "begin",
+            "speaker": "sample-gym-b",
+            "text": "動作確認の短いノベルです。",
+            "transition": "fade",
+            "cast": [
+              {
+                "character": "sample-gym-b",
+                "portrait": "sample-default-portrait",
+                "position": "left"
+              },
+              {
+                "character": "demo-character",
+                "portrait": "sample-default-portrait",
+                "position": "right"
+              }
+            ]
+          },
+          {
+            "id": "end",
+            "speaker": "sample-gym-b",
+            "text": "今日はここまで。休養も大切に。",
+            "illustration": "sample-illustration-1"
+          }
+        ]
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "sample-story-reward-1",
+      "type": "reward",
+      "name": "ダミー読了報酬 2",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "points": 2,
+        "character": "sample-gym-b"
+      },
+      "unlock": {
+        "op": "read",
+        "id": "sample-story-1"
+      }
+    },
+    {
+      "id": "sample-gym-c",
+      "type": "character",
+      "name": "ダミーキャラクター C",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "profile": "sample-gym-c-profile",
+        "portrait": "demo-portrait"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "sample-gym-c-profile",
+      "type": "profile",
+      "name": "ダミープロフィール C",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "text": "成人男性の検証用プロフィールです。",
+        "age": 27,
+        "bodyType": "ダミー",
+        "temperament": "未設定",
+        "speechStyle": "未設定",
+        "romanceStyle": "未設定",
+        "occupation": "検証用",
+        "fantasyRole": "検証用"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "sample-rules-2",
+      "type": "relationship",
+      "name": "ダミー進行設定 3",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "initial": false,
+        "legacy": false,
+        "bondStep": 140,
+        "encounter": {
+          "chance": 0.45,
+          "weight": 1,
+          "pity": 3,
+          "when": {
+            "op": "all",
+            "conditions": [
+              {
+                "op": "visits",
+                "min": 2
+              },
+              {
+                "op": "muscleVisits",
+                "muscle": "胸",
+                "min": 2
+              }
+            ]
+          }
+        },
+        "partner": {
+          "op": "all",
+          "conditions": [
+            {
+              "op": "characterAffinity",
+              "id": "sample-gym-c",
+              "min": 5
+            },
+            {
+              "op": "read",
+              "id": "sample-story-2"
+            }
+          ]
+        },
+        "gains": {
+          "encounter": {
+            "affinity": 1,
+            "xp": 10
+          },
+          "train": {
+            "affinity": 1,
+            "xp": 10
+          },
+          "finish": {
+            "affinity": 2,
+            "xp": 25
+          },
+          "talk": {
+            "affinity": 1,
+            "xp": 15
+          },
+          "story": {
+            "affinity": 2,
+            "xp": 25
+          },
+          "adventure": {
+            "affinity": 1,
+            "xp": 20
+          },
+          "event": {
+            "affinity": 1,
+            "xp": 10
+          }
+        },
+        "stages": [
+          {
+            "min": 0,
+            "label": "顔見知り"
+          },
+          {
+            "min": 5,
+            "label": "親しい",
+            "rewards": []
+          },
+          {
+            "min": 30,
+            "label": "信頼"
+          }
+        ],
+        "bondRewards": [
+          {
+            "min": 1,
+            "rewards": [
+              "sample-bond-2"
+            ]
+          }
+        ],
+        "home": {
+          "portrait": "sample-default-portrait",
+          "greeting": "試作用の挨拶です。無理せず自分のペースで。"
+        }
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "sample-bond-2",
+      "type": "reward",
+      "name": "ダミー絆報酬 3",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "points": 3,
+        "character": "sample-gym-c"
+      },
+      "unlock": {
+        "op": "characterBond",
+        "id": "sample-gym-c",
+        "min": 1
+      }
+    },
+    {
+      "id": "sample-first-2",
+      "type": "dialogue",
+      "name": "ダミー台詞 first",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "text": "はじめまして。検証用の案内です。",
+        "contexts": [
+          "first"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "sample-reunion-2",
+      "type": "dialogue",
+      "name": "ダミー台詞 reunion",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "text": "また会いましたね。今日も自分のペースで。",
+        "contexts": [
+          "reunion"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "sample-rest-2",
+      "type": "dialogue",
+      "name": "ダミー台詞 rest",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "text": "休養も大切です。今日はゆっくり過ごしましょう。",
+        "contexts": [
+          "rest"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "sample-partner-2",
+      "type": "dialogue",
+      "name": "ダミー台詞 partner",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "text": "パートナー選択のテスト台詞です。",
+        "contexts": [
+          "partner"
+        ],
+        "partnerOnly": true
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "sample-gymafter-2",
+      "type": "dialogue",
+      "name": "ダミー台詞 gymAfter",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "text": "おつかれさま。今日の取り組みを記録できました。",
+        "contexts": [
+          "gymAfter"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "sample-best-2",
+      "type": "dialogue",
+      "name": "ダミー台詞 best",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "text": "この種目の推定1RMが、記録上の自己ベストを更新しました。",
+        "contexts": [
+          "best"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "sample-affinity-2",
+      "type": "dialogue",
+      "name": "ダミー台詞 affinity",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "text": "交流を重ねましたね。ゆっくり進めましょう。",
+        "contexts": [
+          "affinity"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "characterAffinity",
+        "id": "sample-gym-c",
+        "min": 5
+      }
+    },
+    {
+      "id": "sample-illustration-2",
+      "type": "illustration",
+      "name": "ダミーイベントイラスト 3",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "asset": "sample-image"
+      },
+      "unlock": {
+        "op": "read",
+        "id": "sample-story-2"
+      }
+    },
+    {
+      "id": "sample-story-2",
+      "type": "scenario",
+      "name": "ダミーノベル 3",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "rewards": [
+          "sample-story-reward-2"
+        ],
+        "scenes": [
+          {
+            "id": "begin",
+            "speaker": "sample-gym-c",
+            "text": "動作確認の短いノベルです。",
+            "transition": "fade",
+            "cast": [
+              {
+                "character": "sample-gym-c",
+                "portrait": "sample-default-portrait",
+                "position": "left"
+              }
+            ]
+          },
+          {
+            "id": "end",
+            "speaker": "sample-gym-c",
+            "text": "今日はここまで。休養も大切に。",
+            "illustration": "sample-illustration-2"
+          }
+        ]
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "sample-story-reward-2",
+      "type": "reward",
+      "name": "ダミー読了報酬 3",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "points": 2,
+        "character": "sample-gym-c"
+      },
+      "unlock": {
+        "op": "read",
+        "id": "sample-story-2"
+      }
+    },
+    {
+      "id": "sample-gym-d",
+      "type": "character",
+      "name": "ダミーキャラクター D",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "profile": "sample-gym-d-profile",
+        "portrait": "demo-portrait"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "sample-gym-d-profile",
+      "type": "profile",
+      "name": "ダミープロフィール D",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "text": "成人男性の検証用プロフィールです。",
+        "age": 28,
+        "bodyType": "ダミー",
+        "temperament": "未設定",
+        "speechStyle": "未設定",
+        "romanceStyle": "未設定",
+        "occupation": "検証用",
+        "fantasyRole": "検証用"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "sample-rules-3",
+      "type": "relationship",
+      "name": "ダミー進行設定 4",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "initial": false,
+        "legacy": false,
+        "bondStep": 160,
+        "encounter": {
+          "chance": 0.35,
+          "weight": 1,
+          "pity": 3,
+          "when": {
+            "op": "any",
+            "conditions": [
+              {
+                "op": "visits",
+                "min": 5
+              },
+              {
+                "op": "clears",
+                "min": 1
+              }
+            ]
+          },
+          "force": {
+            "op": "clears",
+            "min": 1
+          }
+        },
+        "partner": {
+          "op": "all",
+          "conditions": [
+            {
+              "op": "characterAffinity",
+              "id": "sample-gym-d",
+              "min": 5
+            },
+            {
+              "op": "read",
+              "id": "sample-story-3"
+            }
+          ]
+        },
+        "gains": {
+          "encounter": {
+            "affinity": 1,
+            "xp": 10
+          },
+          "train": {
+            "affinity": 1,
+            "xp": 10
+          },
+          "finish": {
+            "affinity": 2,
+            "xp": 25
+          },
+          "talk": {
+            "affinity": 1,
+            "xp": 15
+          },
+          "story": {
+            "affinity": 2,
+            "xp": 25
+          },
+          "adventure": {
+            "affinity": 1,
+            "xp": 20
+          },
+          "event": {
+            "affinity": 1,
+            "xp": 10
+          }
+        },
+        "stages": [
+          {
+            "min": 0,
+            "label": "顔見知り"
+          },
+          {
+            "min": 5,
+            "label": "親しい",
+            "rewards": []
+          },
+          {
+            "min": 35,
+            "label": "信頼"
+          }
+        ],
+        "bondRewards": [
+          {
+            "min": 1,
+            "rewards": [
+              "sample-bond-3"
+            ]
+          }
+        ],
+        "home": {
+          "portrait": "sample-default-portrait",
+          "greeting": "試作用の挨拶です。無理せず自分のペースで。"
+        }
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "sample-bond-3",
+      "type": "reward",
+      "name": "ダミー絆報酬 4",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "points": 3,
+        "character": "sample-gym-d"
+      },
+      "unlock": {
+        "op": "characterBond",
+        "id": "sample-gym-d",
+        "min": 1
+      }
+    },
+    {
+      "id": "sample-first-3",
+      "type": "dialogue",
+      "name": "ダミー台詞 first",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "text": "はじめまして。検証用の案内です。",
+        "contexts": [
+          "first"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "sample-reunion-3",
+      "type": "dialogue",
+      "name": "ダミー台詞 reunion",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "text": "また会いましたね。今日も自分のペースで。",
+        "contexts": [
+          "reunion"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "sample-rest-3",
+      "type": "dialogue",
+      "name": "ダミー台詞 rest",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "text": "休養も大切です。今日はゆっくり過ごしましょう。",
+        "contexts": [
+          "rest"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "sample-partner-3",
+      "type": "dialogue",
+      "name": "ダミー台詞 partner",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "text": "パートナー選択のテスト台詞です。",
+        "contexts": [
+          "partner"
+        ],
+        "partnerOnly": true
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "sample-gymafter-3",
+      "type": "dialogue",
+      "name": "ダミー台詞 gymAfter",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "text": "おつかれさま。今日の取り組みを記録できました。",
+        "contexts": [
+          "gymAfter"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "sample-best-3",
+      "type": "dialogue",
+      "name": "ダミー台詞 best",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "text": "この種目の推定1RMが、記録上の自己ベストを更新しました。",
+        "contexts": [
+          "best"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "sample-affinity-3",
+      "type": "dialogue",
+      "name": "ダミー台詞 affinity",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "text": "交流を重ねましたね。ゆっくり進めましょう。",
+        "contexts": [
+          "affinity"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "characterAffinity",
+        "id": "sample-gym-d",
+        "min": 5
+      }
+    },
+    {
+      "id": "sample-illustration-3",
+      "type": "illustration",
+      "name": "ダミーイベントイラスト 4",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "asset": "sample-image"
+      },
+      "unlock": {
+        "op": "read",
+        "id": "sample-story-3"
+      }
+    },
+    {
+      "id": "sample-story-3",
+      "type": "scenario",
+      "name": "ダミーノベル 4",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "rewards": [
+          "sample-story-reward-3"
+        ],
+        "scenes": [
+          {
+            "id": "begin",
+            "speaker": "sample-gym-d",
+            "text": "動作確認の短いノベルです。",
+            "transition": "fade",
+            "cast": [
+              {
+                "character": "sample-gym-d",
+                "portrait": "sample-default-portrait",
+                "position": "left"
+              }
+            ]
+          },
+          {
+            "id": "end",
+            "speaker": "sample-gym-d",
+            "text": "今日はここまで。休養も大切に。",
+            "illustration": "sample-illustration-3"
+          }
+        ]
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "sample-story-reward-3",
+      "type": "reward",
+      "name": "ダミー読了報酬 4",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "points": 2,
+        "character": "sample-gym-d"
+      },
+      "unlock": {
+        "op": "read",
+        "id": "sample-story-3"
+      }
+    },
+    {
+      "id": "sample-bg",
+      "type": "background",
+      "name": "ダミー背景",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "asset": "sample-image"
+      }
+    },
+    {
+      "id": "sample-sound",
+      "type": "media",
+      "name": "ダミー音声素材",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "scope": "public",
+        "mime": "audio/wav",
+        "base64": "UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA"
+      }
+    },
+    {
+      "id": "sample-image",
+      "type": "media",
+      "name": "公開ダミー素材",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "mime": "image/png",
+        "scope": "public",
+        "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jO1kAAAAASUVORK5CYII="
+      }
+    },
+    {
+      "id": "sample-default-portrait",
+      "type": "portrait",
+      "name": "ダミーのノベル立ち絵",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "asset": "sample-image"
+      }
+    },
+    {
+      "id": "sample-return-0",
+      "type": "dialogue",
+      "name": "久しぶりのダミー台詞",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "return"
+        ],
+        "text": "おかえりなさい。休んだ日も大切です。"
+      }
+    },
+    {
+      "id": "sample-adventure-before-0",
+      "type": "dialogue",
+      "name": "出発前のダミー台詞",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "adventureBefore"
+        ],
+        "text": "準備が整ったら出発しましょう。",
+        "partnerOnly": true
+      }
+    },
+    {
+      "id": "sample-adventure-after-0",
+      "type": "dialogue",
+      "name": "冒険後のダミー台詞",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "adventureAfter"
+        ],
+        "text": "冒険の記録が残りました。",
+        "partnerOnly": true
+      }
+    },
+    {
+      "id": "sample-outfit-0",
+      "type": "dialogue",
+      "name": "衣装台詞の動作確認",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "outfit"
+        ],
+        "outfit": "demo-outfit",
+        "text": "衣装を選びましたね。これはダミーの台詞です。"
+      }
+    },
+    {
+      "id": "sample-partner-story",
+      "type": "scenario",
+      "name": "パートナー限定のダミーノベル",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scenes": [
+          {
+            "id": "sample",
+            "speaker": "demo-character",
+            "text": "パートナー限定シーンの動作確認です。"
+          }
+        ]
+      },
+      "unlock": {
+        "op": "partner",
+        "id": "demo-character"
+      }
+    }
+  ]
+}

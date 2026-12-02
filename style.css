@@ -77,3 +77,6 @@ dialog::backdrop{background:#0009}
 .guild [aria-pressed=true]{background:#c4cca2;color:#1d261f}
 .guild label{display:block;margin-block:6px}
 .guild .novel-stage{margin-block:8px}
+/* 初回のアバター取得前にも、ホームの操作ボタンの位置を確保する。 */
+.hero>.avatar,.hero>.avatar-figure{min-height:336px;margin:0}
+.hero>.avatar{display:grid;place-items:center}

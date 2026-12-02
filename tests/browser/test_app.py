@@ -58,7 +58,11 @@ class BrowserTests(unittest.TestCase):
         return (page or self.page).locator(selector)
 
     def navigate(self, name, page=None):
-        self.action("go", name, page).first.click()
+        page = page or self.page
+        if name in ("ホーム", "筋トレ", "交流", "冒険", "コレクション"):
+            page.locator(f'nav [data-action="go"][data-id="{name}"]').click()
+        else:
+            self.action("go", name, page).first.click()
 
     def save(self):
         return self.page.evaluate("(key) => JSON.parse(localStorage.getItem(key))", SAVE_KEY)

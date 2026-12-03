@@ -998,7 +998,7 @@ class BrowserTests(unittest.TestCase):
     def test_v10b1_public_initial_avatar_offline_and_privacy(self):
         sprite = self.page.get_by_alt_text("ゲームアバター 正面", exact=True)
         expect(sprite).to_have_attribute("src", re.compile(r"/official-self-front\.webp$"))
-        self.assertEqual(sprite.evaluate("async img => { await img.decode(); return img.naturalWidth; }"), 208)
+        self.assertEqual(sprite.evaluate("async img => { await img.decode(); return img.naturalWidth; }"), 400)
         host = self.studio()
         for view in ("side", "back"):
             host.get_by_label("アバターの視点").select_option(view)
@@ -1013,7 +1013,7 @@ class BrowserTests(unittest.TestCase):
         try:
             self.page.goto(self.url + "?public-avatar-offline=1")
             expect(sprite).to_be_visible()
-            self.assertEqual(sprite.evaluate("async img => { await img.decode(); return img.naturalWidth; }"), 208)
+            self.assertEqual(sprite.evaluate("async img => { await img.decode(); return img.naturalWidth; }"), 400)
         finally:
             StaticHandler.unavailable = False
         self.navigate("設定")

@@ -1,60 +1,56 @@
 {
-  "c1846cb052b6e6075976bea096389abc3cfd1121d63c96bb6f796728b0ceb3e1": [
+  "37feaa0ab252fdb750e16359c89ce90d68a824e88e1a213e0cbb19fc39222922": [
     {
       "id": "official-self-front",
       "category": "view",
       "reference": "front",
       "box": [
-        283,
-        50,
-        491,
-        784
+        226,
+        0,
+        626,
+        1280
       ],
-      "approved": true,
-      "patches": [
-        [
-          29,
-          0,
-          22,
-          56,
-          0,
-          0
-        ]
-      ]
-    },
+      "approved": true
+    }
+  ],
+  "2a586551ab192b216f5414cfbe1ee20b537006b7f507b33cf92c20f81b9578b1": [
     {
       "id": "official-self-side",
       "category": "view",
       "reference": "side",
       "box": [
-        504,
-        50,
-        648,
-        784
+        226,
+        0,
+        626,
+        1280
       ],
       "approved": true
-    },
+    }
+  ],
+  "52469039114c0f59fc858aa9c736e5110ba886579bfdcf79ce41ef0650c8b769": [
     {
       "id": "official-self-back",
       "category": "view",
       "reference": "back",
       "box": [
-        654,
-        50,
-        871,
-        784
+        226,
+        0,
+        626,
+        1280
       ],
       "approved": true
-    },
+    }
+  ],
+  "bc39b01ebb1bea111c7aa738e2a9fcaab11f254b72f324cdcc103202d2987284": [
     {
       "id": "official-self-portrait",
       "category": "portrait",
       "reference": "portrait",
       "box": [
-        16,
-        104,
-        275,
-        379
+        600,
+        25,
+        825,
+        284
       ],
       "approved": true
     },
@@ -63,10 +59,10 @@
       "category": "expression",
       "reference": "normal",
       "box": [
-        890,
-        46,
-        1009,
-        195
+        615,
+        371,
+        738,
+        518
       ],
       "approved": true
     },
@@ -75,10 +71,10 @@
       "category": "expression",
       "reference": "smile",
       "box": [
-        1018,
-        46,
-        1139,
-        195
+        745,
+        371,
+        874,
+        518
       ],
       "approved": true
     },
@@ -87,10 +83,10 @@
       "category": "expression",
       "reference": "surprised",
       "box": [
-        1147,
-        46,
-        1268,
-        195
+        879,
+        371,
+        1005,
+        518
       ],
       "approved": true
     },
@@ -99,10 +95,10 @@
       "category": "expression",
       "reference": "thinking",
       "box": [
-        891,
-        216,
-        1009,
-        370
+        615,
+        552,
+        738,
+        710
       ],
       "approved": true
     },
@@ -111,10 +107,10 @@
       "category": "expression",
       "reference": "shy",
       "box": [
-        1018,
-        216,
-        1139,
-        370
+        745,
+        552,
+        874,
+        710
       ],
       "approved": true
     },
@@ -123,10 +119,10 @@
       "category": "expression",
       "reference": "motivated",
       "box": [
-        1147,
-        216,
-        1268,
-        370
+        879,
+        552,
+        1005,
+        710
       ],
       "approved": true
     }

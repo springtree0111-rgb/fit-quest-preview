@@ -1,3 +1,4 @@
+import { artCandidates } from './character-art.mjs';
 import { getMedia } from './media-cache.mjs';
 export function node(tag, text, parent) {
   const element = document.createElement(tag);
@@ -47,7 +48,36 @@ export function createMedia(library) {
       const entry = entries.get(id);
       return entry?.enabled && !entry.deleted ? entry : undefined;
     },
-    show(parent, id, allow = () => true) {
+    character(parent, id, state, context, allow, explicit = [], style = {}, legacy) {
+      const character = this.resolve(id);
+      if (!character || !allow(character)) return;
+      const variants = artCandidates(library.entries, id, state, context, style);
+      const candidates = [...explicit, ...variants.map(item => item.id), legacy, character.data.portrait];
+      const ids = [...new Set(candidates.filter(Boolean))];
+      const result = {};
+      let index = 0;
+      const next = failed => {
+        while (index < ids.length) {
+          const candidate = ids[index++];
+          const entry = this.resolve(candidate);
+          const asset = entry?.type === 'media' ? entry : this.resolve(entry?.data.asset);
+          if (entry?.data.character && entry.data.character !== id || !asset?.data.mime.startsWith('image/')) continue;
+          const element = this.show(parent, candidate, allow, next);
+          if (!element) continue;
+          if (failed) {
+            element.className = failed.className;
+            element.style.cssText = failed.style.cssText;
+            if (failed.dataset.framing) element.dataset.framing = failed.dataset.framing;
+            failed.replaceWith(element);
+          }
+          Object.assign(result, { element, entry });
+          return result;
+        }
+        failed?.remove();
+      };
+      return next();
+    },
+    show(parent, id, allow = () => true, onUnavailable) {
       const entry = this.resolve(id);
       if (!entry || !allow(entry)) return;
       const asset = entry.type === 'media' ? entry : this.resolve(entry.data.asset);
@@ -61,13 +91,18 @@ export function createMedia(library) {
       const element = node({ image: 'img', video: 'video', audio: 'audio' }[kind], undefined, parent);
       if (kind === 'image') element.alt = entry.name;
       else { element.controls = true; element.preload = 'none'; }
+      const unavailable = () => {
+        if (element.isConnected && allow(entry) && allow(asset) && onUnavailable) onUnavailable(element);
+        else element.remove();
+      };
+      if (onUnavailable) element.addEventListener('error', unavailable, { once: true });
       if (base64) element.src = urls.get(asset.id);
       else if (asset.data.scope === 'public') {
         getMedia(asset.id).then(cached => {
-          if (!element.isConnected || !cached || cached.blob.type !== mime || !allow(asset)) { element.remove(); return; }
+          if (!element.isConnected || !cached || cached.blob.type !== mime || !allow(asset)) { unavailable(); return; }
           if (!urls.has(asset.id)) urls.set(asset.id, URL.createObjectURL(cached.blob));
           element.src = urls.get(asset.id);
-        }).catch(() => element.remove());
+        }).catch(unavailable);
       } else { element.remove(); return; }
       return element;
     },

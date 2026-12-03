@@ -1,0 +1,263 @@
+{
+  "format": "fitquest-content",
+  "schemaVersion": 1,
+  "id": "trainer-art",
+  "version": "1.0.0",
+  "app": {
+    "min": "1.0.0",
+    "max": "1.0.0"
+  },
+  "entries": [
+    {
+      "id": "trainer-art-base",
+      "type": "media",
+      "name": "trainer-art-base",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/png",
+        "availability": "pending",
+        "art": {
+          "role": "standing"
+        }
+      }
+    },
+    {
+      "id": "trainer-art-front",
+      "type": "media",
+      "name": "trainer-art-front",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/png",
+        "availability": "pending",
+        "art": {
+          "role": "front"
+        }
+      }
+    },
+    {
+      "id": "trainer-art-side",
+      "type": "media",
+      "name": "trainer-art-side",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/png",
+        "availability": "pending",
+        "art": {
+          "role": "side"
+        }
+      }
+    },
+    {
+      "id": "trainer-art-back",
+      "type": "media",
+      "name": "trainer-art-back",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/png",
+        "availability": "pending",
+        "art": {
+          "role": "back"
+        }
+      }
+    },
+    {
+      "id": "trainer-art-profile",
+      "type": "media",
+      "name": "trainer-art-profile",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/png",
+        "availability": "pending",
+        "art": {
+          "role": "icon",
+          "context": "profile"
+        }
+      }
+    },
+    {
+      "id": "trainer-art-gym",
+      "type": "media",
+      "name": "trainer-art-gym",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/png",
+        "availability": "pending",
+        "art": {
+          "role": "expression",
+          "context": "encounter"
+        }
+      }
+    },
+    {
+      "id": "trainer-art-instruction",
+      "type": "media",
+      "name": "trainer-art-instruction",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/png",
+        "availability": "pending",
+        "art": {
+          "role": "pose",
+          "context": "train"
+        }
+      }
+    },
+    {
+      "id": "trainer-art-encourage",
+      "type": "media",
+      "name": "trainer-art-encourage",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/png",
+        "availability": "pending",
+        "art": {
+          "role": "expression",
+          "context": "encouragement"
+        }
+      }
+    },
+    {
+      "id": "trainer-art-best",
+      "type": "media",
+      "name": "trainer-art-best",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/png",
+        "availability": "pending",
+        "art": {
+          "role": "expression",
+          "context": "personalBest"
+        }
+      }
+    },
+    {
+      "id": "trainer-art-finish",
+      "type": "media",
+      "name": "trainer-art-finish",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/png",
+        "availability": "pending",
+        "art": {
+          "role": "pose",
+          "context": "finish"
+        }
+      }
+    },
+    {
+      "id": "trainer-art-affinity",
+      "type": "media",
+      "name": "trainer-art-affinity",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/png",
+        "availability": "pending",
+        "art": {
+          "role": "expression",
+          "context": "affinity"
+        }
+      }
+    },
+    {
+      "id": "trainer-art-rpg",
+      "type": "media",
+      "name": "trainer-art-rpg",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/png",
+        "availability": "pending",
+        "art": {
+          "role": "rpg",
+          "context": "adventure"
+        }
+      }
+    },
+    {
+      "id": "trainer-art-battle",
+      "type": "media",
+      "name": "trainer-art-battle",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/png",
+        "availability": "pending",
+        "art": {
+          "role": "battle",
+          "context": "battle"
+        }
+      }
+    },
+    {
+      "id": "trainer-art-skill",
+      "type": "media",
+      "name": "trainer-art-skill",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/png",
+        "availability": "pending",
+        "art": {
+          "role": "skill",
+          "context": "support"
+        }
+      }
+    },
+    {
+      "id": "trainer-art-victory",
+      "type": "media",
+      "name": "trainer-art-victory",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/png",
+        "availability": "pending",
+        "art": {
+          "role": "pose",
+          "context": "victory"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,195 @@
+{
+  "format": "fitquest-content",
+  "schemaVersion": 1,
+  "id": "trainer-starter",
+  "version": "1.0.0",
+  "app": {
+    "min": "1.0.0",
+    "max": "1.0.0"
+  },
+  "entries": [
+    {
+      "id": "demo-character",
+      "type": "character",
+      "name": "ジムトレーナー",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "profile": "demo-profile",
+        "portrait": "demo-portrait"
+      },
+      "unlock": {
+        "op": "visits",
+        "min": 1
+      }
+    },
+    {
+      "id": "demo-profile",
+      "type": "profile",
+      "name": "ジムトレーナーのプロフィール",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "text": "短い茶系の髪と筋肉質な体つきの成人男性。明るく気さくで、指導になると真剣な表情を見せる。自身も地道な練習を続けている。",
+        "character": "demo-character",
+        "bodyType": "筋肉質",
+        "temperament": "明るく面倒見がよい。努力家で自信がある。",
+        "occupation": "ジムトレーナー",
+        "speechStyle": "親しみやすく、指導中は短く具体的。親密になると少しくだけて話す。"
+      },
+      "unlock": {
+        "op": "visits",
+        "min": 1
+      }
+    },
+    {
+      "id": "trainer-starter-welcome",
+      "type": "dialogue",
+      "name": "トレーナーの会話 welcome",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "demo-character"
+          }
+        ]
+      },
+      "data": {
+        "character": "demo-character",
+        "text": "ようこそ。今日は器具の高さから一緒に確認しよう。",
+        "contexts": [
+          "first"
+        ],
+        "weight": 3
+      }
+    },
+    {
+      "id": "trainer-starter-warmup",
+      "type": "dialogue",
+      "name": "トレーナーの会話 warmup",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "demo-character"
+          }
+        ]
+      },
+      "data": {
+        "character": "demo-character",
+        "text": "最初は軽く動いて、今日の調子を確かめよう。",
+        "contexts": [
+          "gymBefore"
+        ],
+        "weight": 3
+      }
+    },
+    {
+      "id": "trainer-starter-done",
+      "type": "dialogue",
+      "name": "トレーナーの会話 done",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "demo-character"
+          }
+        ]
+      },
+      "data": {
+        "character": "demo-character",
+        "text": "お疲れさま。今日の記録を残して、次の目安にしよう。",
+        "contexts": [
+          "gymAfter"
+        ],
+        "weight": 3
+      }
+    },
+    {
+      "id": "trainer-starter-rest",
+      "type": "dialogue",
+      "name": "トレーナーの会話 rest",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "demo-character"
+          }
+        ]
+      },
+      "data": {
+        "character": "demo-character",
+        "text": "休む日も計画のうち。今日はゆっくりしていこう。",
+        "contexts": [
+          "rest"
+        ],
+        "weight": 3
+      }
+    },
+    {
+      "id": "trainer-starter-familiar",
+      "type": "dialogue",
+      "name": "トレーナーの会話 familiar",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "demo-character"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "demo-character",
+            "min": 20
+          }
+        ]
+      },
+      "data": {
+        "character": "demo-character",
+        "text": "来てくれてうれしいよ。トレーニングの話は、君がしたくなったときでいい。",
+        "contexts": [
+          "rest"
+        ],
+        "weight": 3
+      }
+    },
+    {
+      "id": "trainer-starter-guild",
+      "type": "dialogue",
+      "name": "トレーナーの会話 guild",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "demo-character"
+          }
+        ]
+      },
+      "data": {
+        "character": "demo-character",
+        "text": "先に足場を見よう。進む道はそれから決めればいい。",
+        "contexts": [
+          "adventureBefore"
+        ],
+        "weight": 3
+      }
+    }
+  ]
+}

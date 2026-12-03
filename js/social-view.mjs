@@ -1,6 +1,6 @@
 import { positionImage } from './avatar-visual.mjs';
 import { progressOf } from './conditions.mjs';
-import { presentation } from './content-game.mjs';
+import { playable, presentation } from './content-game.mjs';
 import { button, createMedia, field, node, options } from './content-view.mjs';
 import { canMeet, characterRules, enabled } from './social.mjs';
 import { homeModes, socialOf, writableSocial } from './social-state.mjs';
@@ -10,6 +10,10 @@ export const publicContent = (entries, entry, state) => {
   const owner = entry.data.character;
   if (owner && !entries.some(item => item.type === 'character' && item.id === owner && canMeet(entries, item, state))) {
     return false;
+  }
+  if (entry.type === 'media' && entry.data.art) {
+    return entry.data.art.role !== 'source' && playable(entry, state) &&
+      (Boolean(owner) || entry.visibility === 'public' || presentation(entry, state) === 'full');
   }
   return entry.type === 'character' ? canMeet(entries, entry, state) : presentation(entry, state) === 'full';
 };
@@ -39,10 +43,9 @@ export function mountHomeSocial(host, library, player, save, refresh) {
         if (stage) media.show(stage, home?.background, allow)?.classList.add('stage-backdrop', 'partner-backdrop');
         const picture = node('div', undefined, stage ?? area);
         picture.className = 'home-social-picture avatar-figure';
-        const portrait = media.resolve(home?.portrait ?? partner.data.portrait);
-        const sprite = media.show(picture, portrait?.id, allow);
-        if (!sprite) node('p', '画像準備中', picture);
-        else positionImage(sprite, portrait.data.stage);
+        const portrait = media.character(picture, partner.id, state, 'home', allow, [], {}, home?.portrait);
+        if (portrait) positionImage(portrait.element, portrait.entry.data.stage);
+        else positionImage(media.show(picture, home?.portrait, allow), media.resolve(home?.portrait)?.data.stage);
         if (p.home === 'pair') stage?.classList.add('stage-pair');
         if (home?.greeting) node('p', home.greeting, caption ?? area);
       } else node('p', 'パートナーを選択すると表示できます。', area);

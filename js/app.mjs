@@ -18,7 +18,8 @@ import { mountAvatarHome, mountStudio } from './avatar-view.mjs';
 import { todayKey } from './avatar-growth.mjs';
 import { characterRules, chooseEncounter, discoverCharacterContent, improveRelationship, migrateSocial, selectSocialDialogue } from './social.mjs';
 import { socialOf, writableSocial } from './social-state.mjs';
-import { mountHomeSocial } from './social-view.mjs';
+import { createMedia } from './content-view.mjs';
+import { mountHomeSocial, publicContent } from './social-view.mjs';
 import { progressOf } from './conditions.mjs';
 import { emptyLibrary, parsePackage, planImport } from './content-schema.mjs';
 import { openContentStore } from './content-store.mjs';
@@ -71,13 +72,14 @@ async function loadPackage(file) {
   if (!response.ok) throw new Error('初期コンテンツを取得できません。');
   return parsePackage(await response.text());
 }
-const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('demo-v05.json'), loadPackage('demo-v06.json'), loadPackage('demo-v07.json'), loadPackage('demo-v08.json')])
-  .then(async ([base, social, avatar, guild, operations]) => {
+const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('demo-v05.json'), loadPackage('demo-v06.json'), loadPackage('demo-v07.json'), loadPackage('demo-v08.json'), loadPackage('trainer-art.json')])
+  .then(async ([base, social, avatar, guild, operations, art]) => {
     const store = await openContentStore(window.indexedDB, planImport(emptyLibrary(), base).next);
     await store.seed(social);
     await store.seed(avatar);
     await store.seed(guild);
-    contentLibrary = await store.seed(operations);
+    await store.seed(operations);
+    contentLibrary = await store.seed(art);
     return store;
   }).catch(() => null);
 const startupIndex = Promise.resolve().then(() =>
@@ -118,6 +120,17 @@ function show(preserveDetails = false) {
   unmountOperations = undefined;
   const revision = ++viewRevision;
   render(snapshot.state, tab, notice, preserveDetails, contentLibrary.entries, workoutHistoryLimit);
+  const encounterArt = $('encounter-art');
+  if (encounterArt) {
+    const state = projectedPlayer();
+    const media = createMedia(contentLibrary);
+    const meeting = state.session.encounter;
+    const line = media.resolve(meeting.dialogue);
+    media.character(encounterArt, meeting.character, state, 'encounter',
+      entry => publicContent(contentLibrary.entries, entry, state),
+      [line?.data.expression, line?.data.pose, line?.data.portrait], line?.data);
+    unmountContent = () => media.clear();
+  }
   const transferHost = $('transfer-host');
   const distributionHost = $('distribution-host');
   const onContent = library => { contentLibrary = library; };

@@ -1,3 +1,4 @@
+import { artReferences, validArt } from './character-art.mjs';
 import { validPlacement } from './avatar-visual.mjs';
 import { validInstant } from './game-clock.mjs';
 import { operationsTypes, operationsRefs, validOperationsPayload } from './operations-schema.mjs';
@@ -50,7 +51,7 @@ const scene = value => record(value) && identifier(value.id) && text(value.text)
     identifier(sprite.character) && typedRefs(sprite) && ['left', 'center', 'right'].includes(sprite.position), 6)) &&
   optional(value.rewards, rewards) && optional(value.choices, choices => list(choices, choice =>
     record(choice) && name(choice.label) && identifier(choice.next) && condition(choice.unlock), 20));
-const asset = data => MIME.includes(data.mime) && ['public', 'local'].includes(data.scope) &&
+const asset = data => optional(data.art, art => typeof data.mime === 'string' && data.mime.startsWith('image/') && validArt(art)) && MIME.includes(data.mime) && ['public', 'local'].includes(data.scope) &&
   (data.availability === 'pending' ? data.base64 === undefined :
     optional(data.availability, value => value === 'installed') &&
     typeof data.base64 === 'string' && data.base64.length >= 4 && data.base64.length <= 16 * 1024 * 1024 &&
@@ -193,6 +194,10 @@ export function validateLibrary(library) {
     checkCondition(entry.unlock);
     checkCondition(entry.reveal);
     checkFields(entry.data, visual.includes(entry.type));
+    for (const [id, types] of artReferences(entry)) checkRef(id, types);
+    if (entry.data.art?.source && byId.get(entry.data.art.source)?.data.art?.role !== 'source') {
+      throw new Error('切り出し原本の指定が正しくありません。');
+    }
     rpgRefs(entry, checkRef, checkCondition);
     operationsRefs(entry, checkRef, checkCondition);
     if (entry.type === 'chest') {
@@ -296,6 +301,7 @@ export function publicLibrary(library) {
     fromCondition(entry.unlock);
     fromCondition(entry.data.participation);
     fromFields(entry.data);
+    for (const [id] of artReferences(entry)) ids.push(id);
     rpgRefs(entry, id => ids.push(id), fromCondition);
     operationsRefs(entry, id => { ids.push(id); }, fromCondition);
     if (entry.type === 'relationship') {

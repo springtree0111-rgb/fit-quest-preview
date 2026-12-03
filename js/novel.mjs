@@ -67,15 +67,18 @@ export function mountNovel(host, library, entry, player, save, allow, close) {
       for (const sprite of scene.cast) {
         const character = media.resolve(sprite.character);
         if (!character || !allow(character)) continue;
-        const id = sprite.expression ?? sprite.pose ?? sprite.portrait ?? character.data.portrait;
-        const portrait = media.show(stage, id, allow);
-        if (portrait) {
-          portrait.className = 'novel-sprite novel-' + sprite.position;
-          positionImage(portrait, media.resolve(id)?.data.stage);
+        const { expression, pose, portrait, outfit } = sprite;
+        const artwork = media.character(stage, character.id, player(), 'story', allow,
+          [expression, pose, portrait], { expression, pose, outfit });
+        if (artwork) {
+          artwork.element.className = 'novel-sprite novel-' + sprite.position;
+          positionImage(artwork.element, artwork.entry.data.stage);
         }
       }
     } else {
-      media.show(stage, scene.expression ?? scene.pose ?? scene.portrait, allow);
+      const ids = [scene.expression, scene.pose, scene.portrait];
+      if (scene.speaker) media.character(stage, scene.speaker, player(), 'story', allow, ids, scene);
+      else media.show(stage, ids.find(Boolean), allow);
     }
     media.show(stage, scene.illustration, allow);
     if (musicId !== scene.bgm) {

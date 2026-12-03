@@ -1,3 +1,4 @@
+import { mountArtManager } from './art-manager.mjs';
 import { validateAuthorPackage } from './author-validation.mjs';
 import { APP_VERSION, MIME, exportPackage, MAX_PACKAGE_BYTES, publicLibrary, TYPES, validateLibrary, VISIBILITY } from './content-schema.mjs';
 import { button, createMedia, field, jsonDownload, node, options } from './content-view.mjs';
@@ -35,6 +36,7 @@ export function mountManager(host, libraryStore, player, onChange) {
     media = createMedia(next);
     editor.replaceChildren();
     renderList();
+    art.refresh();
   }
   async function commit(next) {
     reload(await libraryStore.commit(library.revision, next));
@@ -47,7 +49,9 @@ export function mountManager(host, libraryStore, player, onChange) {
     mode.textContent = author ? 'ネタバレ防止を有効にする' : 'ネタバレ防止を解除';
     editor.replaceChildren();
     renderList();
+    art.refresh();
   });
+  const art = mountArtManager(tools, { library: () => library, player, author: () => author, run, commit, status });
   button(tools, '新規作成', () => edit({
     id: 'new-' + crypto.randomUUID(), type: 'item', name: '新しいコンテンツ',
     enabled: true, visibility: 'hidden', unlock: { op: 'any', conditions: [] }, data: {},
@@ -244,5 +248,5 @@ export function mountManager(host, libraryStore, player, onChange) {
     tools.inert = false;
     status.textContent = 'アプリ ' + APP_VERSION;
   });
-  return () => media?.clear();
+  return () => { media?.clear(); art.dispose(); };
 }

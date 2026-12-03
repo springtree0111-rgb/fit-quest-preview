@@ -1,3 +1,4 @@
+import { dialogueArtContext } from './character-art.mjs';
 import { recordTalkDay } from './commerce-state.mjs';
 import { gameDay } from './game-clock.mjs';
 import { mountNovel } from './novel.mjs';
@@ -70,7 +71,7 @@ export function mountContentPlay(host, library, player, save) {
       const saved = await save(draft => {
         const changed = drawTickets(entries, draft);
         for (const entry of entries) {
-          if (!discoverable.has(entry.type) || unlocked(entry, draft) || !playable(entry, draft)) continue;
+          if (!discoverable.has(entry.type) || entry.data.art || unlocked(entry, draft) || !playable(entry, draft)) continue;
           if (entry.type === 'character' && characterRules(entries, entry.id) && !characterMet(entries, entry, draft)) continue;
           const owner = entries.find(item => item.id === entry.data.character && item.type === 'character');
           if (owner && !characterMet(entries, owner, draft)) continue;
@@ -112,7 +113,11 @@ export function mountContentPlay(host, library, player, save) {
       const speaker = media.resolve(dialogue.data.character);
       if (speaker && active(speaker)) node('h3', speaker.name, host);
       node('p', dialogue.data.text, host);
-      for (const key of ['portrait', 'expression', 'voice']) media.show(host, dialogue.data[key], active);
+      const { character, expression, pose, portrait, voice, outfit } = dialogue.data;
+      const context = dialogueArtContext(dialogue.data.contexts?.[0]);
+      media.character(host, character, player(), context, active, [expression, pose, portrait],
+        { outfit, expression, pose });
+      media.show(host, voice, active);
     }
     for (const entry of entries.filter(item => listed.has(item.type))) {
       const state = player();
@@ -164,7 +169,7 @@ export function mountContentPlay(host, library, player, save) {
             }
           }
         }
-        media.show(area, entry.data.portrait, active);
+        media.character(area, entry.id, state, 'profile', active);
         buttonFor(area, 'このキャラクターと話す', () => talk(entry.id));
         const selected = progressOf(state).partner === entry.id;
         if (selected || partnerAllowed(entries, state, entry)) {

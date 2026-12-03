@@ -16,7 +16,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTENT_COUNT = sum(len(json.loads((ROOT / 'content' / file).read_text())['entries'])
-                    for file in ('demo-v04.json', 'demo-v05.json', 'demo-v06.json', 'demo-v07.json', 'demo-v08.json'))
+                    for file in ('demo-v04.json', 'demo-v05.json', 'demo-v06.json', 'demo-v07.json', 'demo-v08.json', 'trainer-art.json'))
 SAVE_KEY = "fitquest-preview:save"
 PRODUCTION_KEYS = ["fitquest-public-demo-v02", "fitquest-v03"]
 DUMMY_MEMO = "動作確認用メモ"
@@ -993,6 +993,70 @@ class BrowserTests(unittest.TestCase):
         self.action("privacy").click()
         self.navigate("ホーム")
         expect(self.page.get_by_alt_text("ゲームアバター 正面", exact=True)).to_have_count(0)
+
+    def test_v10b_character_art_batch_crop_replace_and_offline(self):
+        self.manager()
+        before = self.save()
+        panel = self.page.locator("#content-host")
+        panel.get_by_text("画像素材スタジオ", exact=True).click()
+        expect(panel.get_by_text("trainer-art-base ・ 基本立ち絵 ・ 未登録", exact=True)).to_be_visible()
+
+        def image(width, height):
+            payload = self.page.evaluate("""([width, height]) => {
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                canvas.getContext('2d').fillRect(0, 0, 2, 2);
+                return canvas.toDataURL('image/png').split(',')[1];
+            }""", [width, height])
+            return {"name": "dummy.png", "mimeType": "image/png", "buffer": base64.b64decode(payload)}
+
+        panel.get_by_label("差し替え先の素材ID").select_option("trainer-art-base")
+        panel.get_by_label("画像を一括選択").set_input_files(image(48, 60))
+        panel.get_by_role("button", name="透過を確認する").click()
+        expect(panel.get_by_text("透過ピクセルあり", exact=True)).to_be_visible()
+        panel.get_by_text("画像シートの切り出し", exact=True).click()
+        panel.get_by_label("切り出し 幅").fill("30")
+        panel.get_by_role("button", name="切り出しを候補に追加").click()
+        expect(panel.get_by_alt_text("切り出し候補", exact=True)).to_be_visible()
+        self.confirm_next()
+        panel.get_by_role("button", name="画像候補を確認して登録").click()
+        expect(panel.get_by_role("status")).to_contain_text("画像素材を保存しました")
+        expect(panel.get_by_text("trainer-art-base ・ 基本立ち絵 ・ 登録済み", exact=True)).to_be_visible()
+
+        def portrait_width():
+            sprite = self.page.get_by_alt_text("trainer-art-base", exact=True)
+            expect(sprite).to_be_visible()
+            return sprite.evaluate("async img => { await img.decode(); return img.naturalWidth; }")
+
+        self.navigate("交流")
+        self.assertEqual(portrait_width(), 30)
+        self.assertEqual(self.save(), before)
+        self.navigate("設定")
+        self.navigate("コンテンツ管理")
+        panel.get_by_text("画像素材スタジオ", exact=True).click()
+        panel.get_by_label("差し替え先の素材ID").select_option("trainer-art-base")
+        panel.get_by_label("画像を一括選択").set_input_files(image(52, 65))
+        self.confirm_next()
+        panel.get_by_role("button", name="画像候補を確認して登録").click()
+        expect(panel.get_by_role("status")).to_contain_text("画像素材を保存しました")
+
+        panel.get_by_label("素材の用途", exact=True).select_option("icon")
+        batch = image(35, 42)
+        panel.get_by_label("画像を一括選択").set_input_files([batch, batch])
+        self.confirm_next()
+        panel.get_by_role("button", name="画像候補を確認して登録").click()
+        expect(panel.get_by_role("status")).to_contain_text("重複のため省略 1件")
+
+        self.page.wait_for_function("navigator.serviceWorker.controller !== null")
+        StaticHandler.unavailable = True
+        try:
+            self.page.goto(self.url + "?art-offline=1")
+            self.navigate("交流")
+            self.assertEqual(portrait_width(), 52)
+        finally:
+            StaticHandler.unavailable = False
+        self.assertEqual(self.save(), before)
 
     def test_v10a2_replacement_over_existing_avatar_images_survives_restart(self):
         fixture = """async () => {

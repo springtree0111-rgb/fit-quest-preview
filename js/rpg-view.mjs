@@ -1,5 +1,6 @@
+import { publicContent } from './social-view.mjs';
 import { dayStart } from './game-clock.mjs';
-import { latestImage, assetBlob } from './avatar-model.mjs';
+import { displayedImage, assetBlob } from './avatar-model.mjs';
 import { choose, input } from './body-view.mjs';
 import { button, createMedia, node } from './content-view.mjs';
 import { progressOf } from './conditions.mjs';
@@ -40,6 +41,8 @@ export function mountGuild(host, library, player, save, studio, lab) {
   const panel = node('div', undefined, root);
   const now = () => lab ? simNow : Date.now();
   const currentDay = () => dateAt(now());
+  const allowedArt = entry => entry.type === 'character' || entry.data.art ?
+    publicContent(entries, entry, player()) : allowedMedia(entry);
   const allowedMedia = entry => !socialOf(player()).privacy && entry.data.scope !== 'local' &&
     (entry.visibility === 'public' || progressOf(player()).unlocked.includes(entry.id));
   const state = () => rpgOf(player(), rulesFor(entries));
@@ -90,7 +93,7 @@ export function mountGuild(host, library, player, save, studio, lab) {
     if (!socialOf(profile).privacy) {
       const partner = find(entries, progressOf(profile).partner, 'character');
       if (partner && canMeet(entries, partner, profile)) node('p', '選択中のパートナー ' + partner.name, summary);
-      const art = studio && latestImage(studio, profile.mode, studio.style.view);
+      const art = studio && displayedImage(studio, profile.mode, studio.style.view);
       const saved = art && Object.hasOwn(studio.assets, art.asset) ? studio.assets[art.asset] : null;
       const img = node('img', undefined, banner);
       if (saved) imageUrl = URL.createObjectURL(assetBlob(saved));
@@ -162,7 +165,11 @@ export function mountGuild(host, library, player, save, studio, lab) {
     node('h3', '進行中 · ' + runState.name, panel);
     media.show(panel, runState.background, allowedMedia);
     const privateMode = socialOf(player()).privacy;
-    if (!privateMode) media.show(panel, runState.portrait, allowedMedia);
+    if (!privateMode) {
+      const artwork = runState.companion && media.character(panel, runState.companion, player(), 'battle',
+        allowedArt, [], {}, runState.portrait);
+      if (!artwork) media.show(panel, runState.portrait, allowedMedia);
+    }
     const time = node('p', undefined, panel);
     const action = (label, choice) => button(panel, label, () => run(draft => {
       const ok = resolveAdventure(draft, runState.id, choice, now(), lab ? forced : undefined);
@@ -198,6 +205,20 @@ export function mountGuild(host, library, player, save, studio, lab) {
     node('summary', '戦闘・探索ログ', log);
     for (const line of result.logs) if (!line.private || !socialOf(player()).privacy) node('p', line.text, log);
     if (!result.won) return;
+    if (result.companion && !socialOf(player()).privacy) {
+      let artwork;
+      const toggle = button(section, '勝利のイラストを見る', () => {
+        if (artwork) {
+          artwork.element.remove();
+          artwork = undefined;
+          toggle.textContent = '勝利のイラストを見る';
+        } else {
+          artwork = media.character(section, result.companion, player(), 'victory', allowedArt);
+          if (artwork) toggle.textContent = 'イラストを閉じる';
+          else toggle.hidden = true;
+        }
+      });
+    }
     if (result.rarity) node('p', '追加報酬 ' + result.rarity, section);
     drawPrize(section, result.prize);
     if (!result.claimed) button(section, '冒険報酬を受け取る', () =>

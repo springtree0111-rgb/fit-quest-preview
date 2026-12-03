@@ -161,6 +161,22 @@ export function mountContentPlay(host, library, player, save) {
               if (view.open && !view.querySelector('img')) media.show(view, angle.id, active);
             });
           }
+          const expressions = entries.filter(item => item.type === 'media' && item.data.character === entry.id &&
+            item.data.art?.role === 'expression' && (item.data.base64 || bundledArt(item)) && active(item));
+          if (expressions.length) {
+            const gallery = node('details', undefined, area);
+            node('summary', '表情差分', gallery);
+            gallery.addEventListener('toggle', () => {
+              if (!gallery.open || gallery.querySelector('img')) return;
+              const grid = node('div', undefined, gallery);
+              grid.className = 'avatar-review';
+              for (const expression of expressions) {
+                const figure = node('figure', undefined, grid);
+                media.show(figure, expression.id, active);
+                node('figcaption', expression.name, figure);
+              }
+            });
+          }
           const stats = personOf(state, entry.id);
           const stages = characterRules(entries, entry.id)?.stages ?? [];
           const stage = stages.filter(item => item.min <= stats.affinity).sort((a, b) => b.min - a.min)[0];

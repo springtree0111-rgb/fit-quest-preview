@@ -1,0 +1,172 @@
+{
+  "format": "fitquest-content",
+  "schemaVersion": 1,
+  "id": "trainer-expressions",
+  "version": "1.0.0",
+  "app": {
+    "min": "1.0.0",
+    "max": "1.0.0"
+  },
+  "entries": [
+    {
+      "id": "trainer-art-expression-normal",
+      "type": "media",
+      "name": "通常",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/webp",
+        "availability": "pending",
+        "art": {
+          "role": "expression"
+        }
+      }
+    },
+    {
+      "id": "trainer-art-expression-smile",
+      "type": "media",
+      "name": "笑顔",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/webp",
+        "availability": "pending",
+        "art": {
+          "role": "expression"
+        }
+      }
+    },
+    {
+      "id": "trainer-art-expression-encourage",
+      "type": "media",
+      "name": "応援",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/webp",
+        "availability": "pending",
+        "art": {
+          "role": "expression"
+        }
+      }
+    },
+    {
+      "id": "trainer-art-expression-serious",
+      "type": "media",
+      "name": "真剣",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/webp",
+        "availability": "pending",
+        "art": {
+          "role": "expression"
+        }
+      }
+    },
+    {
+      "id": "trainer-art-expression-surprised",
+      "type": "media",
+      "name": "驚き",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/webp",
+        "availability": "pending",
+        "art": {
+          "role": "expression"
+        }
+      }
+    },
+    {
+      "id": "trainer-art-expression-shy",
+      "type": "media",
+      "name": "照れ笑い",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/webp",
+        "availability": "pending",
+        "art": {
+          "role": "expression"
+        }
+      }
+    },
+    {
+      "id": "trainer-art-expression-affection",
+      "type": "media",
+      "name": "手を差し伸べる",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/webp",
+        "availability": "pending",
+        "art": {
+          "role": "expression"
+        }
+      }
+    },
+    {
+      "id": "trainer-art-expression-tired",
+      "type": "media",
+      "name": "ひと休み",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/webp",
+        "availability": "pending",
+        "art": {
+          "role": "expression"
+        }
+      }
+    },
+    {
+      "id": "trainer-art-expression-cooldown",
+      "type": "media",
+      "name": "クールダウン",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/webp",
+        "availability": "pending",
+        "art": {
+          "role": "expression"
+        }
+      }
+    },
+    {
+      "id": "trainer-art-expression-relaxed",
+      "type": "media",
+      "name": "リラックス",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/webp",
+        "availability": "pending",
+        "art": {
+          "role": "expression"
+        }
+      }
+    }
+  ]
+}

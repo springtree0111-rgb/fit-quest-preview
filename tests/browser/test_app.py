@@ -16,7 +16,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTENT_COUNT = sum(len(json.loads((ROOT / 'content' / file).read_text())['entries'])
-                    for file in ('demo-v04.json', 'demo-v05.json', 'demo-v06.json', 'demo-v07.json', 'demo-v08.json', 'trainer-art.json'))
+                    for file in ('demo-v04.json', 'demo-v05.json', 'demo-v06.json', 'demo-v07.json', 'demo-v08.json', 'trainer-art.json', 'trainer-expressions.json'))
 SAVE_KEY = "fitquest-preview:save"
 PRODUCTION_KEYS = ["fitquest-public-demo-v02", "fitquest-v03"]
 DUMMY_MEMO = "動作確認用メモ"
@@ -765,6 +765,10 @@ class BrowserTests(unittest.TestCase):
         for label, view in (("側面", "side"), ("背面", "back")):
             trainer.get_by_text(label + "の画像", exact=True).click()
             expect(trainer.get_by_alt_text("trainer-art-" + view)).to_have_attribute("src", re.compile(rf"/trainer/{view}\.webp$"))
+        trainer.get_by_text("表情差分", exact=True).click()
+        gallery = trainer.locator("details").filter(has=self.page.get_by_text("表情差分", exact=True))
+        expect(gallery.locator("img")).to_have_count(10)
+        expect(gallery.get_by_alt_text("笑顔", exact=True)).to_have_attribute("src", re.compile(r"/trainer/smile\.webp$"))
         readings = []
         for index in range(2):
             host.get_by_role("button", name="会話する", exact=True).click()

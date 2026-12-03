@@ -53,76 +53,88 @@
         284
       ],
       "approved": true
-    },
-    {
-      "id": "official-self-normal",
-      "category": "expression",
-      "reference": "normal",
-      "box": [
-        615,
-        371,
-        738,
-        518
-      ],
-      "approved": true
-    },
-    {
-      "id": "official-self-smile",
-      "category": "expression",
-      "reference": "smile",
-      "box": [
-        745,
-        371,
-        874,
-        518
-      ],
-      "approved": true
-    },
-    {
-      "id": "official-self-surprised",
-      "category": "expression",
-      "reference": "surprised",
-      "box": [
-        879,
-        371,
-        1005,
-        518
-      ],
-      "approved": true
-    },
-    {
-      "id": "official-self-thinking",
-      "category": "expression",
-      "reference": "thinking",
-      "box": [
-        615,
-        552,
-        738,
-        710
-      ],
-      "approved": true
-    },
+    }
+  ],
+  "a5c950424abf0a290449a65efc50a217f3dbca5652d897f89381f7888c4e67f3": [
     {
       "id": "official-self-shy",
       "category": "expression",
       "reference": "shy",
       "box": [
-        745,
-        552,
-        874,
-        710
+        206,
+        0,
+        646,
+        1280
       ],
       "approved": true
-    },
+    }
+  ],
+  "df118721aed880c8ae09e66fa610b943f2a1273df4fec654c5b4c80c3b762ebb": [
     {
       "id": "official-self-motivated",
       "category": "expression",
       "reference": "motivated",
       "box": [
-        879,
-        552,
-        1005,
-        710
+        206,
+        0,
+        646,
+        1280
+      ],
+      "approved": true
+    }
+  ],
+  "0ef0aad8d8fd8fb84ecd17d2713f995ebed3ad632a77c250f5127b536600a469": [
+    {
+      "id": "official-self-normal",
+      "category": "expression",
+      "reference": "normal",
+      "box": [
+        206,
+        0,
+        646,
+        1280
+      ],
+      "approved": true
+    }
+  ],
+  "ba7626e0e6d3375c4b89222a170d7d504e99b5f00fb45dc8a09bb266e9c3a2b6": [
+    {
+      "id": "official-self-thinking",
+      "category": "expression",
+      "reference": "thinking",
+      "box": [
+        206,
+        0,
+        646,
+        1280
+      ],
+      "approved": true
+    }
+  ],
+  "2f3d240d8c40e88c1e357a4bc5ee514aebcc87f94b900e79e114375a663b2039": [
+    {
+      "id": "official-self-smile",
+      "category": "expression",
+      "reference": "smile",
+      "box": [
+        206,
+        0,
+        646,
+        1280
+      ],
+      "approved": true
+    }
+  ],
+  "b44ce50f828819e7ec7183bb5f9871e64c1126d0ed29fe4281de0dbc22b0e89d": [
+    {
+      "id": "official-self-surprised",
+      "category": "expression",
+      "reference": "surprised",
+      "box": [
+        206,
+        0,
+        646,
+        1280
       ],
       "approved": true
     }

@@ -1008,6 +1008,11 @@ class BrowserTests(unittest.TestCase):
         host.get_by_text("顔アイコンと表情", exact=True).click()
         expect(host.get_by_alt_text("笑顔", exact=True)).to_have_attribute(
             "src", re.compile(r"/official-self-smile\.webp$"))
+        for label in ("通常", "笑顔", "驚き", "考え中", "照れ", "意欲"):
+            expression = host.get_by_alt_text(label, exact=True)
+            self.assertEqual(expression.evaluate(
+                "async img => { await img.decode(); return [img.naturalWidth, img.naturalHeight]; }"
+            ), [440, 1280])
         self.page.wait_for_function("navigator.serviceWorker.controller !== null")
         StaticHandler.unavailable = True
         try:

@@ -1,3 +1,4 @@
+import { bundledArt } from './bundled-art.mjs';
 import { artCandidates } from './character-art.mjs';
 import { getMedia } from './media-cache.mjs';
 export function node(tag, text, parent) {
@@ -97,6 +98,7 @@ export function createMedia(library) {
       };
       if (onUnavailable) element.addEventListener('error', unavailable, { once: true });
       if (base64) element.src = urls.get(asset.id);
+      else if (bundledArt(asset)) element.src = bundledArt(asset);
       else if (asset.data.scope === 'public') {
         getMedia(asset.id).then(cached => {
           if (!element.isConnected || !cached || cached.blob.type !== mime || !allow(asset)) { unavailable(); return; }

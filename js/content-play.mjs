@@ -1,3 +1,4 @@
+import { bundledArt } from './bundled-art.mjs';
 import { dialogueArtContext } from './character-art.mjs';
 import { recordTalkDay } from './commerce-state.mjs';
 import { gameDay } from './game-clock.mjs';
@@ -149,6 +150,16 @@ export function mountContentPlay(host, library, player, save) {
             for (const [key, label] of Object.entries(fields)) {
               if (profile.data[key] !== undefined) node('p', label + '　' + profile.data[key], area);
             }
+          }
+          const angles = entries.filter(item => item.type === 'media' && item.data.character === entry.id &&
+            ['side', 'back'].includes(item.data.art?.role) && (item.data.base64 || bundledArt(item)) && active(item));
+          for (const angle of angles) {
+            const label = angle.data.art.role === 'side' ? '側面' : '背面';
+            const view = node('details', undefined, area);
+            node('summary', label + 'の画像', view);
+            view.addEventListener('toggle', () => {
+              if (view.open && !view.querySelector('img')) media.show(view, angle.id, active);
+            });
           }
           const stats = personOf(state, entry.id);
           const stages = characterRules(entries, entry.id)?.stages ?? [];

@@ -1,3 +1,4 @@
+import { bundledArt } from './bundled-art.mjs';
 import { imageAsset } from './avatar-files.mjs';
 import { cropFrame } from './avatar-visual.mjs';
 import { artContexts, artRoles } from './character-art.mjs';
@@ -10,6 +11,7 @@ import { publicContent } from './social-view.mjs';
 const mib = 1048576;
 const imageTypes = ['image/png', 'image/jpeg', 'image/webp'];
 const newId = () => 'art-' + crypto.randomUUID();
+const installed = entry => Boolean(entry.data.base64 || bundledArt(entry));
 const units = ['左', '上', '幅', '高さ'];
 const recommended = role => ['icon', 'expression', 'mini'].includes(role) ? [512, 512] :
   ['event', 'pair', 'seasonal', 'gym', 'fantasy'].includes(role) ? [1536, 1024] : [1024, 1536];
@@ -101,8 +103,8 @@ export function mountArtManager(host, { library, player, author, run, commit, st
     function refreshList() {
       const rows = images.filter(entry => (entry.data.character ?? '') === owner.value &&
         (!filter.value || entry.data.art?.role === filter.value) &&
-        (stateFilter.value !== 'ready' || Boolean(entry.data.base64)) &&
-        (stateFilter.value !== 'pending' || !entry.data.base64) &&
+        (stateFilter.value !== 'ready' || installed(entry)) &&
+        (stateFilter.value !== 'pending' || !installed(entry)) &&
         (stateFilter.value !== 'unused' || !references.has(entry.id) &&
           (!entry.data.character || !entry.data.art || entry.data.art.role === 'source')));
       list.replaceChildren();
@@ -110,23 +112,24 @@ export function mountArtManager(host, { library, player, author, run, commit, st
       for (const item of rows.slice(0, 100)) {
         const detail = node('details', undefined, list);
         node('summary', item.id + ' ・ ' + (artRoles[item.data.art?.role] ?? '画像') +
-          ' ・ ' + (item.data.base64 ? '登録済み' : '未登録'), detail);
+          ' ・ ' + (installed(item) ? '登録済み' : '未登録'), detail);
         const uses = [...(references.get(item.id) ?? [])].filter(allowed);
         node('p', uses.length ? '参照先 ' + uses.map(value => value.id).join('、') :
           item.data.character && item.data.art && item.data.art.role !== 'source' ? 'キャラクターの場面選択に使用' : '表示できる参照先なし', detail);
         let preview;
         detail.addEventListener('toggle', () => {
-          if (detail.open && !preview && item.data.base64) {
-            const bytes = Uint8Array.from(atob(item.data.base64), char => char.charCodeAt(0));
+          if (detail.open && !preview && installed(item)) {
             preview = node('img', undefined, detail);
             preview.className = 'art-preview';
             preview.alt = '素材の拡大表示';
-            preview.src = url(new Blob([bytes], { type: item.data.mime }));
+            preview.src = item.data.base64
+              ? url(new Blob([Uint8Array.from(atob(item.data.base64), char => char.charCodeAt(0))], { type: item.data.mime }))
+              : bundledArt(item);
           }
         });
       }
       missing.replaceChildren();
-      const targets = rows.filter(entry => !entry.data.base64);
+      const targets = rows.filter(entry => !installed(entry));
       if (targets.length) node('p', '不足 ' + targets.length + '件', missing);
     }
     function refreshTargets() {
@@ -147,15 +150,15 @@ export function mountArtManager(host, { library, player, author, run, commit, st
         return { id, role: art.role, context: art.context, characterId: character?.id,
           appearance: profile?.data.text, bodyType: profile?.data.bodyType,
           referenceIds: [character?.data.portrait, ...images.filter(item => item.data.character === character?.id &&
-            item.data.base64 && ['standing', 'source'].includes(item.data.art?.role)).map(item => item.id)].filter(Boolean),
+            installed(item) && ['standing', 'source'].includes(item.data.art?.role)).map(item => item.id)].filter(Boolean),
           outfit: art.outfit, expression: art.expression, pose: art.pose, composition: artRoles[art.role] ?? '画像',
           background: ['gym', 'fantasy', 'event', 'seasonal'].includes(art.role) ? '場面に合わせる' : '透明',
           resolution: recommended(art.role), priority: ['standing', 'rpg'].includes(art.role) ? '高' : '通常',
-          fallback: images.some(item => item.data.character === data.character && item.data.base64 && item.data.art?.role === 'standing') };
+          fallback: images.some(item => item.data.character === data.character && installed(item) && item.data.art?.role === 'standing') };
       });
     }
     button(body, '不足素材レポートを書き出す', () => {
-      const rows = images.filter(item => !item.data.base64);
+      const rows = images.filter(item => !installed(item));
       jsonDownload('fitquest-missing-art.json', detailed ? { count: rows.length, requests: requestRows(rows) } :
         { count: rows.length, requests: requestRows(rows.filter(item => !item.data.character ||
           characters.some(character => character.id === item.data.character))) });

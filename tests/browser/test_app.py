@@ -760,7 +760,11 @@ class BrowserTests(unittest.TestCase):
         host.get_by_role("button", name="新しいコンテンツを探す").click()
         expect(host.locator('article').get_by_role("heading", name="テストトレーナー", exact=True)).to_be_visible()
         trainer = host.locator("article").filter(has=self.page.get_by_role("heading", name="テストトレーナー", exact=True))
-        expect(trainer.get_by_alt_text("テスト立ち絵")).to_be_visible()
+        expect(trainer.get_by_alt_text("trainer-art-base")).to_have_attribute("src", re.compile(r"/trainer/front\.webp$"))
+        trainer.get_by_role("button", name="プロフィール・交流履歴").click()
+        for label, view in (("側面", "side"), ("背面", "back")):
+            trainer.get_by_text(label + "の画像", exact=True).click()
+            expect(trainer.get_by_alt_text("trainer-art-" + view)).to_have_attribute("src", re.compile(rf"/trainer/{view}\.webp$"))
         readings = []
         for index in range(2):
             host.get_by_role("button", name="会話する", exact=True).click()
@@ -1031,7 +1035,7 @@ class BrowserTests(unittest.TestCase):
         before = self.save()
         panel = self.page.locator("#content-host")
         panel.get_by_text("画像素材スタジオ", exact=True).click()
-        expect(panel.get_by_text("trainer-art-base ・ 基本立ち絵 ・ 未登録", exact=True)).to_be_visible()
+        expect(panel.get_by_text("trainer-art-base ・ 基本立ち絵 ・ 登録済み", exact=True)).to_be_visible()
 
         def image(width, height):
             payload = self.page.evaluate("""([width, height]) => {

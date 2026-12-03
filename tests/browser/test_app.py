@@ -995,6 +995,32 @@ class BrowserTests(unittest.TestCase):
         self.navigate("ホーム")
         expect(self.page.get_by_alt_text("ゲームアバター 正面", exact=True)).to_have_count(0)
 
+    def test_v10b1_public_initial_avatar_offline_and_privacy(self):
+        sprite = self.page.get_by_alt_text("ゲームアバター 正面", exact=True)
+        expect(sprite).to_have_attribute("src", re.compile(r"/official-self-front\.webp$"))
+        self.assertEqual(sprite.evaluate("async img => { await img.decode(); return img.naturalWidth; }"), 208)
+        host = self.studio()
+        for view in ("side", "back"):
+            host.get_by_label("アバターの視点").select_option(view)
+            expect(host.get_by_alt_text("ゲームの最新画像")).to_have_attribute(
+                "src", re.compile(rf"/official-self-{view}\.webp$"))
+        host.get_by_role("button", name="設定・バックアップ").click()
+        host.get_by_text("顔アイコンと表情", exact=True).click()
+        expect(host.get_by_alt_text("笑顔", exact=True)).to_have_attribute(
+            "src", re.compile(r"/official-self-smile\.webp$"))
+        self.page.wait_for_function("navigator.serviceWorker.controller !== null")
+        StaticHandler.unavailable = True
+        try:
+            self.page.goto(self.url + "?public-avatar-offline=1")
+            expect(sprite).to_be_visible()
+            self.assertEqual(sprite.evaluate("async img => { await img.decode(); return img.naturalWidth; }"), 208)
+        finally:
+            StaticHandler.unavailable = False
+        self.navigate("設定")
+        self.action("privacy").click()
+        self.navigate("ホーム")
+        expect(self.page.locator('img[src*="/official-self-"]')).to_have_count(0)
+
     def test_v10b_character_art_batch_crop_replace_and_offline(self):
         self.manager()
         before = self.save()

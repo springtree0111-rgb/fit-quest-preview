@@ -1,3 +1,4 @@
+import { officialAvatar } from './official-avatar.mjs';
 import { publicContent } from './social-view.mjs';
 import { dayStart } from './game-clock.mjs';
 import { displayedImage, assetBlob } from './avatar-model.mjs';
@@ -97,7 +98,7 @@ export function mountGuild(host, library, player, save, studio, lab) {
       const saved = art && Object.hasOwn(studio.assets, art.asset) ? studio.assets[art.asset] : null;
       const img = node('img', undefined, banner);
       if (saved) imageUrl = URL.createObjectURL(assetBlob(saved));
-      img.src = imageUrl || dummy;
+      img.src = imageUrl || officialAvatar(studio?.style.view ?? 'front') || dummy;
       img.alt = '自分のアバター';
     }
     const toggles = node('div', undefined, panel);

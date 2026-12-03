@@ -1,0 +1,231 @@
+[
+  {
+    "id": "official-self-front",
+    "source": "c1846cb052b6e6075976bea096389abc3cfd1121d63c96bb6f796728b0ceb3e1",
+    "file": "official-self-front.webp",
+    "status": "adopted",
+    "size": [
+      208,
+      734
+    ],
+    "bytes": 26182,
+    "alpha": false,
+    "category": "view",
+    "reference": "front",
+    "crop": [
+      283,
+      50,
+      491,
+      784
+    ],
+    "patches": [
+      [
+        29,
+        0,
+        22,
+        56,
+        0,
+        0
+      ]
+    ],
+    "confidence": "reviewed"
+  },
+  {
+    "id": "official-self-side",
+    "source": "c1846cb052b6e6075976bea096389abc3cfd1121d63c96bb6f796728b0ceb3e1",
+    "file": "official-self-side.webp",
+    "status": "adopted",
+    "size": [
+      144,
+      734
+    ],
+    "bytes": 15568,
+    "alpha": false,
+    "category": "view",
+    "reference": "side",
+    "crop": [
+      504,
+      50,
+      648,
+      784
+    ],
+    "patches": [],
+    "confidence": "reviewed"
+  },
+  {
+    "id": "official-self-back",
+    "source": "c1846cb052b6e6075976bea096389abc3cfd1121d63c96bb6f796728b0ceb3e1",
+    "file": "official-self-back.webp",
+    "status": "adopted",
+    "size": [
+      217,
+      734
+    ],
+    "bytes": 22590,
+    "alpha": false,
+    "category": "view",
+    "reference": "back",
+    "crop": [
+      654,
+      50,
+      871,
+      784
+    ],
+    "patches": [],
+    "confidence": "reviewed"
+  },
+  {
+    "id": "official-self-portrait",
+    "source": "c1846cb052b6e6075976bea096389abc3cfd1121d63c96bb6f796728b0ceb3e1",
+    "file": "official-self-portrait.webp",
+    "status": "adopted",
+    "size": [
+      259,
+      275
+    ],
+    "bytes": 18050,
+    "alpha": false,
+    "category": "portrait",
+    "reference": "portrait",
+    "crop": [
+      16,
+      104,
+      275,
+      379
+    ],
+    "patches": [],
+    "confidence": "reviewed"
+  },
+  {
+    "id": "official-self-normal",
+    "source": "c1846cb052b6e6075976bea096389abc3cfd1121d63c96bb6f796728b0ceb3e1",
+    "file": "official-self-normal.webp",
+    "status": "adopted",
+    "size": [
+      119,
+      149
+    ],
+    "bytes": 6082,
+    "alpha": false,
+    "category": "expression",
+    "reference": "normal",
+    "crop": [
+      890,
+      46,
+      1009,
+      195
+    ],
+    "patches": [],
+    "confidence": "reviewed"
+  },
+  {
+    "id": "official-self-smile",
+    "source": "c1846cb052b6e6075976bea096389abc3cfd1121d63c96bb6f796728b0ceb3e1",
+    "file": "official-self-smile.webp",
+    "status": "adopted",
+    "size": [
+      121,
+      149
+    ],
+    "bytes": 6272,
+    "alpha": false,
+    "category": "expression",
+    "reference": "smile",
+    "crop": [
+      1018,
+      46,
+      1139,
+      195
+    ],
+    "patches": [],
+    "confidence": "reviewed"
+  },
+  {
+    "id": "official-self-surprised",
+    "source": "c1846cb052b6e6075976bea096389abc3cfd1121d63c96bb6f796728b0ceb3e1",
+    "file": "official-self-surprised.webp",
+    "status": "adopted",
+    "size": [
+      121,
+      149
+    ],
+    "bytes": 6214,
+    "alpha": false,
+    "category": "expression",
+    "reference": "surprised",
+    "crop": [
+      1147,
+      46,
+      1268,
+      195
+    ],
+    "patches": [],
+    "confidence": "reviewed"
+  },
+  {
+    "id": "official-self-thinking",
+    "source": "c1846cb052b6e6075976bea096389abc3cfd1121d63c96bb6f796728b0ceb3e1",
+    "file": "official-self-thinking.webp",
+    "status": "adopted",
+    "size": [
+      118,
+      154
+    ],
+    "bytes": 6330,
+    "alpha": false,
+    "category": "expression",
+    "reference": "thinking",
+    "crop": [
+      891,
+      216,
+      1009,
+      370
+    ],
+    "patches": [],
+    "confidence": "reviewed"
+  },
+  {
+    "id": "official-self-shy",
+    "source": "c1846cb052b6e6075976bea096389abc3cfd1121d63c96bb6f796728b0ceb3e1",
+    "file": "official-self-shy.webp",
+    "status": "adopted",
+    "size": [
+      121,
+      154
+    ],
+    "bytes": 6154,
+    "alpha": false,
+    "category": "expression",
+    "reference": "shy",
+    "crop": [
+      1018,
+      216,
+      1139,
+      370
+    ],
+    "patches": [],
+    "confidence": "reviewed"
+  },
+  {
+    "id": "official-self-motivated",
+    "source": "c1846cb052b6e6075976bea096389abc3cfd1121d63c96bb6f796728b0ceb3e1",
+    "file": "official-self-motivated.webp",
+    "status": "adopted",
+    "size": [
+      121,
+      154
+    ],
+    "bytes": 6390,
+    "alpha": false,
+    "category": "expression",
+    "reference": "motivated",
+    "crop": [
+      1147,
+      216,
+      1268,
+      370
+    ],
+    "patches": [],
+    "confidence": "reviewed"
+  }
+]

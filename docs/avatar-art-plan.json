@@ -1,0 +1,134 @@
+{
+  "c1846cb052b6e6075976bea096389abc3cfd1121d63c96bb6f796728b0ceb3e1": [
+    {
+      "id": "official-self-front",
+      "category": "view",
+      "reference": "front",
+      "box": [
+        283,
+        50,
+        491,
+        784
+      ],
+      "approved": true,
+      "patches": [
+        [
+          29,
+          0,
+          22,
+          56,
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "official-self-side",
+      "category": "view",
+      "reference": "side",
+      "box": [
+        504,
+        50,
+        648,
+        784
+      ],
+      "approved": true
+    },
+    {
+      "id": "official-self-back",
+      "category": "view",
+      "reference": "back",
+      "box": [
+        654,
+        50,
+        871,
+        784
+      ],
+      "approved": true
+    },
+    {
+      "id": "official-self-portrait",
+      "category": "portrait",
+      "reference": "portrait",
+      "box": [
+        16,
+        104,
+        275,
+        379
+      ],
+      "approved": true
+    },
+    {
+      "id": "official-self-normal",
+      "category": "expression",
+      "reference": "normal",
+      "box": [
+        890,
+        46,
+        1009,
+        195
+      ],
+      "approved": true
+    },
+    {
+      "id": "official-self-smile",
+      "category": "expression",
+      "reference": "smile",
+      "box": [
+        1018,
+        46,
+        1139,
+        195
+      ],
+      "approved": true
+    },
+    {
+      "id": "official-self-surprised",
+      "category": "expression",
+      "reference": "surprised",
+      "box": [
+        1147,
+        46,
+        1268,
+        195
+      ],
+      "approved": true
+    },
+    {
+      "id": "official-self-thinking",
+      "category": "expression",
+      "reference": "thinking",
+      "box": [
+        891,
+        216,
+        1009,
+        370
+      ],
+      "approved": true
+    },
+    {
+      "id": "official-self-shy",
+      "category": "expression",
+      "reference": "shy",
+      "box": [
+        1018,
+        216,
+        1139,
+        370
+      ],
+      "approved": true
+    },
+    {
+      "id": "official-self-motivated",
+      "category": "expression",
+      "reference": "motivated",
+      "box": [
+        1147,
+        216,
+        1268,
+        370
+      ],
+      "approved": true
+    }
+  ]
+}

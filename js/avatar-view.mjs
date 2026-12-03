@@ -1,3 +1,4 @@
+import { officialAvatar } from './official-avatar.mjs';
 import { assetEditor } from './avatar-image-editor.mjs';
 import { defaultPlacement, extraAsset, placementFor, positionImage, validPlacement, writableVisuals } from './avatar-visual.mjs';
 import { playable } from './content-game.mjs';
@@ -39,7 +40,8 @@ function images(studio) {
       }
       if (asset && !urls.has(id)) urls.set(id, URL.createObjectURL(assetBlob(asset)));
       const img = node('img', undefined, parent);
-      img.src = asset ? urls.get(id) : template(fallback);
+      img.src = asset ? urls.get(id) : officialAvatar(fallback) ?? template(fallback);
+      img.decoding = 'async';
       img.alt = label;
       img.className = 'studio-image';
       return img;
@@ -87,20 +89,21 @@ export function mountAvatarHome(host, studio, state, library) {
     const mode = state.mode;
     const { asset, styleFallback } = displayedImage(studio, mode, view, true);
     const variant = homeVariant(studio);
-    const id = variant || asset;
+    const official = studio.visuals?.variant === 'official';
+    const id = official ? undefined : variant || asset;
     const figure = node('div', undefined, stage);
     figure.className = 'avatar-figure home-own-picture';
     stage.querySelector('.avatar')?.remove();
-    const clothing = selected === 'avatar' && combination?.method === 'full' && media.show(figure, combination.asset, allow);
+    const clothing = !official && selected === 'avatar' && combination?.method === 'full' && media.show(figure, combination.asset, allow);
     place(clothing || painter.paint(figure, id, modes[mode] + 'アバター ' + views[view], view), clothing ? combination.asset : id ?? view);
-    if (selected === 'avatar' && combination?.method === 'layer') {
+    if (!official && selected === 'avatar' && combination?.method === 'layer') {
       const layer = media.show(figure, combination.asset, allow);
       place(layer, id ?? view);
       layer?.classList.add('avatar-layer');
     }
     if (selected !== 'avatar') return;
-    if (studio.visuals?.variant && !variant) node('small', 'この視点に登録済みの差分はありません。', host);
-    if (!variant && styleFallback) node('small', '選択したポーズ・表情・背景の画像がないため、同じ視点の最新画像を表示しています。', host);
+    if (studio.visuals?.variant && !official && !variant) node('small', 'この視点に登録済みの差分はありません。', host);
+    if (!official && !variant && styleFallback) node('small', '選択したポーズ・表情・背景の画像がないため、同じ視点の最新画像を表示しています。', host);
     if (outfit && !combination) node('small', '選択した衣装の対応画像はありません。', host);
     if (mode === 'game' && combination?.level !== undefined &&
         Math.max(...Object.values(levelsFor(state, studio.thresholds ?? undefined))) > combination.level) {
@@ -293,7 +296,7 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
         if (!confirm('非公開画像の場合があります。画像を端末へ書き出しますか？')) return;
         const asset = Object.hasOwn(studio.assets, id) ? studio.assets[id] : undefined;
         if (id && !asset) throw new Error('参照画像がこの端末にありません。画像込みのバックアップを復元してください。');
-        const blob = asset ? assetBlob(asset) : await fetch(template(request.view)).then(response => response.blob());
+        const blob = asset ? assetBlob(asset) : await fetch(officialAvatar(request.view) ?? template(request.view)).then(response => response.blob());
         downloadBlob(filename + '.' + blob.type.split('/')[1], blob);
       }));
     }
@@ -400,7 +403,7 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
     const backdrop = choose(detail, 'ホーム背景', [['', 'テーマの背景'],
       ...(extraAsset(studio, 'background') ? [['local-image', '端末内の背景']] : []),
       ...homeBackgrounds(library.entries, state).map(item => [item.id, item.name])], studio.visuals?.backdrop ?? '');
-    const variant = choose(detail, '本人の画像差分', [['', '最新の画像'], ['base', '初期画像'], ['pose', 'ポーズ差分'], ['outfit', '衣装差分']], studio.visuals?.variant ?? '');
+    const variant = choose(detail, '本人の画像差分', [['', '最新の画像'], ['base', '初期画像'], ['official', '公式アバターを表示'], ['pose', 'ポーズ差分'], ['outfit', '衣装差分']], studio.visuals?.variant ?? '');
     const keys = [['avatar', '本人'], ['partner', 'パートナー'], ['pair', 'ツーショット'], ['illustration', 'イベントイラスト']];
     const image = homeVariant(studio) || displayedImage(studio, state.mode, studio.style.view, true).asset;
     if (image) keys.push(['image-' + image, '現在の本人画像']);
@@ -529,7 +532,7 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
         return commit(draft => applyBase(draft, pkg, currentDay()), '初期画像を登録しました。過去の画像履歴と進行は維持されています。');
       }));
     }
-    if (studio.base || faceKeys.some(key => extraAsset(studio, key))) {
+    {
       const gallery = node('details', undefined, panel);
       node('summary', '顔アイコンと表情', gallery);
       gallery.addEventListener('toggle', () => {
@@ -539,9 +542,8 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
         const labels = ['顔アイコン', '通常', '笑顔', '驚き', '考え中', '照れ', '意欲'];
         faceKeys.forEach((key, i) => {
           const id = baseAsset(studio, key);
-          if (!id) return;
           const item = node('figure', undefined, grid);
-          painter.paint(item, id, labels[i]);
+          painter.paint(item, id, labels[i], key);
           node('figcaption', labels[i], item);
         });
       });

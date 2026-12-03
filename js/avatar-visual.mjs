@@ -22,7 +22,7 @@ export function validVisuals(value, hasAsset) {
     .every(([key, id]) => Object.hasOwn(slots, key) && identifier(id) && hasAsset(id)) &&
     record(value.placement) && Object.entries(value.placement)
       .every(([key, item]) => (subjects.includes(key) || key.startsWith('image-') && identifier(key.slice(6))) && validPlacement(item)) &&
-    (value.backdrop == null || identifier(value.backdrop)) && (value.variant == null || ['base', 'pose', 'outfit'].includes(value.variant));
+    (value.backdrop == null || identifier(value.backdrop)) && (value.variant == null || ['base', 'official', 'pose', 'outfit'].includes(value.variant));
 }
 
 export const writableVisuals = studio => studio.visuals ??= { slots: {}, placement: {}, backdrop: null, variant: null };

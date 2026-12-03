@@ -79,7 +79,7 @@ const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('dem
     await store.seed(avatar);
     await store.seed(guild);
     await store.seed(operations);
-    contentLibrary = await store.seed(art);
+    contentLibrary = await store.seed(art, { checkpoint: false });
     return store;
   }).catch(() => null);
 const startupIndex = Promise.resolve().then(() =>

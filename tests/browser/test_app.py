@@ -759,7 +759,8 @@ class BrowserTests(unittest.TestCase):
         self.navigate("交流")
         host.get_by_role("button", name="新しいコンテンツを探す").click()
         expect(host.locator('article').get_by_role("heading", name="テストトレーナー", exact=True)).to_be_visible()
-        expect(host.get_by_alt_text("テスト立ち絵")).to_be_visible()
+        trainer = host.locator("article").filter(has=self.page.get_by_role("heading", name="テストトレーナー", exact=True))
+        expect(trainer.get_by_alt_text("テスト立ち絵")).to_be_visible()
         readings = []
         for index in range(2):
             host.get_by_role("button", name="会話する", exact=True).click()
@@ -1025,7 +1026,7 @@ class BrowserTests(unittest.TestCase):
         expect(panel.get_by_text("trainer-art-base ・ 基本立ち絵 ・ 登録済み", exact=True)).to_be_visible()
 
         def portrait_width():
-            sprite = self.page.get_by_alt_text("trainer-art-base", exact=True)
+            sprite = self.page.locator("#content-host article").get_by_alt_text("trainer-art-base", exact=True)
             expect(sprite).to_be_visible()
             return sprite.evaluate("async img => { await img.decode(); return img.naturalWidth; }")
 
@@ -1057,6 +1058,32 @@ class BrowserTests(unittest.TestCase):
         finally:
             StaticHandler.unavailable = False
         self.assertEqual(self.save(), before)
+
+        self.navigate("設定")
+        transfer = self.page.locator("#transfer-host")
+        transfer.get_by_label("コンテンツに同梱された素材を含める").check()
+        password = "dummy-only-art-password"
+        transfer.get_by_label("書き出し用パスワード", exact=True).fill(password)
+        transfer.get_by_label("書き出し用パスワードの再入力", exact=True).fill(password)
+        with self.page.expect_download() as archive:
+            transfer.get_by_role("button", name="移行ファイルを書き出す").click()
+        other_context = self.browser.new_context()
+        self.addCleanup(other_context.close)
+        other = other_context.new_page()
+        other.goto(self.url)
+        self.navigate("設定", other)
+        form = other.locator("#transfer-host")
+        form.get_by_label("移行ファイルを選ぶ").set_input_files(archive.value.path())
+        form.get_by_label("復号用パスワード", exact=True).fill(password)
+        form.get_by_role("button", name="復号して確認").click()
+        other.once("dialog", lambda dialog: dialog.accept())
+        form.get_by_role("button", name="コンテンツを復元").click()
+        expect(form.get_by_role("status")).to_contain_text("コンテンツを復元しました")
+        self.navigate("交流", other)
+        restored = other.locator("#content-host article").get_by_alt_text("trainer-art-base", exact=True)
+        expect(restored).to_be_visible()
+        self.assertEqual(restored.evaluate("async img => { await img.decode(); return img.naturalWidth; }"), 52)
+
 
     def test_v10a2_replacement_over_existing_avatar_images_survives_restart(self):
         fixture = """async () => {

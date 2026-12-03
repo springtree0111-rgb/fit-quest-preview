@@ -14,24 +14,30 @@ export const artContexts = ['home', 'profile', 'talk', 'encounter', 'train', 'in
   'battle', 'attack', 'defend', 'support', 'victory', 'levelup', 'seasonal'];
 
 export function validArt(art) {
-  return record(art) && Object.hasOwn(artRoles, art.role) &&
+  return record(art) && Object.hasOwn(artRoles, art.role) && (art.role !== 'source' || art.source === undefined) &&
     (art.context === undefined || artContexts.includes(art.context)) &&
     (art.affinity === undefined || integer(art.affinity) && art.affinity <= 100) &&
     ['outfit', 'expression', 'pose', 'source'].every(key => art[key] === undefined || identifier(art[key])) &&
     (art.hash === undefined || typeof art.hash === 'string' && /^[a-f0-9]{64}$/.test(art.hash));
 }
 
+const rpgContexts = new Set(['battle', 'attack', 'defend', 'support', 'victory', 'levelup']);
+const styleKeys = ['outfit', 'expression', 'pose'];
+
 export function artCandidates(entries, owner, state, context, style = {}) {
   const affinity = state.social?.people?.[owner]?.affinity ?? 0;
   return entries.filter(entry => {
     const art = entry.data.art;
-    return entry.type === 'media' && entry.enabled && !entry.deleted && entry.data.character === owner &&
-      art && art.role !== 'source' && (art.context === context || (!art.context && art.role === 'standing') || (['battle', 'attack', 'defend', 'support', 'victory', 'levelup'].includes(context) && art.context === 'adventure')) &&
+    if (!art || art.role === 'source' || entry.type !== 'media' || entry.data.character !== owner) return false;
+    const matchesScene = art.context === context || (!art.context && art.role === 'standing') ||
+      (rpgContexts.has(context) && art.context === 'adventure');
+    return entry.enabled && !entry.deleted && matchesScene &&
       (art.affinity ?? 0) <= affinity && meets(entry.unlock, state, entry.id) &&
-      ['outfit', 'expression', 'pose'].every(key => art[key] === undefined || art[key] === style[key]);
+      styleKeys.every(key => art[key] === undefined || art[key] === style[key]);
   }).sort((a, b) => score(b.data.art) - score(a.data.art));
   function score(art) {
-    return (art.context === context ? 2000 : art.context ? 1000 : 0) + ['outfit', 'expression', 'pose'].filter(key => art[key]).length * 125 + (art.affinity ?? 0);
+    const scene = art.context === context ? 2000 : art.context ? 1000 : 0;
+    return scene + styleKeys.filter(key => art[key]).length * 125 + (art.affinity ?? 0);
   }
 }
 

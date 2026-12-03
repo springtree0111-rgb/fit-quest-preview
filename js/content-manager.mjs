@@ -148,7 +148,7 @@ export function mountManager(host, libraryStore, player, onChange) {
     const assets = library.entries.filter(entry => entry.type === 'media' && !entry.deleted);
     const bytes = assets.reduce((size, item) => size + Math.floor((item.data.base64?.length ?? 0) * 3 / 4), 0);
     node('p', '素材 約 ' + (bytes / 1024).toFixed(1) + ' KiB ・ 未取得 ' +
-      assets.filter(item => item.data.availability === 'pending').length + '件', information);
+      assets.filter(item => item.data.scope === 'public' && item.data.availability === 'pending').length + '件', information);
     for (const [id, version] of Object.entries(library.packages)) {
       const info = library.packageInfo?.[id];
       const details = [author ? id : '導入済みパッケージ', '版 ' + version, info && '最低対応 ' + info.appMin].filter(Boolean);

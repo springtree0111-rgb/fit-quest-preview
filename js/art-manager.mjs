@@ -163,7 +163,7 @@ export function mountArtManager(host, { library, player, author, run, commit, st
     button(body, '画像素材JSONを書き出す', () => run(() => {
       if (!detailed) throw new Error('原本を含む書き出しは、ネタバレ防止を解除してから行ってください。');
       if (!confirm('画像と原本を平文の非公開JSONに書き出しますか？')) return;
-      const payload = exportPackage({ entries: images }, 'art-export-' + crypto.randomUUID());
+      const payload = exportPackage({ entries: images.filter(item => item.data.scope === 'local') }, 'art-export-' + crypto.randomUUID());
       if (new Blob([JSON.stringify(payload)]).size > MAX_PACKAGE_BYTES) {
         throw new Error('画像素材JSONの上限24 MiBを超えます。暗号化バックアップを利用してください。');
       }

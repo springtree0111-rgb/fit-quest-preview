@@ -760,7 +760,11 @@ class BrowserTests(unittest.TestCase):
         host.get_by_role("button", name="新しいコンテンツを探す").click()
         expect(host.locator('article').get_by_role("heading", name="テストトレーナー", exact=True)).to_be_visible()
         trainer = host.locator("article").filter(has=self.page.get_by_role("heading", name="テストトレーナー", exact=True))
-        expect(trainer.get_by_alt_text("trainer-art-base")).to_have_attribute("src", re.compile(r"/trainer/front\.webp$"))
+        finish = host.get_by_alt_text("trainer-art-finish", exact=True)
+        expect(finish).to_have_js_property("naturalWidth", 1094)
+        profile = trainer.get_by_alt_text("trainer-art-profile", exact=True)
+        expect(profile).to_have_attribute("src", re.compile(r"/trainer/profile\.webp$"))
+        expect(profile).to_have_js_property("naturalWidth", 512)
         trainer.get_by_role("button", name="プロフィール・交流履歴").click()
         for label, view in (("側面", "side"), ("背面", "back")):
             trainer.get_by_text(label + "の画像", exact=True).click()

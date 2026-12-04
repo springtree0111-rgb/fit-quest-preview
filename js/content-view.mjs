@@ -53,7 +53,10 @@ export function createMedia(library) {
       const character = this.resolve(id);
       if (!character || !allow(character)) return;
       const variants = artCandidates(library.entries, id, state, context, style);
-      const candidates = [...explicit, ...variants.map(item => item.id), legacy, character.data.portrait];
+      // Keep a player's existing portrait override when adding the bundled trainer icon.
+      const localPortrait = context === 'profile' && variants[0]?.id === 'trainer-art-profile' &&
+        !variants[0].data.base64 && variants.find(item => item.id === 'trainer-art-base' && item.data.base64);
+      const candidates = [...explicit, localPortrait?.id, ...variants.map(item => item.id), legacy, character.data.portrait];
       const ids = [...new Set(candidates.filter(Boolean))];
       const result = {};
       let index = 0;

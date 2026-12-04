@@ -104,7 +104,7 @@ function validPayload(type, data) {
   if (type === 'encouragement') return nameOrLong(data.text);
   if (visual.includes(type)) return identifier(data.asset);
   if (type === 'form') return integer(data.exercise) && data.exercise < catalog.length && nameOrLong(data.text);
-  if (type === 'scenario') return list(data.scenes, scene, 200) && data.scenes.length > 0 &&
+  if (type === 'scenario') return optional(data.autoDiscover, boolean) && list(data.scenes, scene, 200) && data.scenes.length > 0 &&
     new Set(data.scenes.map(item => item.id)).size === data.scenes.length;
   if (type === 'seasonal') return day(data.start) && day(data.end) && data.start <= data.end &&
     condition(data.participation) && ['archive', 'rerun', 'exchange', 'permanent', 'limited'].includes(data.after) &&

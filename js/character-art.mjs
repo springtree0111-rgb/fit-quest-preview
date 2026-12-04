@@ -50,6 +50,6 @@ export function artReferences(entry) {
 
 export const dialogueArtContext = context => ({
   first: 'encounter', reunion: 'encounter', gymBefore: 'train', gymAfter: 'finish', best: 'personalBest',
-  muscle: 'finish', return: 'train', rest: 'talk', affinity: 'affinity', bond: 'affinity', partner: 'date',
+  muscle: 'finish', streak: 'finish', return: 'train', rest: 'talk', affinity: 'affinity', bond: 'affinity', partner: 'date',
   outfit: 'talk', seasonal: 'seasonal', adventureBefore: 'adventure', adventureAfter: 'victory',
 })[context] ?? 'talk';

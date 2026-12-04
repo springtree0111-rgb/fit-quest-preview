@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { chooseDialogue } from '../js/content-game.mjs';
+import { meets } from '../js/conditions.mjs';
 import { emptyLibrary, parsePackage, planImport } from '../js/content-schema.mjs';
-import { characterMet, chooseEncounter, finishScenario, improveRelationship, migrateSocial, partnerAllowed,
-  scenarioAvailable, setPartner } from '../js/social.mjs';
-import { personOf, writableSocial } from '../js/social-state.mjs';
+import { characterMet, chooseEncounter, discoverCharacterContent, finishScenario, improveRelationship, migrateSocial, partnerAllowed,
+  recordDialogue, scenarioAvailable, setPartner } from '../js/social.mjs';
+import { newPerson, personOf, writableSocial } from '../js/social-state.mjs';
+import { publicContent } from '../js/social-view.mjs';
 import { decode, fresh } from '../js/storage.mjs';
 import { startWorkout } from '../js/workout.mjs';
 
@@ -18,6 +20,67 @@ function start(state) {
   state.session = null;
   startWorkout(state, '上半身');
 }
+
+test('consecutive workout feedback counts distinct real days and compares real previous sets', () => {
+  const state = fresh();
+  const set = w => [{ i: 0, w, r: 8 }];
+  state.history = [
+    { date: '2026/12/1', details: set(10) },
+    { date: '2026/12/2', rpgDate: '2026-12-02', details: set(12) },
+    { date: '2026/12/2', details: set(12) },
+    { date: '2026/12/3', details: set(99), archiveOnly: true },
+  ];
+  assert.equal(meets({ op: 'trainingStreak', min: 3 }, state, 'line', '2026-12-03'), false);
+  assert.equal(meets({ op: 'best' }, state), false);
+  state.history.push({ date: '2026/12/3', details: set(14) });
+  assert.equal(meets({ op: 'trainingStreak', min: 3 }, state, 'line', '2026-12-03'), true);
+  assert.equal(meets({ op: 'trainingStreak', min: 3 }, state, 'line', '2026-12-04'), false);
+  assert.equal(meets({ op: 'best' }, state), true);
+  state.history.push({ date: '2026/12/3', details: set(14) });
+  assert.equal(meets({ op: 'best' }, state), false);
+});
+
+test('read dialogue rotates while first-meeting and milestone lines survive a single eligible fallback', () => {
+  const actor = { id: 'trainer', type: 'character', enabled: true, data: {} };
+  const line = (id, context) => ({ id, type: 'dialogue', enabled: true, data: { character: actor.id, contexts: [context] } });
+  const lines = [line('talk-a', 'rest'), line('talk-b', 'rest'), line('talk-c', 'rest')];
+  const state = fresh();
+  const chosen = Array.from({length: 6}, () => recordDialogue(chooseDialogue([actor, ...lines], state, () => 0), state).id);
+  assert.deepEqual(chosen, ['talk-a','talk-b','talk-c','talk-a','talk-b','talk-c']);
+  const milestone = line('first-meeting', 'first');
+  recordDialogue(milestone, state);
+  assert.equal(chooseDialogue([actor, milestone], state, () => 0, actor.id, ['first']).id, milestone.id);
+});
+
+test('all official relationship episodes unlock in sequence and replays keep a single memory', () => {
+  const files = ['demo-v04', 'demo-v05', 'demo-v06', 'demo-v07', 'demo-v08', 'trainer-art', 'trainer-expressions',
+    'official-backgrounds', 'official-cast', 'official-relationships'];
+  const entries = files.reduce((library, file) => planImport(library,
+    parsePackage(readFileSync(new URL(`../content/${file}.json`, import.meta.url), 'utf8'))).next, emptyLibrary()).entries;
+  for (const [code, actor] of [['coach','demo-character'], ['b','sample-gym-b'], ['c','sample-gym-c'], ['d','sample-gym-d']]) {
+    const state = fresh();
+    const person = { ...newPerson(), met: true };
+    writableSocial(state).people[actor] = person;
+    const [early, date, memory] = ['trust','date','memory'].map(key => entries.find(item => item.id === `bond-${code}-${key}`));
+    assert.equal(scenarioAvailable(early, state), false);
+    person.affinity = 100;
+    assert.equal(publicContent(entries, early, state), true);
+    assert.equal(publicContent(entries, date, state), false);
+    assert.equal(scenarioAvailable(date, state), false);
+    discoverCharacterContent(entries, state, actor);
+    assert.ok(state.contentProgress.unlocked.includes(early.id));
+    assert.ok(finishScenario(entries, state, early));
+    assert.ok(state.contentProgress.unlocked.includes(date.id));
+    assert.equal(scenarioAvailable(memory, state), false);
+    assert.ok(finishScenario(entries, state, date));
+    assert.ok(state.contentProgress.unlocked.includes(memory.id));
+    assert.ok(finishScenario(entries, state, memory));
+    const before = JSON.stringify(state.social.memories);
+    assert.ok(finishScenario(entries, state, memory));
+    assert.equal(JSON.stringify(state.social.memories), before);
+    assert.equal(state.pt, 0);
+  }
+});
 
 test('gym starts with the trainer, respects chance and pity, and never redraws a session', () => {
   const state = fresh();

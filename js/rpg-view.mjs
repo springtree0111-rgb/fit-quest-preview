@@ -6,7 +6,7 @@ import { choose, input } from './body-view.mjs';
 import { button, createMedia, node } from './content-view.mjs';
 import { progressOf } from './conditions.mjs';
 import { mountNovel } from './novel.mjs';
-import { canMeet, scenarioAvailable } from './social.mjs';
+import { canMeet, discoverCharacterContent, scenarioAvailable } from './social.mjs';
 import { newPerson, socialOf, writableSocial } from './social-state.mjs';
 import { areaBlock, areaPresentation, claimAdventure, companions, dateAt, discoverAreas, drawReward,
   equipGear, gearAllowed, randomAt, resolveAdventure, startAdventure, statsFor } from './rpg-adventure.mjs';
@@ -229,7 +229,11 @@ export function mountGuild(host, library, player, save, studio, lab) {
     if (result.rarity) node('p', '追加報酬 ' + result.rarity, section);
     drawPrize(section, result.prize);
     if (!result.claimed) button(section, '冒険報酬を受け取る', () =>
-      run(draft => claimAdventure(draft, result.id, currentDay()), '冒険報酬を受け取りました。', undefined, { reason: '冒険報酬', ref: result.id }));
+      run(draft => {
+        if (!claimAdventure(draft, result.id, currentDay())) return false;
+        if (result.companion) discoverCharacterContent(entries, draft, result.companion);
+        return true;
+      }, '冒険報酬を受け取りました。', undefined, { reason: '冒険報酬', ref: result.id }));
     else {
       node('p', '受領済み', section);
       if (!socialOf(player()).privacy) for (const item of result.prize.items.filter(item => item.type === 'scenario')) {

@@ -53,7 +53,7 @@ export function markRead(entry, state) {
 
 export function chooseDialogue(entries, state, random = Math.random, speaker, contexts = ['rest']) {
   const p = progressOf(state);
-  let candidates = entries.filter(entry => entry.type === 'dialogue' && entry.id !== p.lastDialogue &&
+  let candidates = entries.filter(entry => entry.type === 'dialogue' &&
     (!speaker || entry.data.character === speaker) && enabledDialogue(entry, state, contexts, entries) &&
     entries.some(character => character.id === entry.data.character && character.enabled && !character.deleted &&
       (state.social?.people[character.id]?.met || playable(character, state))));
@@ -62,11 +62,15 @@ export function chooseDialogue(entries, state, random = Math.random, speaker, co
     return index < 0 ? Infinity : index;
   }));
   if (!candidates.length) return undefined;
+  const alternatives = candidates.filter(entry => entry.id !== p.lastDialogue);
+  if (alternatives.length) candidates = alternatives;
+  else if (!candidates.some(entry => entry.data.contexts?.some(context =>
+    contexts.includes(context) && ['first', 'return', 'best', 'streak', 'partner'].includes(context)))) return undefined;
   const priority = Math.min(...candidates.map(priorities));
   candidates = candidates.filter(entry => priorities(entry) === priority);
-  if (candidates.some(entry => !p.read.includes(entry.id))) {
-    candidates = candidates.filter(entry => !p.read.includes(entry.id));
-  }
+  const order = new Map(p.read.map((id, index) => [id, index]));
+  const oldest = Math.min(...candidates.map(entry => order.get(entry.id) ?? -1));
+  candidates = candidates.filter(entry => (order.get(entry.id) ?? -1) === oldest);
   let draw = random() * candidates.reduce((sum, entry) => sum + (entry.data.weight ?? 1), 0);
   return candidates.find(entry => (draw -= entry.data.weight ?? 1) < 0);
 }
@@ -81,6 +85,7 @@ function enabledDialogue(entry, state, contexts, entries) {
     if (!event || (event.type === 'festival' ? !inWindow(event.data) :
       !meets({ op: 'period', start: event.data.start, end: event.data.end }, state, entry.id))) return false;
   }
-  if (entry.data.muscle && !state.history.at(-1)?.details.some(set => catalog[set.i].muscle === entry.data.muscle)) return false;
+  const workout = state.history.at(-1);
+  if (entry.data.muscle && (workout?.archiveOnly || !workout?.details.some(set => catalog[set.i].muscle === entry.data.muscle))) return false;
   return meets(entry.unlock, state, entry.id) && (!entry.once || !progressOf(state).read.includes(entry.id));
 }

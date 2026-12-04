@@ -2,7 +2,7 @@ import { positionImage } from './avatar-visual.mjs';
 import { progressOf } from './conditions.mjs';
 import { playable, presentation } from './content-game.mjs';
 import { button, createMedia, field, node, options } from './content-view.mjs';
-import { canMeet, characterRules, enabled } from './social.mjs';
+import { canMeet, characterRules, enabled, scenarioAvailable } from './social.mjs';
 import { homeModes, socialOf, writableSocial } from './social-state.mjs';
 
 export const publicContent = (entries, entry, state) => {
@@ -15,6 +15,7 @@ export const publicContent = (entries, entry, state) => {
     return entry.data.art.role !== 'source' && playable(entry, state) &&
       (Boolean(owner) || entry.visibility === 'public' || presentation(entry, state) === 'full');
   }
+  if (entry.type === 'scenario' && entry.data.autoDiscover && scenarioAvailable(entry, state)) return true;
   return entry.type === 'character' ? canMeet(entries, entry, state) : presentation(entry, state) === 'full';
 };
 

@@ -1,7 +1,7 @@
 import { applyPrize, freezePrize } from './rpg-adventure.mjs';
 import { rulesFor } from './rpg-stats.mjs';
 import { gameDay } from './game-clock.mjs';
-import { includesCondition, meets, progressOf, writableProgress } from './conditions.mjs';
+import { includesCondition, meets, progressOf, recordedWorkoutDay, writableProgress } from './conditions.mjs';
 import { chooseDialogue, markRead, markUnlocked, playable, unlocked } from './content-game.mjs';
 import { newPerson, personOf, socialOf, writableSocial } from './social-state.mjs';
 
@@ -136,9 +136,12 @@ export function chooseEncounter(entries, state, random = Math.random, date = utc
   markUnlocked(character, state);
   improveRelationship(entries, state, character.id, 'encounter', date);
   discoverCharacterContent(entries, state, character.id);
-  const previous = state.history.at(-1)?.date?.split('/').map(Number);
-  const previousDay = previous?.length === 3 ? Date.UTC(previous[0], previous[1] - 1, previous[2]) : NaN;
-  const longBreak = Date.parse(date) - previousDay >= 7 * 86400000;
+  const today = Date.parse(date);
+  const previousDay = state.history.reduce((latest, row) => {
+    const time = Date.parse(recordedWorkoutDay(row));
+    return time <= today ? Math.max(latest, time) : latest;
+  }, -Infinity);
+  const longBreak = Number.isFinite(previousDay) && today - previousDay >= 7 * 86400000;
   const dialogue = selectSocialDialogue(entries, state, character.id, (first ? ['first', 'gymBefore'] : [...(longBreak ? ['return'] : []), 'reunion', 'gymBefore']), random);
   state.session.encounter = { character: character.id, first, pending: true, dialogue: dialogue?.id ?? null };
 }
@@ -152,11 +155,15 @@ export function selectSocialDialogue(entries, state, id, contexts, random = Math
 export function recordDialogue(entry, state) {
   markRead(entry, state);
   remember(entry, state);
-  writableProgress(state).lastDialogue = entry.id;
+  const progress = writableProgress(state);
+  progress.read = [...progress.read.filter(id => id !== entry.id), entry.id];
+  progress.lastDialogue = entry.id;
   return entry;
 }
 
 export function discoverCharacterContent(entries, state, character) {
+  const actor = entries.find(item => item.type === 'character' && item.id === character);
+  if (!actor || socialOf(state).privacy || !canMeet(entries, actor, state)) return;
   for (const entry of entries) {
     if (entry.data.character !== character || !['scenario', 'illustration'].includes(entry.type) ||
         unlocked(entry, state) || !playable(entry, state)) continue;

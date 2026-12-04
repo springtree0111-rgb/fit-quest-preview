@@ -6,7 +6,7 @@ const avatars = readdirSync(avatarDir).filter(name => /^official-self-[a-z]+\.we
   .map(name => './' + avatarDir + '/' + name);
 const art = ['backgrounds', 'trainer', 'cast'].flatMap(folder => readdirSync('content/' + folder)
   .filter(name => name.endsWith('.webp')).map(name => './content/' + folder + '/' + name));
-const files = [...avatars, ...art, './index.html', './style.css', './manifest.webmanifest', './icon-192.png', './icon-512.png', './content/trainer-art.json', './content/trainer-expressions.json', './content/official-backgrounds.json', './content/official-cast.json',
+const files = [...avatars, ...art, './index.html', './style.css', './manifest.webmanifest', './icon-192.png', './icon-512.png', './content/trainer-art.json', './content/trainer-expressions.json', './content/official-backgrounds.json', './content/official-cast.json', './content/official-relationships.json',
   ...readdirSync('js').filter(name => name.endsWith('.mjs')).map(name => './js/' + name),
   ...[4, 5, 6, 7, 8].map(n => './content/demo-v0' + n + '.json'),
   ...['front', 'side', 'back'].map(view => './content/avatar/' + view + '.png')].sort();

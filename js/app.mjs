@@ -19,6 +19,7 @@ import { todayKey } from './avatar-growth.mjs';
 import { characterRules, chooseEncounter, discoverCharacterContent, improveRelationship, migrateSocial, selectSocialDialogue } from './social.mjs';
 import { socialOf, writableSocial } from './social-state.mjs';
 import { createMedia } from './content-view.mjs';
+import { dialogueArtContext } from './character-art.mjs';
 import { mountHomeSocial, publicContent } from './social-view.mjs';
 import { progressOf } from './conditions.mjs';
 import { emptyLibrary, parsePackage, planImport } from './content-schema.mjs';
@@ -72,8 +73,8 @@ async function loadPackage(file) {
   if (!response.ok) throw new Error('初期コンテンツを取得できません。');
   return parsePackage(await response.text());
 }
-const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('demo-v05.json'), loadPackage('demo-v06.json'), loadPackage('demo-v07.json'), loadPackage('demo-v08.json'), loadPackage('trainer-art.json'), loadPackage('trainer-expressions.json'), loadPackage('official-backgrounds.json')])
-  .then(async ([base, social, avatar, guild, operations, art, expressions, backgrounds]) => {
+const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('demo-v05.json'), loadPackage('demo-v06.json'), loadPackage('demo-v07.json'), loadPackage('demo-v08.json'), loadPackage('trainer-art.json'), loadPackage('trainer-expressions.json'), loadPackage('official-backgrounds.json'), loadPackage('official-cast.json')])
+  .then(async ([base, social, avatar, guild, operations, art, expressions, backgrounds, cast]) => {
     const store = await openContentStore(window.indexedDB, planImport(emptyLibrary(), base).next);
     await store.seed(social);
     await store.seed(avatar);
@@ -81,7 +82,8 @@ const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('dem
     await store.seed(operations);
     await store.seed(art, { checkpoint: false });
     await store.seed(expressions, { checkpoint: false });
-    contentLibrary = await store.seed(backgrounds, { checkpoint: false });
+    await store.seed(backgrounds, { checkpoint: false });
+    contentLibrary = await store.seed(cast, { checkpoint: false, replaceStock: [...base.entries, ...social.entries, ...guild.entries, ...art.entries] });
     return store;
   }).catch(() => null);
 const startupIndex = Promise.resolve().then(() =>
@@ -128,7 +130,8 @@ function show(preserveDetails = false) {
     const media = createMedia(contentLibrary);
     const meeting = state.session.encounter;
     const line = media.resolve(meeting.dialogue);
-    media.character(encounterArt, meeting.character, state, 'encounter',
+    const context = line?.data.contexts?.[0] === 'gymBefore' ? dialogueArtContext('gymBefore') : 'encounter';
+    media.character(encounterArt, meeting.character, state, context,
       entry => publicContent(contentLibrary.entries, entry, state),
       [line?.data.expression, line?.data.pose, line?.data.portrait], line?.data);
     unmountContent = () => media.clear();

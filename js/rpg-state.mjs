@@ -21,7 +21,8 @@ const reward = v => record(v) && identifier(v.id) && str(v.name) && rewardTypes.
   duplicateModes.includes(v.duplicate) && idOrNull(v.character) &&
   integer(v.convertPT) && integer(v.points);
 const prize = v => record(v) && integer(v.pt) && integer(v.xp) && pool(v.items, reward, 260);
-const line = value => record(value) && str(value.text) && typeof value.private === 'boolean';
+const line = value => record(value) && str(value.text) && typeof value.private === 'boolean' &&
+  (value.skill === undefined || (value.private && identifier(value.skill)));
 const choice = value => record(value) && identifier(value.id) && str(value.name) && str(value.text) &&
   Number.isFinite(value.modifier) && value.modifier >= -0.6 && value.modifier <= 0.6 &&
   typeof value.success === 'boolean' && typeof value.private === 'boolean' && prize(value.prize) &&

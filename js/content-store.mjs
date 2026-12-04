@@ -36,10 +36,13 @@ function contentStore(db, initial) {
     });
   }
   return {
-    seed: (pkg, { checkpoint = true } = {}) => run('readwrite', (store, current) => {
+    seed: (pkg, { checkpoint = true, replaceStock = [] } = {}) => run('readwrite', (store, current) => {
       if (Object.hasOwn(current.packages, pkg.id)) return current;
-      const oldIds = new Set(current.entries.map(entry => entry.id));
-      const next = planImport(current, { ...pkg, entries: pkg.entries.filter(entry => !oldIds.has(entry.id)) }).next;
+      const existing = new Map(current.entries.map(entry => [entry.id, entry]));
+      const originals = new Map(replaceStock.map(entry => [entry.id, JSON.stringify(entry)]));
+      const entries = pkg.entries.filter(entry => !existing.has(entry.id) ||
+        originals.get(entry.id) === JSON.stringify(existing.get(entry.id)));
+      const next = planImport(current, { ...pkg, entries }).next;
       next.revision = current.revision + 1;
       if (checkpoint) store.put(current, 'backup');
       store.put(next, 'current');

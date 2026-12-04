@@ -15,8 +15,15 @@ from playwright.sync_api import expect, sync_playwright
 
 
 ROOT = Path(__file__).resolve().parents[2]
-CONTENT_COUNT = sum(len(json.loads((ROOT / 'content' / file).read_text())['entries'])
-                    for file in ('demo-v04.json', 'demo-v05.json', 'demo-v06.json', 'demo-v07.json', 'demo-v08.json', 'trainer-art.json', 'trainer-expressions.json', 'official-backgrounds.json'))
+CONTENT_FILES = ('demo-v04.json', 'demo-v05.json', 'demo-v06.json', 'demo-v07.json', 'demo-v08.json',
+                 'trainer-art.json', 'trainer-expressions.json', 'official-backgrounds.json', 'official-cast.json')
+CONTENT = {entry['id']: entry for file in CONTENT_FILES
+           for entry in json.loads((ROOT / 'content' / file).read_text(encoding='utf-8'))['entries']}
+CONTENT_COUNT = len(CONTENT)
+TRAINER = CONTENT['demo-character']['name']
+TRAINER_CHAT = [entry['data']['text'] for entry in CONTENT.values() if entry['type'] == 'dialogue'
+                and entry['data']['character'] == 'demo-character'
+                and set(entry['data'].get('contexts', ['rest'])) & {'rest', 'affinity', 'bond'}]
 SAVE_KEY = "fitquest-preview:save"
 PRODUCTION_KEYS = ["fitquest-public-demo-v02", "fitquest-v03"]
 DUMMY_MEMO = "動作確認用メモ"
@@ -25,12 +32,20 @@ DUMMY_MEMO = "動作確認用メモ"
 class StaticHandler(SimpleHTTPRequestHandler):
     update_worker = False
     unavailable = False
+    transient_shell_failure = False
+    recovered_shell_requests = 0
 
     def do_GET(self):
         if self.unavailable:
             self.connection.shutdown(socket.SHUT_RDWR)
             self.close_connection = True
             return
+        if self.path == f"/{ROOT.name}/content/trainer/back.webp":
+            if StaticHandler.transient_shell_failure:
+                StaticHandler.transient_shell_failure = False
+                StaticHandler.recovered_shell_requests += 1
+                self.send_error(503)
+                return
         if self.update_worker and self.path == f"/{ROOT.name}/sw.js":
             source = (ROOT / "sw.js").read_text()
             revised = re.sub(r'const RELEASE = "([^"]+)"', r'const RELEASE = "\1-browser-test"', source).encode()
@@ -149,6 +164,22 @@ class BrowserTests(unittest.TestCase):
             self.assertEqual(len(self.save()["history"]), 2)
         finally:
             StaticHandler.unavailable = False
+
+    def test_preview_offline_preload_recovers_from_one_failed_asset(self):
+        self.context.close()
+        context = self.browser.new_context()
+        self.addCleanup(context.close)
+        page = context.new_page()
+        failed = StaticHandler.recovered_shell_requests
+        StaticHandler.transient_shell_failure = True
+        try:
+            page.goto(self.url)
+            expect(page.locator('#offline-status')).to_contain_text('準備済み', timeout=20000)
+            self.assertEqual(StaticHandler.recovered_shell_requests, failed + 1)
+            page.context.set_offline(True)
+            self.assertGreater(page.evaluate("async () => (await fetch('content/trainer/back.webp')).blob().then(b => b.size)"), 0)
+        finally:
+            StaticHandler.transient_shell_failure = False
 
     def test_v09_app_update_waits_for_workout(self):
         page = self.page
@@ -663,7 +694,7 @@ class BrowserTests(unittest.TestCase):
     def test_content_management_crud_and_spoiler_mode(self):
         self.manager()
         host = self.page.locator("#content-host")
-        expect(host.get_by_text("テストトレーナー")).to_have_count(0)
+        expect(host.get_by_text(TRAINER)).to_have_count(0)
         self.page.get_by_role("button", name="全体を検証").click()
         expect(host.get_by_role("status")).to_contain_text("検証成功")
         self.page.get_by_role("button", name="新規作成").click()
@@ -751,15 +782,15 @@ class BrowserTests(unittest.TestCase):
         self.navigate("交流")
         host = self.page.locator("#content-host")
         expect(host.get_by_role("heading", name="コンテンツ", exact=True)).to_be_visible()
-        expect(host.get_by_role("heading", name="テストトレーナー", exact=True)).to_be_visible()
-        expect(host.get_by_text("ダミーキャラクター B")).to_have_count(0)
+        expect(host.get_by_role("heading", name=TRAINER, exact=True)).to_be_visible()
+        expect(host.get_by_text(CONTENT['sample-gym-b']['name'], exact=True)).to_have_count(0)
         self.start()
         self.record("10", "8", 1)
         self.finish()
         self.navigate("交流")
         host.get_by_role("button", name="新しいコンテンツを探す").click()
-        expect(host.locator('article').get_by_role("heading", name="テストトレーナー", exact=True)).to_be_visible()
-        trainer = host.locator("article").filter(has=self.page.get_by_role("heading", name="テストトレーナー", exact=True))
+        expect(host.locator('article').get_by_role("heading", name=TRAINER, exact=True)).to_be_visible()
+        trainer = host.locator("article").filter(has=self.page.get_by_role("heading", name=TRAINER, exact=True))
         finish = host.get_by_alt_text("trainer-art-finish", exact=True)
         expect(finish).to_have_js_property("naturalWidth", 1094)
         profile = trainer.get_by_alt_text("trainer-art-profile", exact=True)
@@ -776,7 +807,7 @@ class BrowserTests(unittest.TestCase):
         readings = []
         for index in range(2):
             host.get_by_role("button", name="会話する", exact=True).click()
-            line = host.get_by_text("テスト台詞。", exact=False)
+            line = host.get_by_text(re.compile("^(?:" + "|".join(map(re.escape, TRAINER_CHAT)) + ")$"))
             expect(line).to_have_count(1)
             if index:
                 expect(line).not_to_have_text(readings[-1])
@@ -810,9 +841,9 @@ class BrowserTests(unittest.TestCase):
     def test_encounter_novel_memories_partner_and_privacy(self):
         self.navigate("交流")
         host = self.page.locator("#content-host")
-        trainer = host.locator("article").filter(has=self.page.get_by_role("heading", name="テストトレーナー", exact=True))
+        trainer = host.locator("article").filter(has=self.page.get_by_role("heading", name=TRAINER, exact=True))
         expect(trainer).to_be_visible()
-        expect(host.get_by_text("ダミーキャラクター B")).to_have_count(0)
+        expect(host.get_by_text(CONTENT['sample-gym-b']['name'], exact=True)).to_have_count(0)
         expect(trainer.get_by_text("パートナー未解放")).to_be_visible()
         self.navigate("筋トレ")
         self.action("start", "上半身").click()
@@ -821,7 +852,7 @@ class BrowserTests(unittest.TestCase):
         encounter = self.save()["session"]["encounter"]
         self.page.reload()
         self.navigate("筋トレ")
-        expect(self.page.get_by_text("はじめまして。検証用の案内です。")).to_be_visible()
+        expect(self.page.get_by_text(CONTENT['sample-first-0']['data']['text'])).to_be_visible()
         self.assertEqual(self.save()["session"]["encounter"], encounter)
         self.enter_workout(self.page)
         self.record("10", "8", 1)
@@ -857,12 +888,12 @@ class BrowserTests(unittest.TestCase):
         self.navigate("ホーム")
         self.page.get_by_label("ホームの表示").select_option("pair")
         expect(host.get_by_role("heading", name="ツーショット")).to_be_visible()
-        expect(host.get_by_text("テストトレーナー", exact=True)).to_be_visible()
+        expect(host.get_by_text(TRAINER, exact=True)).to_be_visible()
         self.navigate("設定")
         self.action("privacy").click()
         expect(self.page.get_by_role("button", name="プライバシーモードを解除")).to_be_visible()
         self.navigate("ホーム")
-        expect(self.page.get_by_text("テストトレーナー", exact=True)).to_have_count(0)
+        expect(self.page.get_by_text(TRAINER, exact=True)).to_have_count(0)
         self.navigate("交流")
         expect(self.page.get_by_text("プライバシーモードが有効です。")).to_be_visible()
         expect(self.page.locator("#content-host")).to_have_count(0)
@@ -882,6 +913,35 @@ class BrowserTests(unittest.TestCase):
         })
         expect(self.page.locator("#notice")).to_contain_text("復元しました")
         expect(self.page.get_by_role("button", name="プライバシーモードを解除")).to_be_visible()
+
+    def test_official_story_is_hidden_until_its_character_and_affinity_are_unlocked(self):
+        profile = CONTENT['sample-gym-b']['name']
+        title = CONTENT['official-b-story']['name']
+        self.navigate('交流')
+        host = self.page.locator('#content-host')
+        expect(host.get_by_role('heading', name=TRAINER, exact=True).first).to_be_visible()
+        expect(host.get_by_text(profile, exact=True)).to_have_count(0)
+        expect(host.get_by_text(title, exact=True)).to_have_count(0)
+        self.page.evaluate('''async key => {
+            const {fresh} = await import('./js/storage.mjs');
+            const {writableSocial, newPerson} = await import('./js/social-state.mjs');
+            const state = fresh();
+            writableSocial(state).people['sample-gym-b'] = {...newPerson(), met: true, affinity: 12};
+            localStorage.setItem(key, JSON.stringify(state));
+        }''', SAVE_KEY)
+        self.page.reload()
+        self.navigate('交流')
+        expect(host.get_by_role('heading', name=profile, exact=True)).to_be_visible()
+        expect(host.get_by_alt_text('プロフィール画像', exact=True)).to_have_js_property('naturalWidth', 384)
+        host.get_by_role('button', name='新しいコンテンツを探す').click()
+        scene = host.locator('article').filter(has=self.page.get_by_role('heading', name=title, exact=True))
+        scene.get_by_role('button', name='シナリオを読む').click()
+        host.get_by_role('button', name='次へ').click()
+        host.get_by_role('button', name='次へ').click()
+        expect(host.locator('img.novel-background')).to_have_attribute('src', re.compile(r'/cast/cast-b-event\.webp$'))
+        host.get_by_role('button', name='読み終える').click()
+        expect(host.get_by_role('status')).to_contain_text('読み終えました')
+        self.assertIn('official-b-event', self.save()['social']['memories'])
 
     def test_v04_catalog_and_player_upgrade_preserves_edits_and_progress(self):
         self.manager()

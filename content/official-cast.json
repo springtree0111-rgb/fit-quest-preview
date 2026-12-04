@@ -1,0 +1,2123 @@
+{
+  "format": "fitquest-content",
+  "schemaVersion": 1,
+  "id": "official-cast",
+  "version": "1.0.0",
+  "app": {
+    "min": "1.0.0",
+    "max": "1.0.0"
+  },
+  "entries": [
+    {
+      "id": "demo-character",
+      "type": "character",
+      "name": "ジムトレーナー",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "profile": "demo-profile",
+        "portrait": "demo-portrait"
+      },
+      "unlock": {
+        "op": "visits",
+        "min": 1
+      }
+    },
+    {
+      "id": "demo-profile",
+      "type": "profile",
+      "name": "トレーナーのプロフィール",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "text": "フォームと休養を大事にするジムのトレーナー。一回ずつ丁寧に重ねる努力を覚えている。",
+        "character": "demo-character",
+        "age": 30,
+        "occupation": "ジムトレーナー",
+        "bodyType": "肩幅が広く、引き締まった筋肉質",
+        "fantasyRole": "護衛コーチ",
+        "romanceStyle": "相手の予定と意思を尊重し、誘いの理由を言葉にする。"
+      },
+      "unlock": {
+        "op": "visits",
+        "min": 1
+      }
+    },
+    {
+      "id": "sample-rules-0",
+      "type": "relationship",
+      "name": "トレーナーの進行設定",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "initial": true,
+        "legacy": true,
+        "bondStep": 100,
+        "encounter": {
+          "chance": 1,
+          "weight": 1,
+          "pity": 3
+        },
+        "partner": {
+          "op": "all",
+          "conditions": [
+            {
+              "op": "characterAffinity",
+              "id": "demo-character",
+              "min": 5
+            },
+            {
+              "op": "any",
+              "conditions": [
+                {
+                  "op": "read",
+                  "id": "sample-story-0"
+                },
+                {
+                  "op": "read",
+                  "id": "official-trainer-story"
+                }
+              ]
+            }
+          ]
+        },
+        "gains": {
+          "encounter": {
+            "affinity": 1,
+            "xp": 10
+          },
+          "train": {
+            "affinity": 1,
+            "xp": 10
+          },
+          "finish": {
+            "affinity": 2,
+            "xp": 25
+          },
+          "talk": {
+            "affinity": 1,
+            "xp": 15
+          },
+          "story": {
+            "affinity": 2,
+            "xp": 25
+          },
+          "adventure": {
+            "affinity": 1,
+            "xp": 20
+          },
+          "event": {
+            "affinity": 1,
+            "xp": 10
+          }
+        },
+        "stages": [
+          {
+            "min": 0,
+            "label": "顔見知り"
+          },
+          {
+            "min": 5,
+            "label": "親しい",
+            "rewards": []
+          },
+          {
+            "min": 20,
+            "label": "信頼"
+          }
+        ],
+        "bondRewards": [
+          {
+            "min": 1,
+            "rewards": [
+              "sample-bond-0"
+            ]
+          }
+        ],
+        "home": {
+          "portrait": "sample-default-portrait",
+          "greeting": "試作用の挨拶です。無理せず自分のペースで。"
+        }
+      },
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "sample-first-0",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "text": "初めまして。今日は何を記録する？　重さは後から変えられる。まず、落ち着いて一回やってみよう。",
+        "contexts": [
+          "first"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "sample-reunion-0",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "text": "前に来たときの記録を見た？　迷ったら同じ重さでいい。昨日の数字を追い越す必要はないよ。",
+        "contexts": [
+          "reunion"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "sample-rest-0",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "text": "休みの間も、積み上げたことはなくならないよ。次はいつ来られそう？　決められたらそれで十分。",
+        "contexts": [
+          "rest"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "sample-gymafter-0",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "text": "今日の分、きちんと残せたね。水を一口飲もう。それから、次も続けられそうか考えればいい。",
+        "contexts": [
+          "gymAfter"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "sample-best-0",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "text": "記録が前より伸びてる。増えた数字もいいけど、最後まで雑にならなかったところが好きだな。",
+        "contexts": [
+          "best"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "sample-affinity-0",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "text": "今日は記録のことを聞く前に、元気だったか聞いてもいい？　そういう話も、君とはしたい。",
+        "contexts": [
+          "affinity"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "characterAffinity",
+        "id": "demo-character",
+        "min": 5
+      }
+    },
+    {
+      "id": "sample-partner-0",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "text": "これからは待ち合わせの理由が、筋トレだけじゃなくてもいいね。都合のいい日を教えて。",
+        "contexts": [
+          "partner"
+        ],
+        "partnerOnly": true
+      },
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "demo-talk-a",
+      "type": "dialogue",
+      "name": "休憩中の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "text": "休みの間も、積み上げたことはなくならないよ。次はいつ来られそう？　決められたらそれで十分。",
+        "weight": 3
+      },
+      "unlock": {
+        "op": "visits",
+        "min": 1
+      }
+    },
+    {
+      "id": "demo-talk-b",
+      "type": "dialogue",
+      "name": "休憩中の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "text": "メニューを短くするのは立派な調整だよ。三十分ある日と、十分しかない日、両方のやり方がある。",
+        "weight": 1
+      },
+      "unlock": {
+        "op": "visits",
+        "min": 1
+      }
+    },
+    {
+      "id": "sample-return-0",
+      "type": "dialogue",
+      "name": "久しぶりの再会",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "return"
+        ],
+        "text": "おかえり。久しぶりなら、前より軽く始めてもいい。来られたところから続けよう。"
+      }
+    },
+    {
+      "id": "sample-adventure-before-0",
+      "type": "dialogue",
+      "name": "出発前",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "adventureBefore"
+        ],
+        "text": "荷物を確認しよう。片手を上げたら一度止まる。今日もその合図で行こう。",
+        "partnerOnly": true
+      }
+    },
+    {
+      "id": "sample-adventure-after-0",
+      "type": "dialogue",
+      "name": "帰還後",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "adventureAfter"
+        ],
+        "text": "帰ってきたな。最後のほう、歩幅が揃っていた。次も一緒なら心強いよ。",
+        "partnerOnly": true
+      }
+    },
+    {
+      "id": "sample-outfit-0",
+      "type": "dialogue",
+      "name": "衣装を選んだ日",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "outfit"
+        ],
+        "outfit": "demo-outfit",
+        "text": "動きやすそうだね。肩が引っかからなければ、そのまま軽いセットから始めよう。"
+      }
+    },
+    {
+      "id": "official-trainer-dialogue-rest",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "rest"
+        ],
+        "text": "メニューを短くするのは立派な調整だよ。三十分ある日と、十分しかない日、両方のやり方がある。"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "official-trainer-dialogue-coach",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "gymBefore",
+          "reunion"
+        ],
+        "text": "息を吐き切って、それから構えよう。準備ができたら合図して。ここで待っているから。"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "official-trainer-dialogue-bond",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "affinity"
+        ],
+        "text": "君が「今日はここまで」って言えるの、信頼してるよ。冒険でも、帰る判断は二人でしよう。"
+      },
+      "unlock": {
+        "op": "characterAffinity",
+        "id": "demo-character",
+        "min": 8
+      }
+    },
+    {
+      "id": "official-trainer-scene",
+      "type": "background",
+      "name": "イベントの背景",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "character": "demo-character",
+        "asset": "trainer-art-finish"
+      },
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "demo-character"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "demo-character",
+            "min": 8
+          }
+        ]
+      }
+    },
+    {
+      "id": "official-trainer-event",
+      "type": "illustration",
+      "name": "充電の時間",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "asset": "trainer-art-finish"
+      },
+      "unlock": {
+        "op": "read",
+        "id": "official-trainer-story"
+      }
+    },
+    {
+      "id": "official-trainer-encouragement-pose",
+      "type": "portrait",
+      "name": "トレーナーの応援",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "character": "demo-character",
+        "asset": "trainer-art-encourage"
+      },
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "demo-character"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "demo-character",
+            "min": 8
+          }
+        ]
+      }
+    },
+    {
+      "id": "official-trainer-story",
+      "type": "scenario",
+      "name": "充電の時間",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scenes": [
+          {
+            "id": "part-1",
+            "speaker": "demo-character",
+            "text": "最後のセットが済むと、彼はベンチの隣に水を置いた。「頑張れとは言ったけど、全部やれとは言ってない。今日の君は、自分でちょうどいいところを決められた」",
+            "background": "official-background-gym",
+            "transition": "fade"
+          },
+          {
+            "id": "part-2",
+            "speaker": "demo-character",
+            "text": "「冒険に行くときも、合図を一つ決めておこうか。片手を上げたら一度止まる。どっちが上げても、理由はその後でいい」",
+            "background": "official-background-gym",
+            "transition": "fade",
+            "pose": "official-trainer-encouragement-pose"
+          },
+          {
+            "id": "part-3",
+            "text": "ボトルを差し出す手が止まった。「次は、帰りに少し寄り道しない？　トレーナーのお願いじゃなくて、俺個人の誘い。予定があれば、また今度」",
+            "background": "official-trainer-scene",
+            "transition": "fade",
+            "illustration": "official-trainer-event"
+          }
+        ]
+      },
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "demo-character"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "demo-character",
+            "min": 8
+          }
+        ]
+      }
+    },
+    {
+      "id": "rpg-skill-0",
+      "type": "skill",
+      "name": "受け身の構え",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "stats": {
+          "DEF": 2
+        },
+        "log": "歩幅を合わせ、防御の隙間を埋めた。"
+      }
+    },
+    {
+      "id": "rpg-job-0",
+      "type": "job",
+      "name": "護衛コーチ",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "speciality": "DEF",
+        "stats": {
+          "DEF": 2,
+          "VIT": 1
+        },
+        "linkSkill": "rpg-skill-0",
+        "minBond": 1,
+        "exploreLine": "息を吐き切って、それから構えよう。準備ができたら合図して。ここで待っているから。",
+        "combatLine": "君が「今日はここまで」って言えるの、信頼してるよ。冒険でも、帰る判断は二人でしよう。",
+        "scenario": "official-trainer-story"
+      }
+    },
+    {
+      "id": "sample-gym-b",
+      "type": "character",
+      "name": "湊 直澄",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "profile": "sample-gym-b-profile",
+        "portrait": "demo-portrait"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "sample-gym-b-profile",
+      "type": "profile",
+      "name": "プロフィール",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "text": "控えめで観察力があり、技術の話になると冗談が増える",
+        "age": 31,
+        "bodyType": "前腕と肩に厚みのある引き締まった体格",
+        "temperament": "控えめで観察力があり、技術の話になると冗談が増える",
+        "speechStyle": "そのストラップ、端の縫い目が浮いてる。予備を借りてきます。今日はそっちを使いませんか。",
+        "romanceStyle": "相談や好意への返答を待つ。道具を丁寧に手入れするように、小さな約束を守って距離を縮める",
+        "occupation": "スポーツ用品の修理職人",
+        "fantasyRole": "経路を整える工匠"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "cast-b-base",
+      "type": "media",
+      "name": "基本立ち絵",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "art": {
+          "role": "standing"
+        },
+        "scope": "local",
+        "availability": "pending",
+        "mime": "image/webp"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "cast-b-profile",
+      "type": "media",
+      "name": "プロフィール画像",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "art": {
+          "role": "icon",
+          "context": "profile"
+        },
+        "scope": "local",
+        "availability": "pending",
+        "mime": "image/webp"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "cast-b-gesture",
+      "type": "media",
+      "name": "称賛の表情とポーズ",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "art": {
+          "role": "expression",
+          "context": "finish"
+        },
+        "scope": "local",
+        "availability": "pending",
+        "mime": "image/webp"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "cast-b-adventure",
+      "type": "media",
+      "name": "冒険衣装",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "art": {
+          "role": "rpg",
+          "context": "adventure"
+        },
+        "scope": "local",
+        "availability": "pending",
+        "mime": "image/webp"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "cast-b-victory",
+      "type": "media",
+      "name": "勝利のポーズ",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "art": {
+          "role": "pose",
+          "context": "victory"
+        },
+        "scope": "local",
+        "availability": "pending",
+        "mime": "image/webp"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "cast-b-event",
+      "type": "media",
+      "name": "特別イベントCG",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "art": {
+          "role": "event"
+        },
+        "scope": "local",
+        "availability": "pending",
+        "mime": "image/webp"
+      },
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-b"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-b",
+            "min": 12
+          }
+        ]
+      }
+    },
+    {
+      "id": "sample-first-1",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "text": "そのストラップ、端の縫い目が浮いてる。予備を借りてきます。今日はそっちを使いませんか。",
+        "contexts": [
+          "first"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "sample-reunion-1",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "text": "この前のストラップ、もう平気。直す前の写真を撮っておいたから、また緩むようなら見せてください。",
+        "contexts": [
+          "reunion"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "sample-rest-1",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "text": "道具にも休みが要るんです。乾かして、手入れして。また強く使うための時間です。",
+        "contexts": [
+          "rest"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "sample-gymafter-1",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "text": "今日の最後の一回、最初と同じ軌道でしたね。次に重くしたいなら、その感覚を覚えておくとよさそうです。",
+        "contexts": [
+          "gymAfter"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "sample-best-1",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "text": "ひとつ前の記録と比べて、確かに伸びてます。このまま同じ方法でもう一度できたら、もっと自信になりますね。",
+        "contexts": [
+          "best"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "sample-affinity-1",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "text": "人に道具を預けるの、少し苦手なんです。でも君になら、頼んでみようかな。",
+        "contexts": [
+          "affinity"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "characterAffinity",
+        "id": "sample-gym-b",
+        "min": 5
+      }
+    },
+    {
+      "id": "sample-partner-1",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "text": "待つのは慣れています。次の約束は、君が落ち着く日に決めましょう。",
+        "contexts": [
+          "partner"
+        ],
+        "partnerOnly": true
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "official-b-dialogue-rest",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "rest"
+        ],
+        "text": "呼吸が落ち着くまで、ここは空けておきます。急いで次を始めるより、その方が道具も自分も長持ちします。"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "official-b-dialogue-coach",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "gymBefore",
+          "reunion"
+        ],
+        "text": "握りはそのくらいで充分です。力が逃げる場所がないか、一回だけ軽く確かめましょう。"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "official-b-dialogue-bond",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "affinity"
+        ],
+        "text": "遠回りは嫌いじゃないです。まだ話すことがあるなら、駅まで少し長い方を歩きませんか。"
+      },
+      "unlock": {
+        "op": "characterAffinity",
+        "id": "sample-gym-b",
+        "min": 12
+      }
+    },
+    {
+      "id": "official-b-scene",
+      "type": "background",
+      "name": "イベントの背景",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "character": "sample-gym-b",
+        "asset": "cast-b-event"
+      },
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-b"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-b",
+            "min": 12
+          }
+        ]
+      }
+    },
+    {
+      "id": "official-b-event",
+      "type": "illustration",
+      "name": "直したものを返す日",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "asset": "cast-b-event"
+      },
+      "unlock": {
+        "op": "read",
+        "id": "official-b-story"
+      }
+    },
+    {
+      "id": "official-b-story",
+      "type": "scenario",
+      "name": "直したものを返す日",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "scenes": [
+          {
+            "id": "part-1",
+            "speaker": "sample-gym-b",
+            "text": "ストラップが、修理前と同じ袋に入って戻ってきた。縫い目の色だけが違う。「次に傷んでも気づきやすくしたくて」",
+            "background": "official-background-gym",
+            "transition": "fade"
+          },
+          {
+            "id": "part-2",
+            "speaker": "sample-gym-b",
+            "text": "地図の小さな結び目には、休める場所が印されていた。「冒険も道具も、出口が分かっていると安心して先へ行けます」",
+            "background": "official-background-gym",
+            "transition": "fade"
+          },
+          {
+            "id": "part-3",
+            "text": "カップが二つ、窓辺に並んでいた。「今日は道具の受け渡しは終わりです。ここからは、君と話したくて取った時間。……もう少しいいですか」",
+            "background": "official-b-scene",
+            "transition": "fade",
+            "illustration": "official-b-event"
+          }
+        ]
+      },
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-b"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-b",
+            "min": 12
+          }
+        ]
+      }
+    },
+    {
+      "id": "rpg-skill-1",
+      "type": "skill",
+      "name": "道標の結び目",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "stats": {
+          "AGI": 2
+        },
+        "log": "結び目を目印に、早めに退路を確保した。"
+      }
+    },
+    {
+      "id": "rpg-job-1",
+      "type": "job",
+      "name": "経路を整える工匠",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-b",
+        "speciality": "AGI",
+        "stats": {
+          "AGI": 2,
+          "VIT": 1
+        },
+        "linkSkill": "rpg-skill-1",
+        "minBond": 1,
+        "exploreLine": "握りはそのくらいで充分です。力が逃げる場所がないか、一回だけ軽く確かめましょう。",
+        "combatLine": "遠回りは嫌いじゃないです。まだ話すことがあるなら、駅まで少し長い方を歩きませんか。",
+        "scenario": "official-b-story"
+      }
+    },
+    {
+      "id": "sample-gym-c",
+      "type": "character",
+      "name": "乾 晴紀",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "profile": "sample-gym-c-profile",
+        "portrait": "demo-portrait"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "sample-gym-c-profile",
+      "type": "profile",
+      "name": "プロフィール",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "text": "朗らかで率直。初対面に助言を押しつけず、会話でよく笑う",
+        "age": 35,
+        "bodyType": "太い上腕、広い胸郭と背中、重心の低いがっしりした体格",
+        "temperament": "朗らかで率直。初対面に助言を押しつけず、会話でよく笑う",
+        "speechStyle": "このベンチ、次に使う？　よかったら交代しよう。俺の休憩は長めだから、気にせず自分の分をやって。",
+        "romanceStyle": "誘いを言葉にし、相手の都合を聞く。予定が合わない日は次の約束を強要しない",
+        "occupation": "小さなベーカリーの店長",
+        "fantasyRole": "遺跡の先導役"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "cast-c-base",
+      "type": "media",
+      "name": "基本立ち絵",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "art": {
+          "role": "standing"
+        },
+        "scope": "local",
+        "availability": "pending",
+        "mime": "image/webp"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "cast-c-profile",
+      "type": "media",
+      "name": "プロフィール画像",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "art": {
+          "role": "icon",
+          "context": "profile"
+        },
+        "scope": "local",
+        "availability": "pending",
+        "mime": "image/webp"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "cast-c-gesture",
+      "type": "media",
+      "name": "称賛の表情とポーズ",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "art": {
+          "role": "expression",
+          "context": "finish"
+        },
+        "scope": "local",
+        "availability": "pending",
+        "mime": "image/webp"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "cast-c-adventure",
+      "type": "media",
+      "name": "冒険衣装",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "art": {
+          "role": "rpg",
+          "context": "adventure"
+        },
+        "scope": "local",
+        "availability": "pending",
+        "mime": "image/webp"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "cast-c-victory",
+      "type": "media",
+      "name": "勝利のポーズ",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "art": {
+          "role": "pose",
+          "context": "victory"
+        },
+        "scope": "local",
+        "availability": "pending",
+        "mime": "image/webp"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "cast-c-event",
+      "type": "media",
+      "name": "特別イベントCG",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "art": {
+          "role": "event"
+        },
+        "scope": "local",
+        "availability": "pending",
+        "mime": "image/webp"
+      },
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-c"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-c",
+            "min": 14
+          }
+        ]
+      }
+    },
+    {
+      "id": "sample-first-2",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "text": "このベンチ、次に使う？　よかったら交代しよう。俺の休憩は長めだから、気にせず自分の分をやって。",
+        "contexts": [
+          "first"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "sample-reunion-2",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "text": "お、また会ったな。今日は交代する？　一人で集中したい日なら、奥の台も空いてたよ。",
+        "contexts": [
+          "reunion"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "sample-rest-2",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "text": "店でも焦って釜を開けるとろくなことがない。休憩のタイマー鳴るまで、あえて何もしないのも技術だ。",
+        "contexts": [
+          "rest"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "sample-gymafter-2",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "text": "お疲れ。最後まで落ち着いてたな。今日は「まだできる」で終われた。次も来られる終わり方だ。",
+        "contexts": [
+          "gymAfter"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "sample-best-2",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "text": "自己ベストか。いい顔してる。記録は俺が覚えておくから、今は背中を預けてしっかり休め。",
+        "contexts": [
+          "best"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "sample-affinity-2",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "text": "君と交代で使う日は、休憩も退屈しない。次の話題、俺の店のことでもいい？",
+        "contexts": [
+          "affinity"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "characterAffinity",
+        "id": "sample-gym-c",
+        "min": 5
+      }
+    },
+    {
+      "id": "sample-partner-2",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "text": "今度の休み、朝と夕方ならどっちがいい？　君に合わせて、焼き上がる時間を決めたいんだ。",
+        "contexts": [
+          "partner"
+        ],
+        "partnerOnly": true
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "official-c-dialogue-rest",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "rest"
+        ],
+        "text": "早起きは得意だけど、得意だからって毎日同じ調子じゃない。うまくいかない日は量を減らすのが俺のやり方。"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "official-c-dialogue-coach",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "gymBefore",
+          "reunion"
+        ],
+        "text": "今日は前回と同じ重さを候補にしよう。最後までフォームを揃えるほうが、俺はずっと難しいと思う。"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "official-c-dialogue-bond",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "affinity"
+        ],
+        "text": "二人で組むと楽だ。その分、次は俺が先に弱音を言ってみようかな。君にだけ任せるのもずるいし。"
+      },
+      "unlock": {
+        "op": "characterAffinity",
+        "id": "sample-gym-c",
+        "min": 14
+      }
+    },
+    {
+      "id": "official-c-scene",
+      "type": "background",
+      "name": "イベントの背景",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "character": "sample-gym-c",
+        "asset": "cast-c-event"
+      },
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-c"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-c",
+            "min": 14
+          }
+        ]
+      }
+    },
+    {
+      "id": "official-c-event",
+      "type": "illustration",
+      "name": "最後の一切れ",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "asset": "cast-c-event"
+      },
+      "unlock": {
+        "op": "read",
+        "id": "official-c-story"
+      }
+    },
+    {
+      "id": "official-c-story",
+      "type": "scenario",
+      "name": "最後の一切れ",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "scenes": [
+          {
+            "id": "part-1",
+            "speaker": "sample-gym-c",
+            "text": "ベンチの交替を終えると、彼は今日の重さを聞く代わりに「前より息が乱れなくなったな」と言った。自分では気づかなかった、小さな違いだった。",
+            "background": "official-background-gym",
+            "transition": "fade"
+          },
+          {
+            "id": "part-2",
+            "speaker": "sample-gym-c",
+            "text": "冒険で重い扉を押し開けた後、彼は振り返ってしばらく待った。「急いで進むのは扉だけで充分。俺たちは足並みを揃えよう」",
+            "background": "official-background-gym",
+            "transition": "fade"
+          },
+          {
+            "id": "part-3",
+            "text": "店の灯りはまだついていた。皿の上に最後の一切れが二つに分けてある。「半分ずつなら、どっちも最後の一口だな。また作るから、感想聞かせてくれ」",
+            "background": "official-c-scene",
+            "transition": "fade",
+            "illustration": "official-c-event"
+          }
+        ]
+      },
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-c"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-c",
+            "min": 14
+          }
+        ]
+      }
+    },
+    {
+      "id": "rpg-skill-2",
+      "type": "skill",
+      "name": "火種を守る腕",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "stats": {
+          "STR": 2
+        },
+        "log": "崩れそうな支柱を受け止め、全員が通る時間を作った。"
+      }
+    },
+    {
+      "id": "rpg-job-2",
+      "type": "job",
+      "name": "遺跡の先導役",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-c",
+        "speciality": "STR",
+        "stats": {
+          "STR": 2,
+          "VIT": 1
+        },
+        "linkSkill": "rpg-skill-2",
+        "minBond": 1,
+        "exploreLine": "今日は前回と同じ重さを候補にしよう。最後までフォームを揃えるほうが、俺はずっと難しいと思う。",
+        "combatLine": "二人で組むと楽だ。その分、次は俺が先に弱音を言ってみようかな。君にだけ任せるのもずるいし。",
+        "scenario": "official-c-story"
+      }
+    },
+    {
+      "id": "sample-gym-d",
+      "type": "character",
+      "name": "榊 玄司",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "profile": "sample-gym-d-profile",
+        "portrait": "demo-portrait"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "sample-gym-d-profile",
+      "type": "profile",
+      "name": "プロフィール",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "text": "物静かで記憶力がよく、慣れると真顔で短い冗談を言う",
+        "age": 39,
+        "bodyType": "長い手足と厚い背中、柔軟性のある筋肉質",
+        "temperament": "物静かで記憶力がよく、慣れると真顔で短い冗談を言う",
+        "speechStyle": "これ、落としませんでしたか。……よかった。近くで踏まれる前に拾えて。今日も、良い練習を。",
+        "romanceStyle": "打ち明け話には時間をかける。安心できる距離を互いに確認し、一緒に過ごす静かな時間を大切にする",
+        "occupation": "夜間のプラネタリウム解説員",
+        "fantasyRole": "星図の観測士"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "cast-d-base",
+      "type": "media",
+      "name": "基本立ち絵",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "art": {
+          "role": "standing"
+        },
+        "scope": "local",
+        "availability": "pending",
+        "mime": "image/webp"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "cast-d-profile",
+      "type": "media",
+      "name": "プロフィール画像",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "art": {
+          "role": "icon",
+          "context": "profile"
+        },
+        "scope": "local",
+        "availability": "pending",
+        "mime": "image/webp"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "cast-d-gesture",
+      "type": "media",
+      "name": "称賛の表情とポーズ",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "art": {
+          "role": "expression",
+          "context": "finish"
+        },
+        "scope": "local",
+        "availability": "pending",
+        "mime": "image/webp"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "cast-d-adventure",
+      "type": "media",
+      "name": "冒険衣装",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "art": {
+          "role": "rpg",
+          "context": "adventure"
+        },
+        "scope": "local",
+        "availability": "pending",
+        "mime": "image/webp"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "cast-d-victory",
+      "type": "media",
+      "name": "勝利のポーズ",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "art": {
+          "role": "pose",
+          "context": "victory"
+        },
+        "scope": "local",
+        "availability": "pending",
+        "mime": "image/webp"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "cast-d-event",
+      "type": "media",
+      "name": "特別イベントCG",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "art": {
+          "role": "event"
+        },
+        "scope": "local",
+        "availability": "pending",
+        "mime": "image/webp"
+      },
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-d"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-d",
+            "min": 16
+          }
+        ]
+      }
+    },
+    {
+      "id": "sample-first-3",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "text": "これ、落としませんでしたか。……よかった。近くで踏まれる前に拾えて。今日も、良い練習を。",
+        "contexts": [
+          "first"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "sample-reunion-3",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "text": "また会いましたね。今日は少し静かな場所が空いています。必要なら、そちらへ。",
+        "contexts": [
+          "reunion"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "sample-rest-3",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "text": "暗い部屋で星を見るとき、目が慣れるまで待ちます。しばらく何もしないことにも、ちゃんと意味があるんです。",
+        "contexts": [
+          "rest"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "sample-gymafter-3",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "text": "今日もここまで、自分の判断で進めましたね。帰る前に少し歩きませんか。急ぐ用がなければ。",
+        "contexts": [
+          "gymAfter"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "sample-best-3",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "text": "記録、伸びましたね。自分で変わったと感じた箇所があれば、忘れないうちに一言だけ書いておきましょう。",
+        "contexts": [
+          "best"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "sample-affinity-3",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "text": "好きな星を聞かれると困るんです。ここに来る理由を、あなたに聞かれたときくらいには。",
+        "contexts": [
+          "affinity"
+        ],
+        "partnerOnly": false
+      },
+      "unlock": {
+        "op": "characterAffinity",
+        "id": "sample-gym-d",
+        "min": 5
+      }
+    },
+    {
+      "id": "sample-partner-3",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "text": "閉館後なら、明るい方の席を残しておけます。二人で話して、黙りたくなったら星を見ましょう。",
+        "contexts": [
+          "partner"
+        ],
+        "partnerOnly": true
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "official-d-dialogue-rest",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "rest"
+        ],
+        "text": "静かな日です。急な調子の変化がないか、重さより先に自分の息を聞いておくといいですよ。"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "official-d-dialogue-coach",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "gymBefore",
+          "reunion"
+        ],
+        "text": "タイマーが鳴るまで、もうひと呼吸。誰かが急いでいても、あなたの順番は減りません。"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "official-d-dialogue-bond",
+      "type": "dialogue",
+      "name": "ジムでの会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "affinity"
+        ],
+        "text": "「わからない」と言っても受け止めてくれる人は少ない。あなたと組むと、地図を正直に読めるんです。"
+      },
+      "unlock": {
+        "op": "characterAffinity",
+        "id": "sample-gym-d",
+        "min": 16
+      }
+    },
+    {
+      "id": "official-d-scene",
+      "type": "background",
+      "name": "イベントの背景",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "character": "sample-gym-d",
+        "asset": "cast-d-event"
+      },
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-d"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-d",
+            "min": 16
+          }
+        ]
+      }
+    },
+    {
+      "id": "official-d-event",
+      "type": "illustration",
+      "name": "目が慣れるまで",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "asset": "cast-d-event"
+      },
+      "unlock": {
+        "op": "read",
+        "id": "official-d-story"
+      }
+    },
+    {
+      "id": "official-d-story",
+      "type": "scenario",
+      "name": "目が慣れるまで",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "scenes": [
+          {
+            "id": "part-1",
+            "speaker": "sample-gym-d",
+            "text": "帰り道、彼は歩幅を落とした。「夜に慣れると、明るい星の周りにも見えるものが増えます。あなたの練習も、数字の外に少しずつ見えてきました」",
+            "background": "official-background-gym",
+            "transition": "fade"
+          },
+          {
+            "id": "part-2",
+            "speaker": "sample-gym-d",
+            "text": "冒険の合間、目印を二つだけ教わった。迷ったら、片方を隠すように立つ。そうすれば帰りの方角を思い出せる。",
+            "background": "official-background-gym",
+            "transition": "fade"
+          },
+          {
+            "id": "part-3",
+            "text": "最後の照明が落ち、窓の向こうだけが明るかった。「少し、このままで。答えを探す話は明日でもいい」と、彼が隣の席を示した。",
+            "background": "official-d-scene",
+            "transition": "fade",
+            "illustration": "official-d-event"
+          }
+        ]
+      },
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-d"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-d",
+            "min": 16
+          }
+        ]
+      }
+    },
+    {
+      "id": "rpg-skill-3",
+      "type": "skill",
+      "name": "夜道の目印",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "stats": {
+          "STA": 2
+        },
+        "log": "星図と地上の目印を照合し、夜のうちに野営地へ着いた。"
+      }
+    },
+    {
+      "id": "rpg-job-3",
+      "type": "job",
+      "name": "星図の観測士",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "sample-gym-d",
+        "speciality": "STA",
+        "stats": {
+          "STA": 2,
+          "VIT": 1
+        },
+        "linkSkill": "rpg-skill-3",
+        "minBond": 1,
+        "exploreLine": "タイマーが鳴るまで、もうひと呼吸。誰かが急いでいても、あなたの順番は減りません。",
+        "combatLine": "「わからない」と言っても受け止めてくれる人は少ない。あなたと組むと、地図を正直に読めるんです。",
+        "scenario": "official-d-story"
+      }
+    },
+    {
+      "id": "trainer-art-gym",
+      "type": "media",
+      "name": "ジムでの出迎え",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scope": "local",
+        "mime": "image/png",
+        "availability": "pending",
+        "art": {
+          "role": "event",
+          "context": "encounter"
+        }
+      }
+    },
+    {
+      "id": "trainer-art-recovery",
+      "type": "media",
+      "name": "休憩のイベントCG",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "art": {
+          "role": "event",
+          "context": "story"
+        },
+        "scope": "local",
+        "availability": "pending",
+        "mime": "image/webp"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "official-trainer-recovery-bg",
+      "type": "background",
+      "name": "休憩シーンの背景",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "character": "demo-character",
+        "asset": "trainer-art-recovery"
+      },
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "official-trainer-recovery-illustration",
+      "type": "illustration",
+      "name": "休むのも一セット",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "asset": "trainer-art-recovery"
+      },
+      "unlock": {
+        "op": "read",
+        "id": "official-trainer-recovery-story"
+      }
+    },
+    {
+      "id": "official-trainer-recovery-story",
+      "type": "scenario",
+      "name": "休むのも一セット",
+      "enabled": true,
+      "visibility": "hidden",
+      "data": {
+        "character": "demo-character",
+        "scenes": [
+          {
+            "id": "rest-now",
+            "background": "official-trainer-recovery-bg",
+            "text": "ベンチに座ると、彼はタオルを取り、少し間を置いた。「一セット抜いても、積み上げた記録は変わらないよ。今日は回復の分を、ここで取っておこう」"
+          },
+          {
+            "id": "next-time",
+            "speaker": "demo-character",
+            "background": "official-background-gym",
+            "text": "「帰ったら、今日うまくいったことを一つだけメモしてみて。次に来たとき、続きはそこから始められる」。その言い方が穏やかで、次の練習が少し楽しみになった。"
+          }
+        ]
+      },
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "demo-character"
+          },
+          {
+            "op": "visits",
+            "min": 2
+          }
+        ]
+      }
+    }
+  ]
+}

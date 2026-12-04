@@ -1,6 +1,8 @@
 const trainerViews = new Map([
   ['trainer-art-base', 'front'], ['trainer-art-front', 'front'],
   ['trainer-art-side', 'side'], ['trainer-art-back', 'back'],
+  ['trainer-art-profile', 'profile'], ['trainer-art-rpg', 'rpg'],
+  ['trainer-art-instruction', 'instruction'], ['trainer-art-finish', 'finish'],
   ['trainer-art-expression-normal', 'normal'], ['trainer-art-expression-smile', 'smile'], ['trainer-art-expression-encourage', 'encourage'], ['trainer-art-expression-serious', 'serious'], ['trainer-art-expression-surprised', 'surprised'], ['trainer-art-expression-shy', 'shy'], ['trainer-art-expression-affection', 'affection'], ['trainer-art-expression-tired', 'tired'], ['trainer-art-expression-cooldown', 'cooldown'], ['trainer-art-expression-relaxed', 'relaxed'],
 ]);
 

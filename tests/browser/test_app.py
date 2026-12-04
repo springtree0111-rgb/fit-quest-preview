@@ -17,7 +17,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[2]
 CONTENT_FILES = ('demo-v04.json', 'demo-v05.json', 'demo-v06.json', 'demo-v07.json', 'demo-v08.json',
                  'trainer-art.json', 'trainer-expressions.json', 'official-backgrounds.json', 'official-cast.json',
-                 'official-relationships.json')
+                 'official-relationships.json', 'official-expeditions.json')
 CONTENT = {entry['id']: entry for file in CONTENT_FILES
            for entry in json.loads((ROOT / 'content' / file).read_text(encoding='utf-8'))['entries']}
 CONTENT_COUNT = len(CONTENT)
@@ -980,9 +980,11 @@ class BrowserTests(unittest.TestCase):
     def studio(self, lab=False):
         if lab:
             self.navigate("設定")
+            self.navigate("アバター検証")
         else:
             self.navigate("ホーム")
-        self.navigate("アバター検証" if lab else "身体とアバター")
+            # Home figures can load while the control moves. Exercise its keyboard activation.
+            self.action("go", "身体とアバター").press("Enter")
         host = self.page.locator("#studio-host")
         expect(host.get_by_role("heading", name="ゲーム内の部位別成長")).to_be_visible()
         return host
@@ -1621,10 +1623,18 @@ class BrowserTests(unittest.TestCase):
         expect(host.get_by_role('heading', name=romance_title, exact=True)).to_have_count(0)
         trainer = host.locator('article').filter(has=self.page.get_by_role('heading', name=TRAINER, exact=True))
         link = trainer.get_by_role('button', name='このキャラクターと話す')
-        link.click()
-        first = self.save()['contentProgress']['lastDialogue']
-        link.click()
-        self.assertNotEqual(self.save()['contentProgress']['lastDialogue'], first)
+        last = self.save()['contentProgress']['lastDialogue']
+        for _ in range(2):
+            link.click()
+            self.page.wait_for_function("""
+                ([key, previous]) => {
+                    const next = JSON.parse(localStorage.getItem(key))?.contentProgress?.lastDialogue;
+                    return next && next !== previous;
+                }
+            """, arg=[SAVE_KEY, last])
+            picked = self.save()['contentProgress']['lastDialogue']
+            expect(host.get_by_text(CONTENT[picked]['data']['text'], exact=True)).to_be_visible()
+            last = picked
         guild = self.guild()
         self.area_details(guild, 'ギルドの森林')
         guild.get_by_label('冒険の同行者').select_option('demo-character')
@@ -1633,6 +1643,43 @@ class BrowserTests(unittest.TestCase):
         guild.get_by_role('button', name=re.compile('結果を確定|箱を調べる')).click()
         expect(guild.get_by_role('heading', name=re.compile(r'^ギルドの森林 · (クリア|安全に撤退)$'))).to_be_visible()
         self.assertEqual(len(self.save()['history']), 1)
+
+    def test_official_expedition_solo_boss_and_offline_art(self):
+        self.start()
+        self.record('12', '8', 1)
+        self.finish()
+        page = self.page
+        page.wait_for_function('navigator.serviceWorker.controller !== null')
+        expect(page.locator('#offline-status')).to_contain_text('準備済み')
+        StaticHandler.unavailable = True
+        try:
+            page.goto(self.url + '?offline-expedition=1')
+            page.evaluate('Math.random = () => 93 / 4294967296')
+            guild = self.guild()
+            guild.get_by_role('button', name='新しいエリアを探す').click()
+            title = CONTENT['exp-area-canal']['name']
+            self.area_details(guild, title)
+            expect(guild.get_by_label('探索の種類')).to_have_count(0)
+            self.assertEqual(guild.get_by_label('冒険の同行者').input_value(), '')
+            expect(guild.locator('img[src$="/content/expedition/canal.webp"]')).to_be_visible()
+            guild.get_by_role('button', name='この探索を開始').click()
+            guild.get_by_role('button', name='安全な足場を選ぶ').click()
+            expect(guild.get_by_role('heading', name=title + ' · クリア')).to_be_visible()
+            guild.get_by_role('button', name='冒険報酬を受け取る').click()
+            self.area_details(guild, title)
+            guild.get_by_label('探索の種類').select_option('boss')
+            guild.get_by_role('button', name='この探索を開始').click()
+            boss_art = guild.locator('img[src$="/content/expedition/guardian.webp"]')
+            expect(boss_art).to_be_visible()
+            self.assertTrue(boss_art.evaluate('async image => { await image.decode(); return image.naturalWidth > 0; }'))
+            guild.get_by_role('button', name='安全な足場を選ぶ').click()
+            expect(guild.get_by_role('heading', name=title + ' · クリア')).to_be_visible()
+            guild.get_by_role('button', name='冒険報酬を受け取る').click()
+            expect(guild.get_by_text('受領済み', exact=True)).to_be_visible()
+            self.assertEqual(self.save()['rpg']['clears'][CONTENT['exp-area-canal']['data']['boss']], 1)
+            self.assertEqual(len(self.save()['history']), 1)
+        finally:
+            StaticHandler.unavailable = False
 
     def test_reactions_follow_recorded_sets_consecutive_days_and_return(self):
         self.page.evaluate('Math.random = () => 0.99')
@@ -1710,7 +1757,8 @@ class BrowserTests(unittest.TestCase):
         expect(host.get_by_role("heading", name="予定した休養日 · 達成済み")).to_be_visible()
         host.get_by_label("検証日").fill("2027-01-01")
         expect(host.get_by_role("heading", name="冬の野営路", exact=True)).to_have_count(0)
-        host.get_by_role("button", name="クエスト報酬を受け取る").click()
+        rest = host.locator("article").filter(has=self.page.get_by_role("heading", name="予定した休養日 · 達成済み"))
+        rest.get_by_role("button", name="クエスト報酬を受け取る").click()
         expect(host.get_by_role("status")).to_contain_text("クエスト報酬を受け取りました")
         self.assertIsNone(self.save())
         self.navigate("設定")

@@ -18,9 +18,9 @@ export function validProgress(p) {
 }
 
 export const referenceConditions = { read: ['scenario', 'dialogue'], owned: ['item', 'outfit', 'accessory', 'reward', 'gear', 'title', 'scenario', 'illustration', 'background', 'media', 'pose', 'expression', 'theme'], partner: ['character'], characterAffinity: ['character'], characterBond: ['character'], met: ['character'], wearing: ['outfit'],
-  areaClear: ['area'], areaFound: ['area'], eventSeen: ['rpgEvent'], companion: ['character'],
+  areaClear: ['area'], areaFound: ['area'], bossDefeat: ['monster'], companionClear: ['area'], eventSeen: ['rpgEvent'], companion: ['character'],
   resource: ['gear', 'item', 'title', 'outfit', 'accessory', 'reward'] };
-const metrics = ['visits', 'muscleVisits', 'exerciseVisits', 'xp', 'stage', 'affinity', 'bond', 'clears', 'trainingStreak'];
+const metrics = ['visits', 'muscleVisits', 'exerciseVisits', 'xp', 'stage', 'affinity', 'bond', 'clears', 'trainingStreak', 'trainingDays'];
 const muscleMetrics = ['muscleVisits', 'xp', 'stage'];
 const validExercise = n => integer(n) && n < catalog.length;
 
@@ -33,6 +33,7 @@ export function validCondition(c, depth = 0) {
     (!muscleMetrics.includes(c.op) || muscles.includes(c.muscle)) &&
     (c.op !== 'exerciseVisits' || validExercise(c.exercise));
   if (Object.hasOwn(referenceConditions, c.op)) return identifier(c.id) &&
+    (c.op !== 'companionClear' || identifier(c.character)) &&
     (!['characterAffinity', 'characterBond'].includes(c.op) || integer(c.min)) && (c.min === undefined || integer(c.min));
   if (['rpgStat', 'avatarLevel', 'programVisits', 'bodyReadings', 'avatarUpdates', 'restPlan', 'weeklyPlan', 'longPlan', 'partnerRuns'].includes(c.op)) {
     return integer(c.min) && (c.op !== 'rpgStat' || statKeys.includes(c.stat)) &&
@@ -91,6 +92,7 @@ export function meets(c, state, entryId, date = gameDay()) {
     case 'any': return c.conditions.some(child => meets(child, state, entryId, date));
     case 'visits': return state.visits >= c.min;
     case 'trainingStreak': return trainingStreak(state.history, date) >= c.min;
+    case 'trainingDays': return new Set(state.history.map(recordedWorkoutDay).filter(value => value && value <= date)).size >= c.min;
     case 'muscleVisits': return state.history.filter(h => !h.archiveOnly && h.details.some(set => catalog[set.i].muscle === c.muscle)).length >= c.min;
     case 'exerciseVisits': return state.history.filter(h => !h.archiveOnly && h.details.some(set => set.i === c.exercise)).length >= c.min;
     case 'xp': return state.xp[c.muscle] >= c.min;
@@ -100,6 +102,8 @@ export function meets(c, state, entryId, date = gameDay()) {
     case 'clears': return state.adventures >= c.min;
     case 'rpgStat': return (state.rpgStats ?? baseStats(state.rpg?.points ?? seedPoints(state, defaultRules), defaultRules))[c.stat] >= c.min;
     case 'areaClear': return ((state.rpgScope ? state.rpgScope.clears[c.id] : state.rpg?.clears[c.id]) ?? 0) >= (c.min ?? 1);
+    case 'bossDefeat': return (state.rpg?.clears[c.id] ?? 0) >= (c.min ?? 1);
+    case 'companionClear': return (state.rpg?.history.filter(run => run.area === c.id && run.companion === c.character && run.won).length ?? 0) >= (c.min ?? 1);
     case 'areaFound': return state.rpg?.found.includes(c.id) === true;
     case 'eventSeen': return ((state.rpgScope ? state.rpgScope.events[c.id] : state.rpg?.events[c.id]) ?? 0) >= (c.min ?? 1);
     case 'resource': return (state.rpg?.inventory[c.id] ?? (p.owned.includes(c.id) ? 1 : 0)) >= (c.min ?? 1);

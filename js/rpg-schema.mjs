@@ -37,7 +37,8 @@ export function validRpgPayload(type, d) {
     number(d.divisor, 1, 10000) && number(d.base, 0, 100) && statsShape(d.weights, 5) &&
     statKeys.every(key => Object.hasOwn(d.weights, key)) && number(d.variance, 0, 0.5) &&
     integer(d.maxRuns) && number(d.maxRuns, 1, 30) && integer(d.maxBond) && number(d.maxBond, 0, 4);
-  if (type === 'monster' || type === 'skill') return statsShape(d.stats, 300) && optional(d.log, text);
+  if (type === 'monster' || type === 'skill') return statsShape(d.stats, 300) && optional(d.log, text) &&
+    (type !== 'monster' || optional(d.boss, flag));
   if (type === 'job') return identifier(d.character) && text(d.speciality) && statsShape(d.stats, 100) &&
     optional(d.skills, ids) && optional(d.gear, ids) && optional(d.linkSkill, identifier) && optional(d.minBond, points) &&
     optional(d.armor, identifier) && optional(d.exploreLine, text) && optional(d.combatLine, text) && sceneLink(d);
@@ -46,6 +47,7 @@ export function validRpgPayload(type, d) {
     optional(d.source, text) && optional(d.duplicate, v => ['ignore', 'stack', 'convert', 'replace', 'alternate', 'bonus'].includes(v)) &&
     optional(d.convertPT, points);
   if (type === 'item' || type === 'title') return optional(d.rarity, v => rarities.includes(v)) &&
+    (type !== 'item' || optional(d.supply, value => statsShape(value, 4) && d.duplicate === 'stack')) &&
     optional(d.duplicate, v => ['ignore', 'stack', 'convert', 'replace', 'alternate', 'bonus'].includes(v)) && optional(d.convertPT, points);
   if (type === 'dropTable') return seq(d.rows, row => record(row) && number(row.weight, 0.001, 100000) &&
     rarities.includes(row.rarity) && prize(row.prize), 80) && d.rows.length > 0 &&
@@ -59,7 +61,7 @@ export function validRpgPayload(type, d) {
     optional(d.options, options) && (d.mode !== 'choice' || d.options?.length > 0) &&
     optional(d.base, prize) && optional(d.first, prize) && optional(d.drops, identifier) &&
     optional(d.companionRequired, flag) && condition(d.companion) && condition(d.retry) &&
-    optional(d.season, identifier) && sceneLink(d);
+    optional(d.season, identifier) && optional(d.boss, identifier) && optional(d.bossReward, prize) && sceneLink(d);
   if (type === 'rpgEvent') return number(d.chance, 0, 1) && optional(d.weight, v => number(v, 0.001, 10000)) &&
     text(d.text) && optional(d.romantic, flag) && optional(d.options, options) &&
     condition(d.success) && optional(d.prize, prize) && sceneLink(d);
@@ -86,6 +88,8 @@ export function rpgRefs(entry, ref, visit) {
   };
   if (entry.type === 'area') {
     d.monsters.forEach(id => ref(id, ['monster']));
+    const boss = d.boss && ref(d.boss, ['monster']);
+    if (boss && !boss.data.boss) throw new Error('ボスの定義が正しくありません。');
     d.events?.forEach(id => ref(id, ['rpgEvent']));
     optionalRef(d.drops, ['dropTable']);
     optionalRef(d.season, ['seasonal']);
@@ -93,6 +97,7 @@ export function rpgRefs(entry, ref, visit) {
     visit(d.retry);
     prizeRefs(d.base);
     prizeRefs(d.first);
+    prizeRefs(d.bossReward);
   }
   if (entry.type === 'job') {
     d.skills?.forEach(id => ref(id, ['skill']));

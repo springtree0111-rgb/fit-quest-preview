@@ -3,7 +3,7 @@ import { inWindow } from './game-clock.mjs';
 import { gameDay } from './game-clock.mjs';
 import { meets, progressOf, writableProgress } from './conditions.mjs';
 import { drawTickets } from './content-game.mjs';
-import { canMeet, characterRules, migrateSocial, remember } from './social.mjs';
+import { canMeet, characterRules, migrateSocial, remember, selectSocialDialogue } from './social.mjs';
 import { newPerson, socialOf, writableSocial } from './social-state.mjs';
 import { statKeys, slots, rarities, rulesFor, isEnabled, baseStats, addStats, powerOf } from './rpg-stats.mjs';
 import { getKey, rpgOf, writableRpg } from './rpg-state.mjs';
@@ -165,7 +165,7 @@ function freezeEvent(event, state, entries, date) {
 }
 
 export function startAdventure(entries, state, areaId, companion, now = Date.now(), seed = Math.floor(Math.random() * 4294967296),
-  id = crypto.randomUUID()) {
+  id = crypto.randomUUID(), { boss = false, supply } = {}) {
   const date = dateAt(now);
   const area = get(entries, areaId, 'area');
   if (!area) throw new Error('エリアは未解放です。');
@@ -178,11 +178,19 @@ export function startAdventure(entries, state, areaId, companion, now = Date.now
   if (block) throw new Error(block);
   const { data } = area;
   const rpg = writableRpg(state, details.rules);
+  const provision = supply ? get(entries, supply, 'item') : undefined;
+  if (supply && (!provision?.data.supply || !getKey(rpg.inventory, supply, 0))) throw new Error('補給品の在庫を確認してください。');
+  const bossEnemy = boss ? get(entries, data.boss, 'monster') : undefined;
+  if (boss && (!bossEnemy?.data.boss || !getKey(rpg.clears, area.id, 0))) throw new Error('通常探索のクリア後に挑戦できます。');
   const context = { ...state, rpgCompanion: companion };
   const job = companions(entries, state, area, date).find(entry => entry.data.character === companion);
   const hero = get(entries, companion, 'character');
   const stats = { ...details.stats };
   const lines = details.skills.filter(skill => skill.data.log).map(skill => ({ text: skill.data.log, private: false }));
+  if (provision) {
+    addStats(stats, provision.data.supply);
+    lines.push({ text: provision.name + 'を使って出発した。', private: false });
+  }
   if (job) {
     const relationship = state.social?.people[companion];
     addStats(stats, job.data.stats, 1 + Math.min(0.5, (relationship?.level ?? 0) * 0.04 + (relationship?.affinity ?? 0) / 500));
@@ -203,12 +211,13 @@ export function startAdventure(entries, state, areaId, companion, now = Date.now
       }
     }
     lines.push({ text: hero.name + 'が探索を支援した。', private: true });
-    for (const text of [job.data.exploreLine, job.data.combatLine].filter(Boolean)) lines.push({ text, private: true });
+    const dialogue = data.boss && selectSocialDialogue(entries, state, companion, ['expeditionStart'], () => randomAt(seed, 71));
+    for (const text of [dialogue?.data.text ?? job.data.exploreLine, job.data.combatLine].filter(Boolean)) lines.push({ text, private: true });
   }
   const enemies = data.monsters.map(id => get(entries, id, 'monster'))
     .filter(item => item && checkRpg(entries, item.unlock, context, item.id, date));
   if (!enemies.length) throw new Error('この冒険で使える敵の定義がありません。');
-  const enemy = enemies[Math.floor(randomAt(seed, 0) * enemies.length)];
+  const enemy = bossEnemy ?? enemies[Math.floor(randomAt(seed, 0) * enemies.length)];
   lines.unshift({ text: enemy.name + 'と遭遇した。', private: false });
 
   const events = (data.events ?? []).map(id => get(entries, id, 'rpgEvent')).filter(item => item &&
@@ -247,15 +256,18 @@ export function startAdventure(entries, state, areaId, companion, now = Date.now
   const portrait = costume?.data.wardrobe?.images.find(image => image.view === 'front' && image.method === 'full')?.asset ??
     costume?.data.asset ?? hero?.data.portrait ?? null;
   if (!rpg.found.includes(area.id)) rpg.found.push(area.id);
+  if (provision) rpg.inventory[supply]--;
   rpg.starts[date] = getKey(rpg.starts, date, 0) + 1;
   rpg.active = {
     id, area: area.id, name: area.name, companion, mode: data.mode, date, started: now, ready: now + data.duration * 1000,
+    ...(bossEnemy && { boss: bossEnemy.id }), ...(enemy.data.asset && { enemyAsset: enemy.data.asset }), ...(provision && { supply }),
     background: data.background ?? null, portrait,
     seed, chance: clamp(battleChance(stats, enemy.data.stats, data.difficulty, details.rules) +
       (2 * randomAt(seed, 1) - 1) * details.rules.variance, 0.02, 0.99), choices,
     logs: lines.slice(0, 16), event: freezeEvent(event, context, entries, date),
-    base: freezePrize(data.base, entries), first: freezePrize(withLinks({ ...data.first, items: [...(data.first?.items ?? []), ...[earnedStory].filter(Boolean)] }, data), entries),
-    bonusFirst: !getKey(rpg.clears, area.id, 0),
+    base: freezePrize(data.base, entries), first: bossEnemy ? freezePrize(data.bossReward, entries) :
+      freezePrize(withLinks({ ...data.first, items: [...(data.first?.items ?? []), ...[earnedStory].filter(Boolean)] }, data), entries),
+    bonusFirst: !getKey(rpg.clears, bossEnemy?.id ?? area.id, 0),
     drop: drop ? { id: drop.id, rows: drop.data.rows.map(row => ({ ...row, prize: freezePrize(row.prize, entries) })),
       minimum: drop.data.minimum ?? null, pity: drop.data.pity ?? null,
       guaranteed: Boolean(drop.data.minimum) } : null,
@@ -281,7 +293,8 @@ export function resolveAdventure(state, runId, choiceId, now = Date.now(), force
   if (event) {
     logs.push({ text: event.text, private: event.private });
   }
-  logs.push({ text: won ? '自動戦闘に勝利した。' : '安全に撤退した。能力・持ち物は維持された。', private: false });
+  logs.push({ text: won ? '自動戦闘に勝利した。' : run.supply ? '安全に撤退した。出発時に使った補給品を消費した。' :
+    '安全に撤退した。能力・持ち物は維持された。', private: false });
   const first = won && run.bonusFirst;
   let drop;
   if (won && run.drop) {
@@ -292,6 +305,7 @@ export function resolveAdventure(state, runId, choiceId, now = Date.now(), force
   }
   if (won) {
     rpg.clears[run.area] = getKey(rpg.clears, run.area, 0) + 1;
+    if (run.boss) rpg.clears[run.boss] = getKey(rpg.clears, run.boss, 0) + 1;
     // 旧条件・旧記録で参照する全体累計も維持する。
     state.adventures++;
   }

@@ -154,6 +154,7 @@ export function validateLibrary(library) {
   function checkCondition(c) {
     if (!c) return;
     if (Object.hasOwn(referenceConditions, c.op)) checkRef(c.id, referenceConditions[c.op]);
+    if (c.op === 'companionClear') checkRef(c.character, ['character']);
     if (c.op === 'all' || c.op === 'any') c.conditions.forEach(checkCondition);
   }
   function checkFields(data, visualAsset = false) {
@@ -291,6 +292,7 @@ export function publicLibrary(library) {
     function fromCondition(c) {
       if (!c) return;
       if (Object.hasOwn(referenceConditions, c.op)) ids.push(c.id);
+      if (c.op === 'companionClear') ids.push(c.character);
       if (c.op === 'all' || c.op === 'any') c.conditions.forEach(fromCondition);
     }
     function fromFields(data) {

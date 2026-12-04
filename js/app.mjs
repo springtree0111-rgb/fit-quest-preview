@@ -73,8 +73,8 @@ async function loadPackage(file) {
   if (!response.ok) throw new Error('初期コンテンツを取得できません。');
   return parsePackage(await response.text());
 }
-const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('demo-v05.json'), loadPackage('demo-v06.json'), loadPackage('demo-v07.json'), loadPackage('demo-v08.json'), loadPackage('trainer-art.json'), loadPackage('trainer-expressions.json'), loadPackage('official-backgrounds.json'), loadPackage('official-cast.json')])
-  .then(async ([base, social, avatar, guild, operations, art, expressions, backgrounds, cast]) => {
+const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('demo-v05.json'), loadPackage('demo-v06.json'), loadPackage('demo-v07.json'), loadPackage('demo-v08.json'), loadPackage('trainer-art.json'), loadPackage('trainer-expressions.json'), loadPackage('official-backgrounds.json'), loadPackage('official-cast.json'), loadPackage('official-relationships.json')])
+  .then(async ([base, social, avatar, guild, operations, art, expressions, backgrounds, cast, relationships]) => {
     const store = await openContentStore(window.indexedDB, planImport(emptyLibrary(), base).next);
     await store.seed(social);
     await store.seed(avatar);
@@ -83,7 +83,8 @@ const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('dem
     await store.seed(art, { checkpoint: false });
     await store.seed(expressions, { checkpoint: false });
     await store.seed(backgrounds, { checkpoint: false });
-    contentLibrary = await store.seed(cast, { checkpoint: false, replaceStock: [...base.entries, ...social.entries, ...guild.entries, ...art.entries] });
+    await store.seed(cast, { checkpoint: false, replaceStock: [...base.entries, ...social.entries, ...guild.entries, ...art.entries] });
+    contentLibrary = await store.seed(relationships, { checkpoint: false });
     return store;
   }).catch(() => null);
 const startupIndex = Promise.resolve().then(() =>
@@ -97,7 +98,10 @@ function rememberContext(draft, character, contexts) {
   writableSocial(draft).lastEvent = null;
   if (!character) return;
   const dialogue = selectSocialDialogue(contentLibrary.entries, draft, character, contexts);
-  if (dialogue) writableSocial(draft).lastEvent = { character, context: contexts[0], dialogue: dialogue.id };
+  if (dialogue) {
+    const context = contexts.find(value => (dialogue.data.contexts ?? ['rest']).includes(value));
+    writableSocial(draft).lastEvent = { character, context, dialogue: dialogue.id };
+  }
 }
 
 function projectedPlayer() {
@@ -448,7 +452,7 @@ async function update(action, id) {
           improveRelationship(contentLibrary.entries, draft, character, 'train');
           const gained = improveRelationship(contentLibrary.entries, draft, character, 'finish');
           discoverCharacterContent(contentLibrary.entries, draft, character);
-          rememberContext(draft, character, ['best', 'muscle', ...gained, 'gymAfter']);
+          rememberContext(draft, character, ['best', 'streak', 'muscle', ...gained, 'gymAfter']);
         }
         return true;
       }, undefined, { reason: '筋トレ完了', source: 'workout' })) return;

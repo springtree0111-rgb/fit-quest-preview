@@ -1,0 +1,1952 @@
+{
+  "format": "fitquest-content",
+  "schemaVersion": 1,
+  "id": "official-relationships",
+  "version": "1.0.0",
+  "app": {
+    "min": "1.0.0",
+    "max": "1.0.0"
+  },
+  "entries": [
+    {
+      "id": "bond-coach-dialogue-1",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      },
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "rest"
+        ],
+        "text": "積み上げた数字を見ることはあっても、今日の調子を決めるのは数字じゃない。軽いセットで確かめよう。"
+      }
+    },
+    {
+      "id": "bond-coach-dialogue-2",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      },
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "rest"
+        ],
+        "text": "短いメニューで来た日も立派な一日だよ。筋トレ以外の時間まで使い切る必要はないからね。"
+      }
+    },
+    {
+      "id": "bond-coach-dialogue-3",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      },
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "gymBefore",
+          "reunion"
+        ],
+        "text": "一回目は肩の位置だけ意識してみよう。全部を同時に直さなくていい。"
+      }
+    },
+    {
+      "id": "bond-coach-dialogue-4",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      },
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "gymAfter"
+        ],
+        "text": "今日はここまで。途中でペースを変えたくなったら、次のメモに一言だけ残しておこう。"
+      }
+    },
+    {
+      "id": "bond-coach-dialogue-5",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      },
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "best"
+        ],
+        "text": "前の記録より推定値が伸びた種目があるね。次も同じ重さで再現できたら、使える力になってる。"
+      }
+    },
+    {
+      "id": "bond-coach-dialogue-6",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      },
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "best"
+        ],
+        "text": "自己ベストの更新は、次のセットを増やせという合図じゃないよ。ここで終えても、記録はちゃんと残る。"
+      }
+    },
+    {
+      "id": "bond-coach-dialogue-7",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "demo-character"
+          },
+          {
+            "op": "trainingStreak",
+            "min": 3
+          }
+        ]
+      },
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "streak"
+        ],
+        "text": "今日まで三日以上、練習の日がつながったね。明日休んでも、この積み重ねは残るよ。"
+      }
+    },
+    {
+      "id": "bond-coach-dialogue-8",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      },
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "return"
+        ],
+        "text": "少し間が空いたね。前の重さは目安にして、今日は一段軽いところから使ってもいい。"
+      }
+    },
+    {
+      "id": "bond-coach-dialogue-9",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      },
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "return"
+        ],
+        "text": "また記録をつけに来たんだね。休んだ分を今日一回で取り戻さなくていいよ。"
+      }
+    },
+    {
+      "id": "bond-coach-dialogue-10",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "demo-character"
+          },
+          {
+            "op": "read",
+            "id": "bond-coach-trust"
+          }
+        ]
+      },
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "rest"
+        ],
+        "text": "次に顔が合ったら、あの合図をこちらからも使ってみたい。止めるのは俺も練習中なんだ。"
+      }
+    },
+    {
+      "id": "bond-coach-dialogue-11",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "demo-character"
+          },
+          {
+            "op": "read",
+            "id": "bond-coach-date"
+          }
+        ]
+      },
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "rest"
+        ],
+        "text": "帰りの話をしたあと、こちらから一方的に予定を決めない方がいいと思った。話せる日に、またゆっくり。"
+      }
+    },
+    {
+      "id": "bond-coach-muscle-1",
+      "type": "dialogue",
+      "name": "種目を終えたあと",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      },
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "muscle"
+        ],
+        "muscle": "胸",
+        "text": "胸の種目まで記録できたね。押すときに息を止めすぎないことだけ、次も覚えておこう。"
+      }
+    },
+    {
+      "id": "bond-coach-muscle-2",
+      "type": "dialogue",
+      "name": "種目を終えたあと",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      },
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "muscle"
+        ],
+        "muscle": "肩",
+        "text": "肩を使った日は、違和感がないかもう一度確かめて終わろう。重さを上げるのはその後でもできる。"
+      }
+    },
+    {
+      "id": "bond-coach-muscle-3",
+      "type": "dialogue",
+      "name": "種目を終えたあと",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      },
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "muscle"
+        ],
+        "muscle": "腕",
+        "text": "腕の種目は肘の位置を揃えると、次の記録と比べやすいよ。今日の分がその基準になる。"
+      }
+    },
+    {
+      "id": "bond-coach-affinity-1",
+      "type": "dialogue",
+      "name": "親密度別の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "demo-character"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "demo-character",
+            "min": 6
+          }
+        ]
+      },
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "affinity",
+          "rest"
+        ],
+        "text": "構えの話ばかりしてたね。最近は、何をしに来たかを聞く方が楽しみになってる。"
+      }
+    },
+    {
+      "id": "bond-coach-affinity-2",
+      "type": "dialogue",
+      "name": "親密度別の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "demo-character"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "demo-character",
+            "min": 14
+          }
+        ]
+      },
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "affinity",
+          "rest"
+        ],
+        "text": "俺も練習が止まる日はあるんだ。調子のいいときだけ会う必要はないから、お互い、そういう日も話そう。"
+      }
+    },
+    {
+      "id": "bond-coach-trust",
+      "type": "scenario",
+      "name": "止まる合図",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "demo-character"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "demo-character",
+            "min": 4
+          }
+        ]
+      },
+      "data": {
+        "character": "demo-character",
+        "autoDiscover": true,
+        "scenes": [
+          {
+            "id": "beat-1",
+            "speaker": "demo-character",
+            "background": "official-background-gym",
+            "text": "片手を上げると、一度止まる。それだけの合図を二人で試した。「安全の合図は、うまくいってるときにも使っていいよ」",
+            "transition": "fade"
+          },
+          {
+            "id": "beat-2",
+            "speaker": "demo-character",
+            "background": "official-background-gym",
+            "text": "「教える方も、早口になったら止めて。聞き直してもらえた方が、次に合わせやすいから」",
+            "transition": "fade"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bond-coach-date",
+      "type": "scenario",
+      "name": "帰り道の誘い",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "demo-character"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "demo-character",
+            "min": 11
+          },
+          {
+            "op": "read",
+            "id": "bond-coach-trust"
+          }
+        ]
+      },
+      "data": {
+        "character": "demo-character",
+        "autoDiscover": true,
+        "scenes": [
+          {
+            "id": "beat-1",
+            "speaker": "demo-character",
+            "background": "official-background-gym",
+            "text": "片手が上がり、二人の足が止まった。「この合図、練習だけじゃなく、急ぎすぎそうなときにも使えそうだな」",
+            "transition": "fade"
+          },
+          {
+            "id": "beat-2",
+            "speaker": "demo-character",
+            "background": "official-background-gym",
+            "text": "ジムの出口で彼が一歩脇へ寄った。「今日は誘いだけ。今度、練習の外でも君と話せたら嬉しい。返事はいつでもいいよ」",
+            "transition": "fade"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bond-coach-memory",
+      "type": "scenario",
+      "name": "合図を覚えている",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "demo-character"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "demo-character",
+            "min": 17
+          },
+          {
+            "op": "read",
+            "id": "bond-coach-date"
+          }
+        ]
+      },
+      "data": {
+        "character": "demo-character",
+        "autoDiscover": true,
+        "scenes": [
+          {
+            "id": "beat-1",
+            "speaker": "demo-character",
+            "background": "official-background-gym",
+            "text": "あの日の帰り道について話すと、彼は返事を急かさずにいたことを思い出して笑った。",
+            "transition": "fade"
+          },
+          {
+            "id": "beat-2",
+            "speaker": "demo-character",
+            "background": "official-background-gym",
+            "text": "「何か一緒に始めるとしても、休みを取るとしても、合図はお互いに出せる方が好きだな」",
+            "transition": "fade"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bond-b-dialogue-1",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      },
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "rest"
+        ],
+        "text": "小さなほつれは、手を止めて初めて見えます。今日の準備が丁寧だったら、それも一つの成果です。"
+      }
+    },
+    {
+      "id": "bond-b-dialogue-2",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      },
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "rest"
+        ],
+        "text": "できた回数を一つ書くだけでも、次に見返せます。長い反省文は、仕様書だけで充分ですから。"
+      }
+    },
+    {
+      "id": "bond-b-dialogue-3",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      },
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "gymBefore",
+          "reunion"
+        ],
+        "text": "力を入れる前に、握りを少し緩めてみてください。道具が手に落ち着いてからでも遅くないです。"
+      }
+    },
+    {
+      "id": "bond-b-dialogue-4",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      },
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "gymAfter"
+        ],
+        "text": "ここまでが今日の作業ですね。残りは仕掛かりにせず、必要になった日にまた始めましょう。"
+      }
+    },
+    {
+      "id": "bond-b-dialogue-5",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      },
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "best"
+        ],
+        "text": "以前の記録と同じ計算で、今日は上回っています。違いを短く書いておくと、次に試しやすいです。"
+      }
+    },
+    {
+      "id": "bond-b-dialogue-6",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      },
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "best"
+        ],
+        "text": "更新の印は付けておきましょう。次の作業で使う目印であって、宿題にはしません。"
+      }
+    },
+    {
+      "id": "bond-b-dialogue-7",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-b"
+          },
+          {
+            "op": "trainingStreak",
+            "min": 3
+          }
+        ]
+      },
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "streak"
+        ],
+        "text": "記録の日付が三日以上つながりました。繰り返せるように、作業を小さくしたのが効いたのかもしれません。"
+      }
+    },
+    {
+      "id": "bond-b-dialogue-8",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      },
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "return"
+        ],
+        "text": "前の記録から日が空いていますね。手になじむ重さかどうか、一つずつ確かめましょう。"
+      }
+    },
+    {
+      "id": "bond-b-dialogue-9",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      },
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "return"
+        ],
+        "text": "再開の日は点検日でもいいです。前と同じ量を求めなくても、次に使える記録は作れます。"
+      }
+    },
+    {
+      "id": "bond-b-dialogue-10",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-b"
+          },
+          {
+            "op": "read",
+            "id": "bond-b-trust"
+          }
+        ]
+      },
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "rest"
+        ],
+        "text": "あの糸色、別の道具にも使えそうです。修理した跡が目印になるの、悪くないですね。"
+      }
+    },
+    {
+      "id": "bond-b-dialogue-11",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-b"
+          },
+          {
+            "op": "read",
+            "id": "bond-b-date"
+          }
+        ]
+      },
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "rest"
+        ],
+        "text": "窓辺に席を取るなら、今度も二つ。空いてなかったら、それはそれで別の日を探しましょう。"
+      }
+    },
+    {
+      "id": "bond-b-muscle-1",
+      "type": "dialogue",
+      "name": "種目を終えたあと",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      },
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "muscle"
+        ],
+        "muscle": "腕",
+        "text": "腕の種目を記録しましたね。握りが先に疲れるなら、目印にして重さは無理に変えなくていいです。"
+      }
+    },
+    {
+      "id": "bond-b-muscle-2",
+      "type": "dialogue",
+      "name": "種目を終えたあと",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      },
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "muscle"
+        ],
+        "muscle": "背中",
+        "text": "背中の種目は、戻すときの速さも手がかりになります。次に比べる点は一つで充分ですよ。"
+      }
+    },
+    {
+      "id": "bond-b-muscle-3",
+      "type": "dialogue",
+      "name": "種目を終えたあと",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      },
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "muscle"
+        ],
+        "muscle": "臀部",
+        "text": "臀部を使った種目、お疲れさまです。足の置き場を一度決めたら、そのセットの途中では変えない方が比べやすいです。"
+      }
+    },
+    {
+      "id": "bond-b-affinity-1",
+      "type": "dialogue",
+      "name": "親密度別の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-b"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-b",
+            "min": 6
+          }
+        ]
+      },
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "affinity",
+          "rest"
+        ],
+        "text": "道具を直す相談なら手順があるんですが、君との雑談にはなくてもいいと思い始めました。"
+      }
+    },
+    {
+      "id": "bond-b-affinity-2",
+      "type": "dialogue",
+      "name": "親密度別の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-b"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-b",
+            "min": 16
+          }
+        ]
+      },
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "affinity",
+          "rest"
+        ],
+        "text": "次に会うための口実を毎回作らなくてもいいんですね。話したいときに声をかけます。"
+      }
+    },
+    {
+      "id": "bond-b-trust",
+      "type": "scenario",
+      "name": "色の違う糸",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-b"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-b",
+            "min": 4
+          }
+        ]
+      },
+      "data": {
+        "character": "sample-gym-b",
+        "autoDiscover": true,
+        "scenes": [
+          {
+            "id": "beat-1",
+            "speaker": "sample-gym-b",
+            "background": "official-background-cafe",
+            "text": "道具の縫い目を近くで見ると、隣り合う糸の色が少しだけ違う。「傷みが見つかった場所です。隠さない方が次の人に親切なので」",
+            "transition": "fade"
+          },
+          {
+            "id": "beat-2",
+            "speaker": "sample-gym-b",
+            "background": "official-background-cafe",
+            "text": "「練習も、つまずいた箇所を印にするだけなら、自分を責めずに済むかもしれません」",
+            "transition": "fade"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bond-b-date",
+      "type": "scenario",
+      "name": "窓辺の空席",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-b"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-b",
+            "min": 13
+          },
+          {
+            "op": "read",
+            "id": "bond-b-trust"
+          }
+        ]
+      },
+      "data": {
+        "character": "sample-gym-b",
+        "autoDiscover": true,
+        "scenes": [
+          {
+            "id": "beat-1",
+            "speaker": "sample-gym-b",
+            "background": "official-background-cafe",
+            "text": "先日の糸色を覚えていると伝えると、彼はポケットから小さな糸巻きを出した。「覚えてくれる人がいると、ちょっと得意になります」",
+            "transition": "fade"
+          },
+          {
+            "id": "beat-2",
+            "speaker": "sample-gym-b",
+            "background": "official-background-cafe",
+            "text": "「このあと、窓のそばでお茶でも。道具の相談抜きで。気が向いたときに言ってくれれば、席を探します」",
+            "transition": "fade"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bond-b-memory",
+      "type": "scenario",
+      "name": "次の目印",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-b"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-b",
+            "min": 19
+          },
+          {
+            "op": "read",
+            "id": "bond-b-date"
+          }
+        ]
+      },
+      "data": {
+        "character": "sample-gym-b",
+        "autoDiscover": true,
+        "scenes": [
+          {
+            "id": "beat-1",
+            "speaker": "sample-gym-b",
+            "background": "official-background-cafe",
+            "text": "空席の話を思い出して、彼は糸巻きを机の上に置いた。「待つ理由が一つ増えました。期限のない印ですよ」",
+            "transition": "fade"
+          },
+          {
+            "id": "beat-2",
+            "speaker": "sample-gym-b",
+            "background": "official-background-cafe",
+            "text": "練習のことも帰り道のことも、話したい方から話せばいい。そうしてまた、次の目印を決めることになった。",
+            "transition": "fade"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bond-c-dialogue-1",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      },
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "rest"
+        ],
+        "text": "忙しい日は、焼く数を最初に減らす。ジムも同じだ。最後になって慌てるより、先に決める方がうまくいく。"
+      }
+    },
+    {
+      "id": "bond-c-dialogue-2",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      },
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "rest"
+        ],
+        "text": "遊びに来たみたいな顔で練習できる日が一日でもあるといいな。腹が減ったら帰ろう、それくらいで。"
+      }
+    },
+    {
+      "id": "bond-c-dialogue-3",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      },
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "gymBefore",
+          "reunion"
+        ],
+        "text": "力を込める前に台が空いてるか見よう。準備さえできれば、あとは自分のテンポでいい。"
+      }
+    },
+    {
+      "id": "bond-c-dialogue-4",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      },
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "gymAfter"
+        ],
+        "text": "最後までやったな。足りない分を探すより、今日はできた分を一つ数えて帰ろう。"
+      }
+    },
+    {
+      "id": "bond-c-dialogue-5",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      },
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "best"
+        ],
+        "text": "更新したのか。見せてくれてありがとう。次は同じ数字でも、きれいに揃ったらそれを褒めよう。"
+      }
+    },
+    {
+      "id": "bond-c-dialogue-6",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      },
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "best"
+        ],
+        "text": "自己ベストだな。大きく喜ぶのは任せとけ。明日のメニューまで大きくする必要はない。"
+      }
+    },
+    {
+      "id": "bond-c-dialogue-7",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-c"
+          },
+          {
+            "op": "trainingStreak",
+            "min": 3
+          }
+        ]
+      },
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "streak"
+        ],
+        "text": "三日以上つながると、続ける工夫の方が気になるな。特別なことじゃなくても、役に立った段取りを覚えとこう。"
+      }
+    },
+    {
+      "id": "bond-c-dialogue-8",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      },
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "return"
+        ],
+        "text": "間が空くと、台の高さまでちょっと違って見えるよな。今日は試運転でいこう。"
+      }
+    },
+    {
+      "id": "bond-c-dialogue-9",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      },
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "return"
+        ],
+        "text": "戻ってきたな。休んだ分は重りに足さなくていい。まず次も来られる量で終えよう。"
+      }
+    },
+    {
+      "id": "bond-c-dialogue-10",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-c"
+          },
+          {
+            "op": "read",
+            "id": "bond-c-trust"
+          }
+        ]
+      },
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "rest"
+        ],
+        "text": "あの半分ずつの分け方、けっこう気に入ってる。次の話題も、半分ずつ持ち寄るか。"
+      }
+    },
+    {
+      "id": "bond-c-dialogue-11",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-c"
+          },
+          {
+            "op": "read",
+            "id": "bond-c-date"
+          }
+        ]
+      },
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "rest"
+        ],
+        "text": "店が早く閉まる日なら、少し長く話せそうだ。来られる日でいい。無理なときは次がある。"
+      }
+    },
+    {
+      "id": "bond-c-muscle-1",
+      "type": "dialogue",
+      "name": "種目を終えたあと",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      },
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "muscle"
+        ],
+        "muscle": "胸",
+        "text": "胸の種目、お疲れ。台を離れたら肩をすくめてないか確かめて、楽な呼吸を戻そう。"
+      }
+    },
+    {
+      "id": "bond-c-muscle-2",
+      "type": "dialogue",
+      "name": "種目を終えたあと",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      },
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "muscle"
+        ],
+        "muscle": "脚",
+        "text": "脚の種目まで終えたら、急いで帰り支度しなくてもいい。立つ前に一息つこう。"
+      }
+    },
+    {
+      "id": "bond-c-muscle-3",
+      "type": "dialogue",
+      "name": "種目を終えたあと",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      },
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "muscle"
+        ],
+        "muscle": "背中",
+        "text": "背中の種目は、重さを戻すところで雑になりやすいんだ。終えたあとに思い出せたら上出来だ。"
+      }
+    },
+    {
+      "id": "bond-c-affinity-1",
+      "type": "dialogue",
+      "name": "親密度別の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-c"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-c",
+            "min": 7
+          }
+        ]
+      },
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "affinity",
+          "rest"
+        ],
+        "text": "話す時間まで休憩に入れておくと、長くなる理由ができるな。話せない日は、それも気にせず行こう。"
+      }
+    },
+    {
+      "id": "bond-c-affinity-2",
+      "type": "dialogue",
+      "name": "親密度別の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-c"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-c",
+            "min": 18
+          }
+        ]
+      },
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "affinity",
+          "rest"
+        ],
+        "text": "失敗したときの話、君になら笑い話になる前でもできそうだ。今度、聞いてくれるか。"
+      }
+    },
+    {
+      "id": "bond-c-trust",
+      "type": "scenario",
+      "name": "半分ずつ",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-c"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-c",
+            "min": 5
+          }
+        ]
+      },
+      "data": {
+        "character": "sample-gym-c",
+        "autoDiscover": true,
+        "scenes": [
+          {
+            "id": "beat-1",
+            "speaker": "sample-gym-c",
+            "background": "official-background-cafe",
+            "text": "休憩の最中、彼は忘れないようにと休憩時間を先にタイマーに入れた。「余った時間は、お互いの話を半分ずつな」",
+            "transition": "fade"
+          },
+          {
+            "id": "beat-2",
+            "speaker": "sample-gym-c",
+            "background": "official-background-cafe",
+            "text": "「俺の半分は、失敗した試作品の話。そっちの半分は、話したいことができるまで空けておく」",
+            "transition": "fade"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bond-c-date",
+      "type": "scenario",
+      "name": "店が閉まったあと",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-c"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-c",
+            "min": 15
+          },
+          {
+            "op": "read",
+            "id": "bond-c-trust"
+          }
+        ]
+      },
+      "data": {
+        "character": "sample-gym-c",
+        "autoDiscover": true,
+        "scenes": [
+          {
+            "id": "beat-1",
+            "speaker": "sample-gym-c",
+            "background": "official-background-cafe",
+            "text": "この前空けてくれた時間の話をすると、「次も話を半分ずつにするか」と、彼は入口の灯りを指した。",
+            "transition": "fade"
+          },
+          {
+            "id": "beat-2",
+            "speaker": "sample-gym-c",
+            "background": "official-background-cafe",
+            "text": "「店の外で会ってもいいし、閉店後に少し寄ってくれてもいい。俺はそうしたい。都合の合う方法があったら教えて」",
+            "transition": "fade"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bond-c-memory",
+      "type": "scenario",
+      "name": "余った時間",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-c"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-c",
+            "min": 21
+          },
+          {
+            "op": "read",
+            "id": "bond-c-date"
+          }
+        ]
+      },
+      "data": {
+        "character": "sample-gym-c",
+        "autoDiscover": true,
+        "scenes": [
+          {
+            "id": "beat-1",
+            "speaker": "sample-gym-c",
+            "background": "official-background-cafe",
+            "text": "閉店後の誘いを思い出して話すと、「次に会う予定は、売り切れと違って急いで決めなくてもいい」と笑った。",
+            "transition": "fade"
+          },
+          {
+            "id": "beat-2",
+            "speaker": "sample-gym-c",
+            "background": "official-background-cafe",
+            "text": "タイマーが鳴っても、今日の残りを無理に埋めなくていい。話題はまた次の半分に取っておける。",
+            "transition": "fade"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bond-d-dialogue-1",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      },
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "rest"
+        ],
+        "text": "頑張る理由は毎回同じでなくていいと思います。今日は記録を一つつける、それだけでも十分な理由です。"
+      }
+    },
+    {
+      "id": "bond-d-dialogue-2",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      },
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "rest"
+        ],
+        "text": "星図には空白があってもいいんです。練習のカレンダーも同じで、空いているところまで失敗にしなくていい。"
+      }
+    },
+    {
+      "id": "bond-d-dialogue-3",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      },
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "gymBefore",
+          "reunion"
+        ],
+        "text": "呼吸の速さを先に覚えておきましょう。力を出す合図は、周りではなく自分で決めてください。"
+      }
+    },
+    {
+      "id": "bond-d-dialogue-4",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      },
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "gymAfter"
+        ],
+        "text": "今日は終わりにしましょう。無理をしたかより、あとでもう一度できそうな量だったかを覚えておくと便利です。"
+      }
+    },
+    {
+      "id": "bond-d-dialogue-5",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      },
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "best"
+        ],
+        "text": "前の記録を超えましたね。何が違ったか、断言できることが一つあったら記録に添えましょう。"
+      }
+    },
+    {
+      "id": "bond-d-dialogue-6",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      },
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "best"
+        ],
+        "text": "伸びた数字が残りました。今日は次の目標を決めずに、一度その記録だけ見て帰ってもいいと思います。"
+      }
+    },
+    {
+      "id": "bond-d-dialogue-7",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-d"
+          },
+          {
+            "op": "trainingStreak",
+            "min": 3
+          }
+        ]
+      },
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "streak"
+        ],
+        "text": "今日まで三日以上、記録が続いています。習慣になりそうな兆しは、回数とは別に大事にしてください。"
+      }
+    },
+    {
+      "id": "bond-d-dialogue-8",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      },
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "return"
+        ],
+        "text": "前の練習から日が空いています。以前の数字は残っているので、今日は新しい目安を一つ作りましょう。"
+      }
+    },
+    {
+      "id": "bond-d-dialogue-9",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": false,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      },
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "return"
+        ],
+        "text": "しばらくぶりですね。調子は尋ねますけど、休んだ理由まで話す必要はありません。"
+      }
+    },
+    {
+      "id": "bond-d-dialogue-10",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-d"
+          },
+          {
+            "op": "read",
+            "id": "bond-d-trust"
+          }
+        ]
+      },
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "rest"
+        ],
+        "text": "二つに絞った目印、考えすぎずに戻れるのがいいんです。練習でも、一つは帰るために残しましょう。"
+      }
+    },
+    {
+      "id": "bond-d-dialogue-11",
+      "type": "dialogue",
+      "name": "交流の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-d"
+          },
+          {
+            "op": "read",
+            "id": "bond-d-date"
+          }
+        ]
+      },
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "rest"
+        ],
+        "text": "星を見ながらなら、沈黙しても慌てなくていい。あの誘いの続きは、そういう時間を一緒に持てたらと思って。"
+      }
+    },
+    {
+      "id": "bond-d-muscle-1",
+      "type": "dialogue",
+      "name": "種目を終えたあと",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      },
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "muscle"
+        ],
+        "muscle": "腹",
+        "text": "腹の種目を記録した日ですね。最初と同じ位置で息を吐けたか、それだけ次に試してみましょう。"
+      }
+    },
+    {
+      "id": "bond-d-muscle-2",
+      "type": "dialogue",
+      "name": "種目を終えたあと",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      },
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "muscle"
+        ],
+        "muscle": "脚",
+        "text": "脚を使ったあとには、体重を両足に均等に戻して落ち着いてから歩き出しましょう。"
+      }
+    },
+    {
+      "id": "bond-d-muscle-3",
+      "type": "dialogue",
+      "name": "種目を終えたあと",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      },
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "muscle"
+        ],
+        "muscle": "臀部",
+        "text": "臀部を使う練習は、動き始めの姿勢をそろえると記録が活きます。次はそこだけ見てみませんか。"
+      }
+    },
+    {
+      "id": "bond-d-affinity-1",
+      "type": "dialogue",
+      "name": "親密度別の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-d"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-d",
+            "min": 7
+          }
+        ]
+      },
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "affinity",
+          "rest"
+        ],
+        "text": "前より話しやすくなりました。静かにしていても、話を拒まれたとは思わなくなったので。"
+      }
+    },
+    {
+      "id": "bond-d-affinity-2",
+      "type": "dialogue",
+      "name": "親密度別の会話",
+      "enabled": true,
+      "visibility": "hidden",
+      "once": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-d"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-d",
+            "min": 20
+          }
+        ]
+      },
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "affinity",
+          "rest"
+        ],
+        "text": "星を見る時間を誰かと合わせたいと思うのは、少し珍しいです。都合を聞くだけでも、いいですか。"
+      }
+    },
+    {
+      "id": "bond-d-trust",
+      "type": "scenario",
+      "name": "目印は二つ",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-d"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-d",
+            "min": 5
+          }
+        ]
+      },
+      "data": {
+        "character": "sample-gym-d",
+        "autoDiscover": true,
+        "scenes": [
+          {
+            "id": "beat-1",
+            "speaker": "sample-gym-d",
+            "background": "official-background-guild",
+            "text": "地図の上で、彼は灯りが見える場所を二つ選んだ。「多すぎると、疲れた帰りに迷うので。二つだけあれば戻れます」",
+            "transition": "fade"
+          },
+          {
+            "id": "beat-2",
+            "speaker": "sample-gym-d",
+            "background": "official-background-guild",
+            "text": "「練習も今日はここまでという印を、一つ置いておくといい。続け方を決めるのと同じくらい大事です」",
+            "transition": "fade"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bond-d-date",
+      "type": "scenario",
+      "name": "灯りを落とす前",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-d"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-d",
+            "min": 17
+          },
+          {
+            "op": "read",
+            "id": "bond-d-trust"
+          }
+        ]
+      },
+      "data": {
+        "character": "sample-gym-d",
+        "autoDiscover": true,
+        "scenes": [
+          {
+            "id": "beat-1",
+            "speaker": "sample-gym-d",
+            "background": "official-background-guild",
+            "text": "前に教わった二つの目印について尋ねると、「遠くを見続けるより、時々足元の灯りを覚えるようにしてます」と答えた。",
+            "transition": "fade"
+          },
+          {
+            "id": "beat-2",
+            "speaker": "sample-gym-d",
+            "background": "official-background-guild",
+            "text": "「閉館前に、空の方も二人で見ませんか。返事は急がなくて大丈夫。ひとりの時間が必要な日なら、それもわかります」",
+            "transition": "fade"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bond-d-memory",
+      "type": "scenario",
+      "name": "帰りの灯り",
+      "enabled": true,
+      "visibility": "hidden",
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-d"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-d",
+            "min": 23
+          },
+          {
+            "op": "read",
+            "id": "bond-d-date"
+          }
+        ]
+      },
+      "data": {
+        "character": "sample-gym-d",
+        "autoDiscover": true,
+        "scenes": [
+          {
+            "id": "beat-1",
+            "speaker": "sample-gym-d",
+            "background": "official-background-guild",
+            "text": "灯りを落とす前の誘いを覚えていると伝えると、彼は「覚えていてくれて、十分です」と言った。",
+            "transition": "fade"
+          },
+          {
+            "id": "beat-2",
+            "speaker": "sample-gym-d",
+            "background": "official-background-guild",
+            "text": "歩き出すとき、目印はやはり二つだけだった。先の方を急いで決めなくても、今は帰る道がわかる。",
+            "transition": "fade"
+          }
+        ]
+      }
+    }
+  ]
+}

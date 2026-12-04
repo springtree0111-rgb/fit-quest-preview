@@ -16,7 +16,8 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTENT_FILES = ('demo-v04.json', 'demo-v05.json', 'demo-v06.json', 'demo-v07.json', 'demo-v08.json',
-                 'trainer-art.json', 'trainer-expressions.json', 'official-backgrounds.json', 'official-cast.json')
+                 'trainer-art.json', 'trainer-expressions.json', 'official-backgrounds.json', 'official-cast.json',
+                 'official-relationships.json')
 CONTENT = {entry['id']: entry for file in CONTENT_FILES
            for entry in json.loads((ROOT / 'content' / file).read_text(encoding='utf-8'))['entries']}
 CONTENT_COUNT = len(CONTENT)
@@ -1595,6 +1596,62 @@ class BrowserTests(unittest.TestCase):
         host = self.guild()
         expect(host.get_by_text("装備 なし", exact=True)).to_be_visible()
         expect(host.get_by_role("heading", name="風の遺跡", exact=True)).to_have_count(0)
+
+    def test_fresh_preview_playthrough_encounter_workout_story_and_adventure(self):
+        self.assertIsNone(self.save())
+        self.navigate('筋トレ')
+        self.action('start', '上半身').click()
+        expect(self.page.get_by_role('heading', name='初対面')).to_be_visible()
+        self.assertEqual(self.save()['session']['encounter']['character'], 'demo-character')
+        self.enter_workout(self.page)
+        self.record('10', '8', 1)
+        self.finish()
+        self.assertEqual(len(self.save()['history']), 1)
+        self.navigate('交流')
+        host = self.page.locator('#content-host')
+        story_title = CONTENT['bond-coach-trust']['name']
+        romance_title = CONTENT['bond-coach-date']['name']
+        expect(host.get_by_role('heading', name=romance_title, exact=True)).to_have_count(0)
+        story = host.locator('article').filter(has=self.page.get_by_role('heading', name=story_title, exact=True))
+        story.get_by_role('button', name='シナリオを読む').click()
+        host.get_by_role('button', name='次へ').click()
+        host.get_by_role('button', name='読み終える').click()
+        expect(host.get_by_role('status')).to_contain_text('読み終えました')
+        self.assertIn('bond-coach-trust', self.save()['social']['memories'])
+        expect(host.get_by_role('heading', name=romance_title, exact=True)).to_have_count(0)
+        trainer = host.locator('article').filter(has=self.page.get_by_role('heading', name=TRAINER, exact=True))
+        link = trainer.get_by_role('button', name='このキャラクターと話す')
+        link.click()
+        first = self.save()['contentProgress']['lastDialogue']
+        link.click()
+        self.assertNotEqual(self.save()['contentProgress']['lastDialogue'], first)
+        guild = self.guild()
+        self.area_details(guild, 'ギルドの森林')
+        guild.get_by_label('冒険の同行者').select_option('demo-character')
+        guild.get_by_role('button', name='この探索を開始').click()
+        expect(guild.get_by_role('heading', name='進行中 · ギルドの森林')).to_be_visible()
+        guild.get_by_role('button', name=re.compile('結果を確定|箱を調べる')).click()
+        expect(guild.get_by_role('heading', name=re.compile(r'^ギルドの森林 · (クリア|安全に撤退)$'))).to_be_visible()
+        self.assertEqual(len(self.save()['history']), 1)
+
+    def test_reactions_follow_recorded_sets_consecutive_days_and_return(self):
+        self.page.evaluate('Math.random = () => 0.99')
+        for date, weight, expected in [('2026-11-10', '10', 'muscle'), ('2026-11-11', '15', 'best'),
+                                       ('2026-11-12', '15', 'streak')]:
+            self.page.clock.set_fixed_time(f'{date}T05:00:00Z')
+            self.start()
+            self.record(weight, '8', 1)
+            self.finish()
+            saved = self.save()
+            self.assertEqual(saved['history'][-1]['rpgDate'], date)
+            self.assertEqual(saved['social']['lastEvent']['context'], expected)
+        self.page.clock.set_fixed_time('2026-11-19T05:00:00Z')
+        self.navigate('筋トレ')
+        self.action('start', '上半身').click()
+        expect(self.page.get_by_role('heading', name='再会')).to_be_visible()
+        encounter = self.save()['session']['encounter']
+        self.assertIn('return', CONTENT[encounter['dialogue']]['data']['contexts'])
+        self.assertEqual(len(self.save()['history']), 3)
 
     def test_guild_timed_reload_storage_failure_and_double_claim(self):
         self.page.clock.install()

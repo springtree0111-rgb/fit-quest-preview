@@ -20,7 +20,7 @@ export function validProgress(p) {
 export const referenceConditions = { read: ['scenario', 'dialogue'], owned: ['item', 'outfit', 'accessory', 'reward', 'gear', 'title', 'scenario', 'illustration', 'background', 'media', 'pose', 'expression', 'theme'], partner: ['character'], characterAffinity: ['character'], characterBond: ['character'], met: ['character'], wearing: ['outfit'],
   areaClear: ['area'], areaFound: ['area'], eventSeen: ['rpgEvent'], companion: ['character'],
   resource: ['gear', 'item', 'title', 'outfit', 'accessory', 'reward'] };
-const metrics = ['visits', 'muscleVisits', 'exerciseVisits', 'xp', 'stage', 'affinity', 'bond', 'clears'];
+const metrics = ['visits', 'muscleVisits', 'exerciseVisits', 'xp', 'stage', 'affinity', 'bond', 'clears', 'trainingStreak'];
 const muscleMetrics = ['muscleVisits', 'xp', 'stage'];
 const validExercise = n => integer(n) && n < catalog.length;
 
@@ -54,12 +54,33 @@ function bestImproved(history, exercise) {
     if (exercise !== undefined && set.i !== exercise) return false;
     let best = null;
     for (const workout of previous) {
+      if (workout.archiveOnly) continue;
       for (const old of workout.details) {
         if (old.i === set.i) best = Math.max(best ?? 0, estimate(old));
       }
     }
     return best !== null && estimate(set) > best;
   });
+}
+
+export function recordedWorkoutDay(workout) {
+  if (!workout?.details?.length || workout.archiveOnly) return undefined;
+  if (day(workout.rpgDate)) return workout.rpgDate;
+  const legacy = /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec(workout.date ?? '');
+  const date = legacy ? `${legacy[1]}-${legacy[2].padStart(2, '0')}-${legacy[3].padStart(2, '0')}` : workout.date;
+  return day(date) ? date : undefined;
+}
+
+function trainingStreak(history, date) {
+  if (!day(date)) return 0;
+  const dates = new Set(history.map(recordedWorkoutDay));
+  let end = Date.parse(date);
+  let count = 0;
+  while (dates.has(new Date(end).toISOString().slice(0, 10))) {
+    count++;
+    end -= 86400000;
+  }
+  return count;
 }
 
 export function meets(c, state, entryId, date = gameDay()) {
@@ -69,6 +90,7 @@ export function meets(c, state, entryId, date = gameDay()) {
     case 'all': return c.conditions.every(child => meets(child, state, entryId, date));
     case 'any': return c.conditions.some(child => meets(child, state, entryId, date));
     case 'visits': return state.visits >= c.min;
+    case 'trainingStreak': return trainingStreak(state.history, date) >= c.min;
     case 'muscleVisits': return state.history.filter(h => !h.archiveOnly && h.details.some(set => catalog[set.i].muscle === c.muscle)).length >= c.min;
     case 'exerciseVisits': return state.history.filter(h => !h.archiveOnly && h.details.some(set => set.i === c.exercise)).length >= c.min;
     case 'xp': return state.xp[c.muscle] >= c.min;

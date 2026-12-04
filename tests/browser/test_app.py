@@ -980,9 +980,11 @@ class BrowserTests(unittest.TestCase):
     def studio(self, lab=False):
         if lab:
             self.navigate("設定")
+            self.navigate("アバター検証")
         else:
             self.navigate("ホーム")
-        self.navigate("アバター検証" if lab else "身体とアバター")
+            # Home figures can load while the control moves. Exercise its keyboard activation.
+            self.action("go", "身体とアバター").press("Enter")
         host = self.page.locator("#studio-host")
         expect(host.get_by_role("heading", name="ゲーム内の部位別成長")).to_be_visible()
         return host
@@ -1621,10 +1623,18 @@ class BrowserTests(unittest.TestCase):
         expect(host.get_by_role('heading', name=romance_title, exact=True)).to_have_count(0)
         trainer = host.locator('article').filter(has=self.page.get_by_role('heading', name=TRAINER, exact=True))
         link = trainer.get_by_role('button', name='このキャラクターと話す')
-        link.click()
-        first = self.save()['contentProgress']['lastDialogue']
-        link.click()
-        self.assertNotEqual(self.save()['contentProgress']['lastDialogue'], first)
+        last = self.save()['contentProgress']['lastDialogue']
+        for _ in range(2):
+            link.click()
+            self.page.wait_for_function("""
+                ([key, previous]) => {
+                    const next = JSON.parse(localStorage.getItem(key))?.contentProgress?.lastDialogue;
+                    return next && next !== previous;
+                }
+            """, arg=[SAVE_KEY, last])
+            picked = self.save()['contentProgress']['lastDialogue']
+            expect(host.get_by_text(CONTENT[picked]['data']['text'], exact=True)).to_be_visible()
+            last = picked
         guild = self.guild()
         self.area_details(guild, 'ギルドの森林')
         guild.get_by_label('冒険の同行者').select_option('demo-character')

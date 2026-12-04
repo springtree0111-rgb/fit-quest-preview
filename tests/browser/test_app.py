@@ -178,9 +178,10 @@ class BrowserTests(unittest.TestCase):
             page.goto(self.url)
             expect(page.locator('#offline-status')).to_contain_text('準備済み', timeout=20000)
             self.assertEqual(StaticHandler.recovered_shell_requests, failed + 1)
-            page.context.set_offline(True)
+            StaticHandler.unavailable = True
             self.assertGreater(page.evaluate("async () => (await fetch('content/trainer/back.webp')).blob().then(b => b.size)"), 0)
         finally:
+            StaticHandler.unavailable = False
             StaticHandler.transient_shell_failure = False
 
     def test_v09_app_update_waits_for_workout(self):

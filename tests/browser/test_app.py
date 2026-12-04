@@ -30,6 +30,8 @@ DUMMY_MEMO = "動作確認用メモ"
 
 
 class StaticHandler(SimpleHTTPRequestHandler):
+    # Keep connections reusable, as on Preview, while the worker preloads the shell.
+    protocol_version = "HTTP/1.1"
     update_worker = False
     unavailable = False
     transient_shell_failure = False

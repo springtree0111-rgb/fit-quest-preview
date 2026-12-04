@@ -1631,7 +1631,7 @@ class BrowserTests(unittest.TestCase):
         guild.get_by_role('button', name='この探索を開始').click()
         expect(guild.get_by_role('heading', name='進行中 · ギルドの森林')).to_be_visible()
         guild.get_by_role('button', name=re.compile('結果を確定|箱を調べる')).click()
-        expect(guild.get_by_role('heading', name=re.compile(r'^ギルドの森林 · (クリア|撤退)'))).to_be_visible()
+        expect(guild.get_by_role('heading', name=re.compile(r'^ギルドの森林 · (クリア|安全に撤退)$'))).to_be_visible()
         self.assertEqual(len(self.save()['history']), 1)
 
     def test_reactions_follow_recorded_sets_consecutive_days_and_return(self):

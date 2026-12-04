@@ -161,16 +161,20 @@ export function mountContentPlay(host, library, player, save) {
               if (view.open && !view.querySelector('img')) media.show(view, angle.id, active);
             });
           }
-          const expressions = entries.filter(item => item.type === 'media' && item.data.character === entry.id &&
-            item.data.art?.role === 'expression' && (item.data.base64 || bundledArt(item)) && active(item));
-          if (expressions.length) {
+          const expressions = new Map();
+          for (const item of entries) {
+            if (item.type !== 'media' || item.data.character !== entry.id || item.data.art?.role !== 'expression' || !active(item)) continue;
+            const asset = item.data.base64 ? item.id : bundledArt(item);
+            if (asset && (!expressions.has(asset) || !item.data.art.context)) expressions.set(asset, item);
+          }
+          if (expressions.size) {
             const gallery = node('details', undefined, area);
             node('summary', '表情差分', gallery);
             gallery.addEventListener('toggle', () => {
               if (!gallery.open || gallery.querySelector('img')) return;
               const grid = node('div', undefined, gallery);
               grid.className = 'avatar-review';
-              for (const expression of expressions) {
+              for (const expression of expressions.values()) {
                 const figure = node('figure', undefined, grid);
                 media.show(figure, expression.id, active);
                 node('figcaption', expression.name, figure);

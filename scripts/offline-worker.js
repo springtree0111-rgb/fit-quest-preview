@@ -4,12 +4,29 @@ const urls = SHELL.map(path => new URL(path, self.registration.scope).href);
 const scope = new URL(self.registration.scope);
 const index = new URL('./index.html', scope).href;
 const indexPath = new URL(index).pathname;
+const installBatchSize = 4;
+
+async function cacheShellAsset(cache, url) {
+  const request = new Request(url, { cache: 'reload' });
+  try {
+    await cache.add(request);
+  } catch {
+    await cache.add(request);
+  }
+}
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(current);
     try {
-      await cache.addAll(urls.map(url => new Request(url, { cache: 'reload' })));
+      // A disconnected asset should not discard other downloads already in progress.
+      for (let offset = 0; offset < urls.length; offset += installBatchSize) {
+        const batch = urls.slice(offset, offset + installBatchSize);
+        const results = await Promise.allSettled(batch.map(url => cacheShellAsset(cache, url)));
+        const failed = results.findIndex(result => result.status === 'rejected');
+        if (failed >= 0) throw new Error('Could not preload ' + new URL(batch[failed]).pathname,
+          { cause: results[failed].reason });
+      }
     } catch (error) {
       await caches.delete(current);
       throw error;

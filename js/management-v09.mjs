@@ -245,12 +245,16 @@ export function mountDistribution(host, store, player, onContent, live) {
   const status = node('p', '', host); status.setAttribute('role', 'status');
   const details = node('div', undefined, host);
   let busy = false;
+  function setBusy(value) {
+    busy = value;
+    for (const control of host.querySelectorAll('button')) control.disabled = value;
+  }
   const run = async action => {
     if (busy) return;
-    busy = true;
+    setBusy(true);
     try { await action(); }
     catch { status.textContent = '処理できませんでした。接続、配信データ、保存容量をご確認ください。'; }
-    finally { busy = false; }
+    finally { setBusy(false); }
   };
 
   async function render(index) {

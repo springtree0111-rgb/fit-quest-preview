@@ -199,7 +199,7 @@ export function startAdventure(entries, state, areaId, companion, now = Date.now
       const skill = get(entries, skillId, 'skill');
       if (skill && meets(skill.unlock, context, skill.id, date)) {
         addStats(stats, skill.data.stats);
-        if (skill.data.log) lines.push({ text: skill.data.log, private: true });
+        if (skill.data.log) lines.push({ text: skill.data.log, private: true, skill: skill.id });
       }
     }
     lines.push({ text: hero.name + 'が探索を支援した。', private: true });
@@ -240,7 +240,9 @@ export function startAdventure(entries, state, areaId, companion, now = Date.now
     });
   const drop = get(entries, data.drops, 'dropTable');
   const relationship = characterRules(entries, companion);
-  const partnerStory = (state.social?.people[companion]?.level ?? 0) >= (job?.data.minBond ?? 1) ? job?.data.scenario : null;
+  const partnerStory = get(entries, job?.data.scenario, 'scenario');
+  const earnedStory = partnerStory && (state.social?.people[companion]?.level ?? 0) >= (job?.data.minBond ?? 1) &&
+    checkRpg(entries, partnerStory.unlock, context, partnerStory.id, date) ? partnerStory.id : null;
   const costume = get(entries, job?.data.armor, 'outfit');
   const portrait = costume?.data.wardrobe?.images.find(image => image.view === 'front' && image.method === 'full')?.asset ??
     costume?.data.asset ?? hero?.data.portrait ?? null;
@@ -252,7 +254,7 @@ export function startAdventure(entries, state, areaId, companion, now = Date.now
     seed, chance: clamp(battleChance(stats, enemy.data.stats, data.difficulty, details.rules) +
       (2 * randomAt(seed, 1) - 1) * details.rules.variance, 0.02, 0.99), choices,
     logs: lines.slice(0, 16), event: freezeEvent(event, context, entries, date),
-    base: freezePrize(data.base, entries), first: freezePrize(withLinks({ ...data.first, items: [...(data.first?.items ?? []), ...[partnerStory].filter(Boolean)] }, data), entries),
+    base: freezePrize(data.base, entries), first: freezePrize(withLinks({ ...data.first, items: [...(data.first?.items ?? []), ...[earnedStory].filter(Boolean)] }, data), entries),
     bonusFirst: !getKey(rpg.clears, area.id, 0),
     drop: drop ? { id: drop.id, rows: drop.data.rows.map(row => ({ ...row, prize: freezePrize(row.prize, entries) })),
       minimum: drop.data.minimum ?? null, pity: drop.data.pity ?? null,

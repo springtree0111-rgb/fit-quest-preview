@@ -204,7 +204,13 @@ export function mountGuild(host, library, player, save, studio, lab) {
     node('h4', result.name + ' · ' + (result.won ? 'クリア' : '安全に撤退'), section);
     const log = node('details', undefined, section);
     node('summary', '戦闘・探索ログ', log);
-    for (const line of result.logs) if (!line.private || !socialOf(player()).privacy) node('p', line.text, log);
+    for (const line of result.logs) {
+      if (line.private && socialOf(player()).privacy) continue;
+      node('p', line.text, log);
+      const art = line.skill && entries.find(item => item.type === 'media' && item.data.character === result.companion &&
+        item.data.art?.role === 'skill' && item.data.art.context === 'support');
+      if (art) media.show(log, art.id, allowedArt);
+    }
     if (!result.won) return;
     if (result.companion && !socialOf(player()).privacy) {
       let artwork;

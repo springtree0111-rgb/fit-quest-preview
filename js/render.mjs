@@ -167,9 +167,10 @@ export function render(state, tab, notice, preserveDetails = false, entries = []
     const character = entries.find(item => item.id === encounter.character && item.enabled && !item.deleted);
     const dialogue = entries.find(item => item.id === encounter.dialogue && item.enabled && !item.deleted);
     $('view').innerHTML = `<section><h2>${encounter.first ? '初対面' : '再会'}</h2>
-      ${character ? `<p>${escape(character.name)}</p><div id="encounter-art"></div>` : ''}
+      ${character ? `<p>${escape(character.name)}</p>` : ''}
       ${dialogue && character ? `<p>${escape(dialogue.data.text)}</p>` : ''}
-      ${button('筋トレへ進む', 'continueWorkout')}${button('演出をスキップ', 'continueWorkout')}</section>`;
+      ${button('筋トレへ進む', 'continueWorkout')}${button('演出をスキップ', 'continueWorkout')}
+      ${character ? '<div id="encounter-art"></div>' : ''}</section>`;
     return;
   }
   if (['運営メニュー', '運営検証'].includes(tab) && state) {

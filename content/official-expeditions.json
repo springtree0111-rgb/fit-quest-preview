@@ -1,0 +1,5022 @@
+{
+  "format": "fitquest-content",
+  "schemaVersion": 1,
+  "id": "official-expeditions",
+  "version": "1.0.0",
+  "app": {
+    "min": "1.0.0",
+    "max": "1.0.0"
+  },
+  "entries": [
+    {
+      "id": "exp-art-staff",
+      "type": "media",
+      "name": "冒険用の画像素材",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-weapon-1",
+      "type": "gear",
+      "name": "水路の短杖",
+      "data": {
+        "slot": "weapon",
+        "rarity": "N",
+        "stats": {
+          "STR": 2,
+          "VIT": 1
+        },
+        "duplicate": "convert",
+        "convertPT": 4,
+        "asset": "exp-art-staff"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-weapon-2",
+      "type": "gear",
+      "name": "水門の工匠槌",
+      "data": {
+        "slot": "weapon",
+        "rarity": "N",
+        "stats": {
+          "VIT": 2,
+          "AGI": 2
+        },
+        "duplicate": "convert",
+        "convertPT": 4
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-weapon-3",
+      "type": "gear",
+      "name": "渡し守の細剣",
+      "data": {
+        "slot": "weapon",
+        "rarity": "R",
+        "stats": {
+          "AGI": 2,
+          "DEF": 1
+        },
+        "duplicate": "convert",
+        "convertPT": 4
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-weapon-4",
+      "type": "gear",
+      "name": "風防の短弓",
+      "data": {
+        "slot": "weapon",
+        "rarity": "N",
+        "stats": {
+          "DEF": 3,
+          "STA": 2
+        },
+        "duplicate": "convert",
+        "convertPT": 5
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-weapon-5",
+      "type": "gear",
+      "name": "尾根の歩行杖",
+      "data": {
+        "slot": "weapon",
+        "rarity": "N",
+        "stats": {
+          "STA": 3,
+          "STR": 1
+        },
+        "duplicate": "convert",
+        "convertPT": 5
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-weapon-6",
+      "type": "gear",
+      "name": "帆布の訓練剣",
+      "data": {
+        "slot": "weapon",
+        "rarity": "R",
+        "stats": {
+          "STR": 4,
+          "VIT": 2
+        },
+        "duplicate": "convert",
+        "convertPT": 6
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-weapon-7",
+      "type": "gear",
+      "name": "書庫の共鳴杖",
+      "data": {
+        "slot": "weapon",
+        "rarity": "N",
+        "stats": {
+          "VIT": 4,
+          "AGI": 1
+        },
+        "duplicate": "convert",
+        "convertPT": 6
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-weapon-8",
+      "type": "gear",
+      "name": "綴じ師の木剣",
+      "data": {
+        "slot": "weapon",
+        "rarity": "N",
+        "stats": {
+          "AGI": 4,
+          "DEF": 2
+        },
+        "duplicate": "convert",
+        "convertPT": 6
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-weapon-9",
+      "type": "gear",
+      "name": "灯台の警笛槍",
+      "data": {
+        "slot": "weapon",
+        "rarity": "R",
+        "stats": {
+          "DEF": 5,
+          "STA": 1
+        },
+        "duplicate": "convert",
+        "convertPT": 7
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-weapon-10",
+      "type": "gear",
+      "name": "海図守の短剣",
+      "data": {
+        "slot": "weapon",
+        "rarity": "N",
+        "stats": {
+          "STA": 5,
+          "STR": 2
+        },
+        "duplicate": "convert",
+        "convertPT": 7
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-art-coat",
+      "type": "media",
+      "name": "冒険用の画像素材",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-armor-1",
+      "type": "gear",
+      "name": "渡し守の胸当て",
+      "data": {
+        "slot": "armor",
+        "rarity": "N",
+        "stats": {
+          "AGI": 2,
+          "DEF": 1
+        },
+        "duplicate": "convert",
+        "convertPT": 4,
+        "asset": "exp-art-coat"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-armor-2",
+      "type": "gear",
+      "name": "浅瀬の軽外套",
+      "data": {
+        "slot": "armor",
+        "rarity": "N",
+        "stats": {
+          "DEF": 2,
+          "STA": 2
+        },
+        "duplicate": "convert",
+        "convertPT": 4
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-armor-3",
+      "type": "gear",
+      "name": "水門の作業着",
+      "data": {
+        "slot": "armor",
+        "rarity": "R",
+        "stats": {
+          "STA": 2,
+          "STR": 1
+        },
+        "duplicate": "convert",
+        "convertPT": 4
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-armor-4",
+      "type": "gear",
+      "name": "尾根の風よけ",
+      "data": {
+        "slot": "armor",
+        "rarity": "N",
+        "stats": {
+          "STR": 3,
+          "VIT": 2
+        },
+        "duplicate": "convert",
+        "convertPT": 5
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-armor-5",
+      "type": "gear",
+      "name": "帆羽の胴当て",
+      "data": {
+        "slot": "armor",
+        "rarity": "N",
+        "stats": {
+          "VIT": 3,
+          "AGI": 1
+        },
+        "duplicate": "convert",
+        "convertPT": 5
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-armor-6",
+      "type": "gear",
+      "name": "山道の革衣",
+      "data": {
+        "slot": "armor",
+        "rarity": "R",
+        "stats": {
+          "AGI": 3,
+          "DEF": 2
+        },
+        "duplicate": "convert",
+        "convertPT": 5
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-armor-7",
+      "type": "gear",
+      "name": "書庫の収蔵衣",
+      "data": {
+        "slot": "armor",
+        "rarity": "N",
+        "stats": {
+          "DEF": 4,
+          "STA": 1
+        },
+        "duplicate": "convert",
+        "convertPT": 6
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-armor-8",
+      "type": "gear",
+      "name": "硝子避けの肩当て",
+      "data": {
+        "slot": "armor",
+        "rarity": "N",
+        "stats": {
+          "STA": 4,
+          "STR": 2
+        },
+        "duplicate": "convert",
+        "convertPT": 6
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-armor-9",
+      "type": "gear",
+      "name": "灯台の外套",
+      "data": {
+        "slot": "armor",
+        "rarity": "R",
+        "stats": {
+          "STR": 4,
+          "VIT": 1
+        },
+        "duplicate": "convert",
+        "convertPT": 6
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-armor-10",
+      "type": "gear",
+      "name": "潮風の重ね衣",
+      "data": {
+        "slot": "armor",
+        "rarity": "N",
+        "stats": {
+          "VIT": 5,
+          "AGI": 2
+        },
+        "duplicate": "convert",
+        "convertPT": 7
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-armor-11",
+      "type": "gear",
+      "name": "岬の見張り服",
+      "data": {
+        "slot": "armor",
+        "rarity": "N",
+        "stats": {
+          "AGI": 5,
+          "DEF": 1
+        },
+        "duplicate": "convert",
+        "convertPT": 7
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-art-charm",
+      "type": "media",
+      "name": "冒険用の画像素材",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-accessory-1",
+      "type": "gear",
+      "name": "水位の留め具",
+      "data": {
+        "slot": "accessory",
+        "rarity": "N",
+        "stats": {
+          "STA": 2,
+          "STR": 1
+        },
+        "duplicate": "convert",
+        "convertPT": 4,
+        "asset": "exp-art-charm"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-accessory-2",
+      "type": "gear",
+      "name": "渡し場の腕輪",
+      "data": {
+        "slot": "accessory",
+        "rarity": "N",
+        "stats": {
+          "STR": 2,
+          "VIT": 2
+        },
+        "duplicate": "convert",
+        "convertPT": 4
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-accessory-3",
+      "type": "gear",
+      "name": "薄明の小鈴",
+      "data": {
+        "slot": "accessory",
+        "rarity": "R",
+        "stats": {
+          "VIT": 2,
+          "AGI": 1
+        },
+        "duplicate": "convert",
+        "convertPT": 4
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-accessory-4",
+      "type": "gear",
+      "name": "風よけの留め金",
+      "data": {
+        "slot": "accessory",
+        "rarity": "N",
+        "stats": {
+          "AGI": 3,
+          "DEF": 2
+        },
+        "duplicate": "convert",
+        "convertPT": 5
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-accessory-5",
+      "type": "gear",
+      "name": "尾根の道標紐",
+      "data": {
+        "slot": "accessory",
+        "rarity": "N",
+        "stats": {
+          "DEF": 3,
+          "STA": 1
+        },
+        "duplicate": "convert",
+        "convertPT": 5
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-accessory-6",
+      "type": "gear",
+      "name": "栞の指輪",
+      "data": {
+        "slot": "accessory",
+        "rarity": "R",
+        "stats": {
+          "STA": 4,
+          "STR": 2
+        },
+        "duplicate": "convert",
+        "convertPT": 6
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-accessory-7",
+      "type": "gear",
+      "name": "棚番の首飾り",
+      "data": {
+        "slot": "accessory",
+        "rarity": "N",
+        "stats": {
+          "STR": 4,
+          "VIT": 1
+        },
+        "duplicate": "convert",
+        "convertPT": 6
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-accessory-8",
+      "type": "gear",
+      "name": "残響のペンダント",
+      "data": {
+        "slot": "accessory",
+        "rarity": "N",
+        "stats": {
+          "VIT": 4,
+          "AGI": 2
+        },
+        "duplicate": "convert",
+        "convertPT": 6
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-accessory-9",
+      "type": "gear",
+      "name": "灯芯の腕輪",
+      "data": {
+        "slot": "accessory",
+        "rarity": "R",
+        "stats": {
+          "AGI": 5,
+          "DEF": 1
+        },
+        "duplicate": "convert",
+        "convertPT": 7
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-accessory-10",
+      "type": "gear",
+      "name": "浜辺のコンパス",
+      "data": {
+        "slot": "accessory",
+        "rarity": "N",
+        "stats": {
+          "DEF": 5,
+          "STA": 2
+        },
+        "duplicate": "convert",
+        "convertPT": 7
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-supply-1",
+      "type": "item",
+      "name": "塩レモン水",
+      "data": {
+        "rarity": "N",
+        "supply": {
+          "STR": 2
+        },
+        "duplicate": "stack"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-shop-supply-1",
+      "type": "offer",
+      "name": "塩レモン水",
+      "data": {
+        "product": "exp-supply-1",
+        "price": 10,
+        "category": "アイテム",
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true,
+      "unlock": {
+        "op": "any",
+        "conditions": [
+          {
+            "op": "trainingDays",
+            "min": 1
+          },
+          {
+            "op": "areaClear",
+            "id": "rpg-forest"
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-supply-2",
+      "type": "item",
+      "name": "小さな麦菓子",
+      "data": {
+        "rarity": "N",
+        "supply": {
+          "VIT": 2
+        },
+        "duplicate": "stack"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-shop-supply-2",
+      "type": "offer",
+      "name": "小さな麦菓子",
+      "data": {
+        "product": "exp-supply-2",
+        "price": 11,
+        "category": "アイテム",
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true,
+      "unlock": {
+        "op": "any",
+        "conditions": [
+          {
+            "op": "trainingDays",
+            "min": 1
+          },
+          {
+            "op": "areaClear",
+            "id": "rpg-forest"
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-supply-3",
+      "type": "item",
+      "name": "乾燥りんご",
+      "data": {
+        "rarity": "N",
+        "supply": {
+          "AGI": 2
+        },
+        "duplicate": "stack"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-shop-supply-3",
+      "type": "offer",
+      "name": "乾燥りんご",
+      "data": {
+        "product": "exp-supply-3",
+        "price": 12,
+        "category": "アイテム",
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true,
+      "unlock": {
+        "op": "any",
+        "conditions": [
+          {
+            "op": "trainingDays",
+            "min": 1
+          },
+          {
+            "op": "areaClear",
+            "id": "rpg-forest"
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-supply-4",
+      "type": "item",
+      "name": "温かい茶",
+      "data": {
+        "rarity": "N",
+        "supply": {
+          "DEF": 2
+        },
+        "duplicate": "stack"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-shop-supply-4",
+      "type": "offer",
+      "name": "温かい茶",
+      "data": {
+        "product": "exp-supply-4",
+        "price": 13,
+        "category": "アイテム",
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true,
+      "unlock": {
+        "op": "any",
+        "conditions": [
+          {
+            "op": "trainingDays",
+            "min": 3
+          },
+          {
+            "op": "areaClear",
+            "id": "exp-area-canal",
+            "min": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-supply-5",
+      "type": "item",
+      "name": "干し梅",
+      "data": {
+        "rarity": "N",
+        "supply": {
+          "STA": 2
+        },
+        "duplicate": "stack"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-shop-supply-5",
+      "type": "offer",
+      "name": "干し梅",
+      "data": {
+        "product": "exp-supply-5",
+        "price": 14,
+        "category": "アイテム",
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true,
+      "unlock": {
+        "op": "any",
+        "conditions": [
+          {
+            "op": "trainingDays",
+            "min": 3
+          },
+          {
+            "op": "areaClear",
+            "id": "exp-area-canal",
+            "min": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-supply-6",
+      "type": "item",
+      "name": "蜂蜜ひと口",
+      "data": {
+        "rarity": "N",
+        "supply": {
+          "STR": 2,
+          "VIT": 1
+        },
+        "duplicate": "stack"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-shop-supply-6",
+      "type": "offer",
+      "name": "蜂蜜ひと口",
+      "data": {
+        "product": "exp-supply-6",
+        "price": 15,
+        "category": "アイテム",
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true,
+      "unlock": {
+        "op": "any",
+        "conditions": [
+          {
+            "op": "trainingDays",
+            "min": 3
+          },
+          {
+            "op": "areaClear",
+            "id": "exp-area-canal",
+            "min": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-supply-7",
+      "type": "item",
+      "name": "薄荷水",
+      "data": {
+        "rarity": "N",
+        "supply": {
+          "VIT": 2,
+          "AGI": 1
+        },
+        "duplicate": "stack"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-shop-supply-7",
+      "type": "offer",
+      "name": "薄荷水",
+      "data": {
+        "product": "exp-supply-7",
+        "price": 16,
+        "category": "アイテム",
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true,
+      "unlock": {
+        "op": "any",
+        "conditions": [
+          {
+            "op": "trainingDays",
+            "min": 5
+          },
+          {
+            "op": "areaClear",
+            "id": "exp-area-ridge",
+            "min": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-supply-8",
+      "type": "item",
+      "name": "焙煎麦の茶",
+      "data": {
+        "rarity": "N",
+        "supply": {
+          "AGI": 2,
+          "DEF": 1
+        },
+        "duplicate": "stack"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-shop-supply-8",
+      "type": "offer",
+      "name": "焙煎麦の茶",
+      "data": {
+        "product": "exp-supply-8",
+        "price": 17,
+        "category": "アイテム",
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true,
+      "unlock": {
+        "op": "any",
+        "conditions": [
+          {
+            "op": "trainingDays",
+            "min": 5
+          },
+          {
+            "op": "areaClear",
+            "id": "exp-area-ridge",
+            "min": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-supply-9",
+      "type": "item",
+      "name": "甘栗",
+      "data": {
+        "rarity": "N",
+        "supply": {
+          "DEF": 2,
+          "STA": 1
+        },
+        "duplicate": "stack"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-shop-supply-9",
+      "type": "offer",
+      "name": "甘栗",
+      "data": {
+        "product": "exp-supply-9",
+        "price": 18,
+        "category": "アイテム",
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true,
+      "unlock": {
+        "op": "any",
+        "conditions": [
+          {
+            "op": "trainingDays",
+            "min": 5
+          },
+          {
+            "op": "areaClear",
+            "id": "exp-area-ridge",
+            "min": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-supply-10",
+      "type": "item",
+      "name": "朝焼けの果実水",
+      "data": {
+        "rarity": "N",
+        "supply": {
+          "STA": 2,
+          "STR": 1
+        },
+        "duplicate": "stack"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-shop-supply-10",
+      "type": "offer",
+      "name": "朝焼けの果実水",
+      "data": {
+        "product": "exp-supply-10",
+        "price": 19,
+        "category": "アイテム",
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true,
+      "unlock": {
+        "op": "any",
+        "conditions": [
+          {
+            "op": "trainingDays",
+            "min": 8
+          },
+          {
+            "op": "areaClear",
+            "id": "exp-area-archive",
+            "min": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-chest-table-0",
+      "type": "dropTable",
+      "name": "通行人の補給箱",
+      "data": {
+        "rows": [
+          {
+            "rarity": "N",
+            "weight": 3,
+            "prize": {
+              "items": [
+                "exp-supply-2"
+              ],
+              "pt": 4
+            }
+          },
+          {
+            "rarity": "R",
+            "weight": 2,
+            "prize": {
+              "items": [
+                "exp-weapon-4"
+              ],
+              "pt": 5
+            }
+          }
+        ],
+        "pity": {
+          "after": 3,
+          "rarity": "R"
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-art-chest",
+      "type": "media",
+      "name": "冒険用の画像素材",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-chest-0",
+      "type": "chest",
+      "name": "通行人の補給箱",
+      "data": {
+        "table": "exp-chest-table-0",
+        "effect": "glow",
+        "asset": "exp-art-chest"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-chest-table-1",
+      "type": "dropTable",
+      "name": "見張りの装備箱",
+      "data": {
+        "rows": [
+          {
+            "rarity": "N",
+            "weight": 3,
+            "prize": {
+              "items": [
+                "exp-supply-3"
+              ],
+              "pt": 4
+            }
+          },
+          {
+            "rarity": "R",
+            "weight": 2,
+            "prize": {
+              "items": [
+                "exp-weapon-6"
+              ],
+              "pt": 5
+            }
+          }
+        ],
+        "pity": {
+          "after": 3,
+          "rarity": "R"
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-chest-1",
+      "type": "chest",
+      "name": "見張りの装備箱",
+      "data": {
+        "table": "exp-chest-table-1",
+        "effect": "glow",
+        "asset": "exp-art-chest"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-chest-table-2",
+      "type": "dropTable",
+      "name": "境界の記念箱",
+      "data": {
+        "rows": [
+          {
+            "rarity": "N",
+            "weight": 3,
+            "prize": {
+              "items": [
+                "exp-supply-4"
+              ],
+              "pt": 4
+            }
+          },
+          {
+            "rarity": "R",
+            "weight": 2,
+            "prize": {
+              "items": [
+                "exp-weapon-9"
+              ],
+              "pt": 5
+            }
+          }
+        ],
+        "pity": {
+          "after": 3,
+          "rarity": "R"
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-chest-2",
+      "type": "chest",
+      "name": "境界の記念箱",
+      "data": {
+        "table": "exp-chest-table-2",
+        "effect": "glow",
+        "asset": "exp-art-chest"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-art-scout",
+      "type": "media",
+      "name": "冒険用の画像素材",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-canal-enemy-1",
+      "type": "monster",
+      "name": "苔の小石獣",
+      "data": {
+        "stats": {
+          "STR": 3,
+          "VIT": 2,
+          "AGI": 2,
+          "DEF": 2,
+          "STA": 2
+        },
+        "asset": "exp-art-scout"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-canal-enemy-2",
+      "type": "monster",
+      "name": "水面トカゲ",
+      "data": {
+        "stats": {
+          "STR": 2,
+          "VIT": 3,
+          "AGI": 2,
+          "DEF": 2,
+          "STA": 2
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-canal-enemy-3",
+      "type": "monster",
+      "name": "石積みガニ",
+      "data": {
+        "stats": {
+          "STR": 2,
+          "VIT": 2,
+          "AGI": 3,
+          "DEF": 2,
+          "STA": 2
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-canal-enemy-4",
+      "type": "monster",
+      "name": "水草モグラ",
+      "data": {
+        "stats": {
+          "STR": 2,
+          "VIT": 2,
+          "AGI": 2,
+          "DEF": 3,
+          "STA": 2
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-art-guardian",
+      "type": "media",
+      "name": "冒険用の画像素材",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-boss-canal",
+      "type": "monster",
+      "name": "水門の石守",
+      "data": {
+        "stats": {
+          "STR": 3,
+          "VIT": 3,
+          "AGI": 3,
+          "DEF": 5,
+          "STA": 3
+        },
+        "boss": true,
+        "asset": "exp-art-guardian"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-canal-event-1",
+      "type": "rpgEvent",
+      "name": "石段の水位",
+      "data": {
+        "chance": 0.45,
+        "text": "壁の苔に水位の跡がある。低い石段は避けて通れそうだ。",
+        "prize": {
+          "pt": 2
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-canal-event-2",
+      "type": "rpgEvent",
+      "name": "水門の観察",
+      "data": {
+        "chance": 0.45,
+        "text": "水門が動くたびに水音が弱まる。間を取れば渡りやすい。",
+        "prize": {
+          "pt": 2
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-canal-event-3",
+      "type": "rpgEvent",
+      "name": "網を直す",
+      "data": {
+        "chance": 0.45,
+        "text": "落ちていた網を杭に掛け直すと、通路に漂う葉が減った。",
+        "prize": {
+          "items": [
+            "exp-supply-3"
+          ]
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-canal-event-4",
+      "type": "rpgEvent",
+      "name": "道標の紐",
+      "data": {
+        "chance": 0.45,
+        "text": "片側だけ色の違う紐が見えた。来た道へ戻る目印になりそうだ。",
+        "prize": {
+          "pt": 2
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-canal-event-5",
+      "type": "rpgEvent",
+      "name": "水辺の休憩",
+      "data": {
+        "chance": 0.45,
+        "text": "流れの音は近いが、ここは足場が広い。息を整えてから進む。",
+        "prize": {
+          "pt": 2
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-canal-event-6",
+      "type": "rpgEvent",
+      "name": "使い込まれたベンチ",
+      "data": {
+        "chance": 0.45,
+        "text": "水門のそばの腰掛けは日差しで暖かい。少し休めば、帰り道も同じ調子で歩ける。",
+        "prize": {
+          "pt": 2
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-canal-companion-event",
+      "type": "rpgEvent",
+      "name": "一度止まる",
+      "data": {
+        "character": "demo-character",
+        "chance": 0.7,
+        "weight": 2,
+        "text": "合図で足が止まった。見落とした段差を確かめ、二人で迂回した。",
+        "prize": {
+          "xp": 3
+        }
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "characterAffinity",
+        "id": "demo-character",
+        "min": 4
+      }
+    },
+    {
+      "id": "exp-drop-canal",
+      "type": "dropTable",
+      "name": "探索の戦利品",
+      "data": {
+        "rows": [
+          {
+            "rarity": "N",
+            "weight": 6,
+            "prize": {
+              "items": [
+                "exp-supply-1"
+              ],
+              "pt": 2
+            }
+          },
+          {
+            "rarity": "N",
+            "weight": 1,
+            "prize": {
+              "items": [
+                "exp-weapon-1"
+              ]
+            }
+          },
+          {
+            "rarity": "R",
+            "weight": 2,
+            "prize": {
+              "items": [
+                "exp-weapon-2"
+              ]
+            }
+          },
+          {
+            "rarity": "N",
+            "weight": 1,
+            "prize": {
+              "items": [
+                "exp-weapon-3"
+              ]
+            }
+          },
+          {
+            "rarity": "R",
+            "weight": 2,
+            "prize": {
+              "items": [
+                "exp-armor-1"
+              ]
+            }
+          },
+          {
+            "rarity": "N",
+            "weight": 1,
+            "prize": {
+              "items": [
+                "exp-armor-2"
+              ]
+            }
+          },
+          {
+            "rarity": "R",
+            "weight": 2,
+            "prize": {
+              "items": [
+                "exp-armor-3"
+              ]
+            }
+          },
+          {
+            "rarity": "N",
+            "weight": 1,
+            "prize": {
+              "items": [
+                "exp-accessory-1"
+              ]
+            }
+          },
+          {
+            "rarity": "R",
+            "weight": 2,
+            "prize": {
+              "items": [
+                "exp-accessory-2"
+              ]
+            }
+          },
+          {
+            "rarity": "N",
+            "weight": 1,
+            "prize": {
+              "items": [
+                "exp-accessory-3"
+              ]
+            }
+          }
+        ],
+        "pity": {
+          "after": 4,
+          "rarity": "R"
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-art-canal",
+      "type": "media",
+      "name": "冒険用の画像素材",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-bg-canal",
+      "type": "background",
+      "name": "冒険の背景",
+      "data": {
+        "asset": "exp-art-canal"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-postcard-canal",
+      "type": "background",
+      "name": "水路の回廊の絵葉書",
+      "data": {
+        "asset": "exp-art-canal"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "exp-keepsake-canal",
+      "type": "item",
+      "name": "水門の小さな模型",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-area-canal",
+      "type": "area",
+      "name": "水路の回廊",
+      "data": {
+        "description": "古い水門をたどる短い探索。水音の間に、安全な足場を見つける。",
+        "mode": "choice",
+        "duration": 0,
+        "recommended": 14,
+        "difficulty": 0.89,
+        "monsters": [
+          "exp-canal-enemy-1",
+          "exp-canal-enemy-2",
+          "exp-canal-enemy-3",
+          "exp-canal-enemy-4"
+        ],
+        "boss": "exp-boss-canal",
+        "bossReward": {
+          "pt": 18,
+          "items": [
+            "exp-chest-0"
+          ]
+        },
+        "events": [
+          "exp-canal-event-1",
+          "exp-canal-event-2",
+          "exp-canal-event-3",
+          "exp-canal-event-4",
+          "exp-canal-event-5",
+          "exp-canal-event-6",
+          "exp-canal-companion-event"
+        ],
+        "drops": "exp-drop-canal",
+        "options": [
+          {
+            "id": "careful",
+            "label": "安全な足場を選ぶ",
+            "modifier": 0.09,
+            "text": "進みやすい場所を選んだ。"
+          },
+          {
+            "id": "search",
+            "label": "周囲を詳しく調べる",
+            "modifier": 0,
+            "prize": {
+              "pt": 3
+            },
+            "when": {
+              "op": "rpgStat",
+              "stat": "VIT",
+              "min": 4
+            },
+            "text": "道の外れに手がかりが見つかった。"
+          }
+        ],
+        "base": {
+          "pt": 7,
+          "xp": 8
+        },
+        "first": {
+          "pt": 22,
+          "items": [
+            "exp-weapon-1",
+            "exp-chest-0",
+            "exp-postcard-canal",
+            "exp-keepsake-canal"
+          ]
+        },
+        "background": "exp-bg-canal"
+      },
+      "visibility": "hint",
+      "enabled": true,
+      "hint": "筋トレを1日記録するか、森林を初めてクリアすると次の道が開く。",
+      "unlock": {
+        "op": "any",
+        "conditions": [
+          {
+            "op": "trainingDays",
+            "min": 1
+          },
+          {
+            "op": "areaClear",
+            "id": "rpg-forest"
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-weapon-2-shop",
+      "type": "offer",
+      "name": "水門の工匠槌",
+      "data": {
+        "product": "exp-weapon-2",
+        "price": 40,
+        "category": "装備",
+        "rarity": "N",
+        "limit": 1
+      },
+      "visibility": "public",
+      "enabled": true,
+      "unlock": {
+        "op": "areaFound",
+        "id": "exp-area-canal"
+      }
+    },
+    {
+      "id": "exp-weapon-3-shop",
+      "type": "offer",
+      "name": "渡し守の細剣",
+      "data": {
+        "product": "exp-weapon-3",
+        "price": 40,
+        "category": "装備",
+        "rarity": "N",
+        "limit": 1
+      },
+      "visibility": "public",
+      "enabled": true,
+      "unlock": {
+        "op": "areaFound",
+        "id": "exp-area-canal"
+      }
+    },
+    {
+      "id": "exp-ridge-enemy-1",
+      "type": "monster",
+      "name": "風草ウサギ",
+      "data": {
+        "stats": {
+          "STR": 4,
+          "VIT": 3,
+          "AGI": 3,
+          "DEF": 3,
+          "STA": 3
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-ridge-enemy-2",
+      "type": "monster",
+      "name": "斜面ツノヤギ",
+      "data": {
+        "stats": {
+          "STR": 3,
+          "VIT": 4,
+          "AGI": 3,
+          "DEF": 3,
+          "STA": 3
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-ridge-enemy-3",
+      "type": "monster",
+      "name": "帆羽トカゲ",
+      "data": {
+        "stats": {
+          "STR": 3,
+          "VIT": 3,
+          "AGI": 4,
+          "DEF": 3,
+          "STA": 3
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-ridge-enemy-4",
+      "type": "monster",
+      "name": "雲渡りカラス",
+      "data": {
+        "stats": {
+          "STR": 3,
+          "VIT": 3,
+          "AGI": 3,
+          "DEF": 4,
+          "STA": 3
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-art-wyrm",
+      "type": "media",
+      "name": "冒険用の画像素材",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-boss-ridge",
+      "type": "monster",
+      "name": "風紋の翼竜",
+      "data": {
+        "stats": {
+          "STR": 4,
+          "VIT": 4,
+          "AGI": 4,
+          "DEF": 4,
+          "STA": 6
+        },
+        "boss": true,
+        "asset": "exp-art-wyrm"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-ridge-event-1",
+      "type": "rpgEvent",
+      "name": "風の切れ目",
+      "data": {
+        "chance": 0.45,
+        "text": "尾根に吹く風が止んだ。一息遅らせてから明るい方へ出る。",
+        "prize": {
+          "pt": 2
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-ridge-event-2",
+      "type": "rpgEvent",
+      "name": "古い旗",
+      "data": {
+        "chance": 0.45,
+        "text": "目印の旗が斜面側になびく。今は岩に沿った道が歩きやすい。",
+        "prize": {
+          "pt": 2
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-ridge-event-3",
+      "type": "rpgEvent",
+      "name": "靴紐の調整",
+      "data": {
+        "chance": 0.45,
+        "text": "急斜面に掛かる前に立ち止まり、緩んだ紐を締め直す。",
+        "prize": {
+          "items": [
+            "exp-supply-5"
+          ]
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-ridge-event-4",
+      "type": "rpgEvent",
+      "name": "風裏の岩",
+      "data": {
+        "chance": 0.45,
+        "text": "大きな岩を回り込むと、耳元の風が少し静かになった。",
+        "prize": {
+          "pt": 2
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-ridge-event-5",
+      "type": "rpgEvent",
+      "name": "落ちた小旗",
+      "data": {
+        "chance": 0.45,
+        "text": "道端の旗を拾って元に戻す。次の人にも分岐が分かるはずだ。",
+        "prize": {
+          "pt": 2
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-ridge-event-6",
+      "type": "rpgEvent",
+      "name": "乾いた短い道",
+      "data": {
+        "chance": 0.45,
+        "text": "沢沿いより短い坂道は乾いている。今日は余裕のあるうちに引き上げられそうだ。",
+        "prize": {
+          "pt": 2
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-ridge-companion-event",
+      "type": "rpgEvent",
+      "name": "結び目の確認",
+      "data": {
+        "character": "sample-gym-b",
+        "chance": 0.7,
+        "weight": 2,
+        "text": "目印の結び目に手が触れた。戻る道に一つあれば充分だと教わった。",
+        "prize": {
+          "xp": 3
+        }
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "characterAffinity",
+        "id": "sample-gym-b",
+        "min": 4
+      }
+    },
+    {
+      "id": "exp-drop-ridge",
+      "type": "dropTable",
+      "name": "探索の戦利品",
+      "data": {
+        "rows": [
+          {
+            "rarity": "N",
+            "weight": 6,
+            "prize": {
+              "items": [
+                "exp-supply-2"
+              ],
+              "pt": 2
+            }
+          },
+          {
+            "rarity": "N",
+            "weight": 1,
+            "prize": {
+              "items": [
+                "exp-weapon-4"
+              ]
+            }
+          },
+          {
+            "rarity": "R",
+            "weight": 2,
+            "prize": {
+              "items": [
+                "exp-weapon-5"
+              ]
+            }
+          },
+          {
+            "rarity": "N",
+            "weight": 1,
+            "prize": {
+              "items": [
+                "exp-armor-4"
+              ]
+            }
+          },
+          {
+            "rarity": "R",
+            "weight": 2,
+            "prize": {
+              "items": [
+                "exp-armor-5"
+              ]
+            }
+          },
+          {
+            "rarity": "N",
+            "weight": 1,
+            "prize": {
+              "items": [
+                "exp-armor-6"
+              ]
+            }
+          },
+          {
+            "rarity": "R",
+            "weight": 2,
+            "prize": {
+              "items": [
+                "exp-accessory-4"
+              ]
+            }
+          },
+          {
+            "rarity": "N",
+            "weight": 1,
+            "prize": {
+              "items": [
+                "exp-accessory-5"
+              ]
+            }
+          }
+        ],
+        "pity": {
+          "after": 4,
+          "rarity": "R"
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-art-ridge",
+      "type": "media",
+      "name": "冒険用の画像素材",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-bg-ridge",
+      "type": "background",
+      "name": "冒険の背景",
+      "data": {
+        "asset": "exp-art-ridge"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-postcard-ridge",
+      "type": "background",
+      "name": "風の尾根の絵葉書",
+      "data": {
+        "asset": "exp-art-ridge"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "exp-keepsake-ridge",
+      "type": "item",
+      "name": "尾根の標識片",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-area-ridge",
+      "type": "area",
+      "name": "風の尾根",
+      "data": {
+        "description": "風向きが変わる尾根を、風裏のしるしを頼りに進む。",
+        "mode": "choice",
+        "duration": 0,
+        "recommended": 20,
+        "difficulty": 0.96,
+        "monsters": [
+          "exp-ridge-enemy-1",
+          "exp-ridge-enemy-2",
+          "exp-ridge-enemy-3",
+          "exp-ridge-enemy-4"
+        ],
+        "boss": "exp-boss-ridge",
+        "bossReward": {
+          "pt": 22,
+          "items": [
+            "exp-chest-1"
+          ]
+        },
+        "events": [
+          "exp-ridge-event-1",
+          "exp-ridge-event-2",
+          "exp-ridge-event-3",
+          "exp-ridge-event-4",
+          "exp-ridge-event-5",
+          "exp-ridge-event-6",
+          "exp-ridge-companion-event"
+        ],
+        "drops": "exp-drop-ridge",
+        "options": [
+          {
+            "id": "careful",
+            "label": "安全な足場を選ぶ",
+            "modifier": 0.09,
+            "text": "進みやすい場所を選んだ。"
+          },
+          {
+            "id": "search",
+            "label": "周囲を詳しく調べる",
+            "modifier": 0,
+            "prize": {
+              "pt": 3
+            },
+            "when": {
+              "op": "rpgStat",
+              "stat": "AGI",
+              "min": 5
+            },
+            "text": "道の外れに手がかりが見つかった。"
+          }
+        ],
+        "base": {
+          "pt": 9,
+          "xp": 8
+        },
+        "first": {
+          "pt": 27,
+          "items": [
+            "exp-weapon-4",
+            "exp-chest-1",
+            "exp-postcard-ridge",
+            "exp-keepsake-ridge"
+          ]
+        },
+        "background": "exp-bg-ridge"
+      },
+      "visibility": "hint",
+      "enabled": true,
+      "hint": "筋トレを合計3日記録するか、一つ前の探索先を2回クリアすると道が開く。",
+      "reveal": {
+        "op": "areaFound",
+        "id": "exp-area-canal"
+      },
+      "unlock": {
+        "op": "any",
+        "conditions": [
+          {
+            "op": "trainingDays",
+            "min": 3
+          },
+          {
+            "op": "areaClear",
+            "id": "exp-area-canal",
+            "min": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-weapon-5-shop",
+      "type": "offer",
+      "name": "尾根の歩行杖",
+      "data": {
+        "product": "exp-weapon-5",
+        "price": 60,
+        "category": "装備",
+        "rarity": "N",
+        "limit": 1
+      },
+      "visibility": "public",
+      "enabled": true,
+      "unlock": {
+        "op": "areaFound",
+        "id": "exp-area-ridge"
+      }
+    },
+    {
+      "id": "exp-armor-4-shop",
+      "type": "offer",
+      "name": "尾根の風よけ",
+      "data": {
+        "product": "exp-armor-4",
+        "price": 60,
+        "category": "装備",
+        "rarity": "N",
+        "limit": 1
+      },
+      "visibility": "public",
+      "enabled": true,
+      "unlock": {
+        "op": "areaFound",
+        "id": "exp-area-ridge"
+      }
+    },
+    {
+      "id": "exp-archive-enemy-1",
+      "type": "monster",
+      "name": "紙羽コウモリ",
+      "data": {
+        "stats": {
+          "STR": 5,
+          "VIT": 4,
+          "AGI": 4,
+          "DEF": 4,
+          "STA": 4
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-archive-enemy-2",
+      "type": "monster",
+      "name": "栞の小精霊",
+      "data": {
+        "stats": {
+          "STR": 4,
+          "VIT": 5,
+          "AGI": 4,
+          "DEF": 4,
+          "STA": 4
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-archive-enemy-3",
+      "type": "monster",
+      "name": "棚下イタチ",
+      "data": {
+        "stats": {
+          "STR": 4,
+          "VIT": 4,
+          "AGI": 5,
+          "DEF": 4,
+          "STA": 4
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-archive-enemy-4",
+      "type": "monster",
+      "name": "硝子殻カタツムリ",
+      "data": {
+        "stats": {
+          "STR": 4,
+          "VIT": 4,
+          "AGI": 4,
+          "DEF": 5,
+          "STA": 4
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-art-construct",
+      "type": "media",
+      "name": "冒険用の画像素材",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-boss-archive",
+      "type": "monster",
+      "name": "綴じ具の護機",
+      "data": {
+        "stats": {
+          "STR": 7,
+          "VIT": 5,
+          "AGI": 5,
+          "DEF": 5,
+          "STA": 5
+        },
+        "boss": true,
+        "asset": "exp-art-construct"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-archive-event-1",
+      "type": "rpgEvent",
+      "name": "反響の間",
+      "data": {
+        "chance": 0.45,
+        "text": "手を叩くと、手前の壁と奥の通路から時間差で音が返る。",
+        "prize": {
+          "pt": 2
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-archive-event-2",
+      "type": "rpgEvent",
+      "name": "落ちた索引",
+      "data": {
+        "chance": 0.45,
+        "text": "薄い札が棚の下に落ちている。並んだ番号から置き場所が分かる。",
+        "prize": {
+          "pt": 2
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-archive-event-3",
+      "type": "rpgEvent",
+      "name": "机の灯り",
+      "data": {
+        "chance": 0.45,
+        "text": "席を使った人が残した小さな灯りが、暗い段差を照らしている。",
+        "prize": {
+          "items": [
+            "exp-supply-7"
+          ]
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-archive-event-4",
+      "type": "rpgEvent",
+      "name": "静かな回廊",
+      "data": {
+        "chance": 0.45,
+        "text": "声を落として通ると、ずっと奥の水音まで聞こえてきた。",
+        "prize": {
+          "pt": 2
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-archive-event-5",
+      "type": "rpgEvent",
+      "name": "残された伝票",
+      "data": {
+        "chance": 0.45,
+        "text": "そこには貸し出しの時刻だけが記されている。続きを想像しながら先へ進む。",
+        "prize": {
+          "pt": 2
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-archive-event-6",
+      "type": "rpgEvent",
+      "name": "静かな見張り台",
+      "data": {
+        "chance": 0.45,
+        "text": "何も起きない時間が少しあった。荷物を整えて帰るには、ちょうどよい間だった。",
+        "prize": {
+          "pt": 2
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-archive-companion-event",
+      "type": "rpgEvent",
+      "name": "荷物を分ける",
+      "data": {
+        "character": "sample-gym-c",
+        "chance": 0.7,
+        "weight": 2,
+        "text": "重い荷物を適度に分ける。交代できるように持つ方を決めた。",
+        "prize": {
+          "xp": 3
+        }
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "characterAffinity",
+        "id": "sample-gym-c",
+        "min": 4
+      }
+    },
+    {
+      "id": "exp-drop-archive",
+      "type": "dropTable",
+      "name": "探索の戦利品",
+      "data": {
+        "rows": [
+          {
+            "rarity": "N",
+            "weight": 6,
+            "prize": {
+              "items": [
+                "exp-supply-3"
+              ],
+              "pt": 2
+            }
+          },
+          {
+            "rarity": "N",
+            "weight": 1,
+            "prize": {
+              "items": [
+                "exp-weapon-6"
+              ]
+            }
+          },
+          {
+            "rarity": "R",
+            "weight": 2,
+            "prize": {
+              "items": [
+                "exp-weapon-7"
+              ]
+            }
+          },
+          {
+            "rarity": "N",
+            "weight": 1,
+            "prize": {
+              "items": [
+                "exp-weapon-8"
+              ]
+            }
+          },
+          {
+            "rarity": "R",
+            "weight": 2,
+            "prize": {
+              "items": [
+                "exp-armor-7"
+              ]
+            }
+          },
+          {
+            "rarity": "N",
+            "weight": 1,
+            "prize": {
+              "items": [
+                "exp-armor-8"
+              ]
+            }
+          },
+          {
+            "rarity": "R",
+            "weight": 2,
+            "prize": {
+              "items": [
+                "exp-armor-9"
+              ]
+            }
+          },
+          {
+            "rarity": "N",
+            "weight": 1,
+            "prize": {
+              "items": [
+                "exp-accessory-6"
+              ]
+            }
+          },
+          {
+            "rarity": "R",
+            "weight": 2,
+            "prize": {
+              "items": [
+                "exp-accessory-7"
+              ]
+            }
+          },
+          {
+            "rarity": "N",
+            "weight": 1,
+            "prize": {
+              "items": [
+                "exp-accessory-8"
+              ]
+            }
+          }
+        ],
+        "pity": {
+          "after": 4,
+          "rarity": "R"
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-art-archive",
+      "type": "media",
+      "name": "冒険用の画像素材",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-bg-archive",
+      "type": "background",
+      "name": "冒険の背景",
+      "data": {
+        "asset": "exp-art-archive"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-postcard-archive",
+      "type": "background",
+      "name": "残響の書庫の絵葉書",
+      "data": {
+        "asset": "exp-art-archive"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "exp-keepsake-archive",
+      "type": "item",
+      "name": "書庫の返却札",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-area-archive",
+      "type": "area",
+      "name": "残響の書庫",
+      "data": {
+        "description": "石造りの書庫。同じ音が戻るまで待つと、通路の形が見えてくる。",
+        "mode": "choice",
+        "duration": 0,
+        "recommended": 26,
+        "difficulty": 1.04,
+        "monsters": [
+          "exp-archive-enemy-1",
+          "exp-archive-enemy-2",
+          "exp-archive-enemy-3",
+          "exp-archive-enemy-4"
+        ],
+        "boss": "exp-boss-archive",
+        "bossReward": {
+          "pt": 26,
+          "items": [
+            "exp-chest-2"
+          ]
+        },
+        "events": [
+          "exp-archive-event-1",
+          "exp-archive-event-2",
+          "exp-archive-event-3",
+          "exp-archive-event-4",
+          "exp-archive-event-5",
+          "exp-archive-event-6",
+          "exp-archive-companion-event"
+        ],
+        "drops": "exp-drop-archive",
+        "options": [
+          {
+            "id": "careful",
+            "label": "安全な足場を選ぶ",
+            "modifier": 0.09,
+            "text": "進みやすい場所を選んだ。"
+          },
+          {
+            "id": "search",
+            "label": "周囲を詳しく調べる",
+            "modifier": 0,
+            "prize": {
+              "pt": 3
+            },
+            "when": {
+              "op": "rpgStat",
+              "stat": "DEF",
+              "min": 6
+            },
+            "text": "道の外れに手がかりが見つかった。"
+          }
+        ],
+        "base": {
+          "pt": 11,
+          "xp": 8
+        },
+        "first": {
+          "pt": 32,
+          "items": [
+            "exp-weapon-6",
+            "exp-chest-2",
+            "exp-postcard-archive",
+            "exp-keepsake-archive"
+          ]
+        },
+        "background": "exp-bg-archive"
+      },
+      "visibility": "hint",
+      "enabled": true,
+      "hint": "筋トレを合計5日記録するか、一つ前の探索先を2回クリアすると道が開く。",
+      "reveal": {
+        "op": "areaFound",
+        "id": "exp-area-ridge"
+      },
+      "unlock": {
+        "op": "any",
+        "conditions": [
+          {
+            "op": "trainingDays",
+            "min": 5
+          },
+          {
+            "op": "areaClear",
+            "id": "exp-area-ridge",
+            "min": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-weapon-7-shop",
+      "type": "offer",
+      "name": "書庫の共鳴杖",
+      "data": {
+        "product": "exp-weapon-7",
+        "price": 80,
+        "category": "装備",
+        "rarity": "N",
+        "limit": 1
+      },
+      "visibility": "public",
+      "enabled": true,
+      "unlock": {
+        "op": "areaFound",
+        "id": "exp-area-archive"
+      }
+    },
+    {
+      "id": "exp-weapon-8-shop",
+      "type": "offer",
+      "name": "綴じ師の木剣",
+      "data": {
+        "product": "exp-weapon-8",
+        "price": 80,
+        "category": "装備",
+        "rarity": "N",
+        "limit": 1
+      },
+      "visibility": "public",
+      "enabled": true,
+      "unlock": {
+        "op": "areaFound",
+        "id": "exp-area-archive"
+      }
+    },
+    {
+      "id": "exp-beacon-enemy-1",
+      "type": "monster",
+      "name": "浜辺の小鬼",
+      "data": {
+        "stats": {
+          "STR": 6,
+          "VIT": 5,
+          "AGI": 5,
+          "DEF": 5,
+          "STA": 5
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-beacon-enemy-2",
+      "type": "monster",
+      "name": "渚のカメ獣",
+      "data": {
+        "stats": {
+          "STR": 5,
+          "VIT": 6,
+          "AGI": 5,
+          "DEF": 5,
+          "STA": 5
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-beacon-enemy-3",
+      "type": "monster",
+      "name": "灯台ヤモリ",
+      "data": {
+        "stats": {
+          "STR": 5,
+          "VIT": 5,
+          "AGI": 6,
+          "DEF": 5,
+          "STA": 5
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-beacon-enemy-4",
+      "type": "monster",
+      "name": "潮羽カモメ",
+      "data": {
+        "stats": {
+          "STR": 5,
+          "VIT": 5,
+          "AGI": 5,
+          "DEF": 6,
+          "STA": 5
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-beacon-enemy-5",
+      "type": "monster",
+      "name": "貝殻ヤドカリ",
+      "data": {
+        "stats": {
+          "STR": 5,
+          "VIT": 5,
+          "AGI": 5,
+          "DEF": 5,
+          "STA": 6
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-art-wisp",
+      "type": "media",
+      "name": "冒険用の画像素材",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-boss-beacon",
+      "type": "monster",
+      "name": "暁を運ぶ灯芯",
+      "data": {
+        "stats": {
+          "STR": 6,
+          "VIT": 8,
+          "AGI": 6,
+          "DEF": 6,
+          "STA": 6
+        },
+        "boss": true,
+        "asset": "exp-art-wisp"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-beacon-event-1",
+      "type": "rpgEvent",
+      "name": "満ち引きの印",
+      "data": {
+        "chance": 0.45,
+        "text": "階段の一段だけ色が濃い。潮がそこまで来るなら、広い道を選ぼう。",
+        "prize": {
+          "pt": 2
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-beacon-event-2",
+      "type": "rpgEvent",
+      "name": "灯りが消える間隔",
+      "data": {
+        "chance": 0.45,
+        "text": "光が見えない瞬間も、待てば同じ場所から次の光が戻ってきた。",
+        "prize": {
+          "pt": 2
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-beacon-event-3",
+      "type": "rpgEvent",
+      "name": "海図を広げる",
+      "data": {
+        "chance": 0.45,
+        "text": "海図を岩の上で押さえる。曲がる場所を決めてから折り直す。",
+        "prize": {
+          "items": [
+            "exp-supply-9"
+          ]
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-beacon-event-4",
+      "type": "rpgEvent",
+      "name": "白い目印",
+      "data": {
+        "chance": 0.45,
+        "text": "小石を白い面に返して並べる。足元を照らせない帰り道でも目に入りそうだ。",
+        "prize": {
+          "pt": 2
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-beacon-event-5",
+      "type": "rpgEvent",
+      "name": "潮風の便り",
+      "data": {
+        "chance": 0.45,
+        "text": "漂着した空き瓶の中に薄い巻紙がある。急がず、明るい場所で開こう。",
+        "prize": {
+          "pt": 2
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-beacon-companion-event",
+      "type": "rpgEvent",
+      "name": "灯りの約束",
+      "data": {
+        "character": "sample-gym-d",
+        "chance": 0.7,
+        "weight": 2,
+        "text": "残しておく灯りを一つ選んだ。見えなくなったら進まず待つことにする。",
+        "prize": {
+          "xp": 3
+        }
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "characterAffinity",
+        "id": "sample-gym-d",
+        "min": 4
+      }
+    },
+    {
+      "id": "exp-drop-beacon",
+      "type": "dropTable",
+      "name": "探索の戦利品",
+      "data": {
+        "rows": [
+          {
+            "rarity": "N",
+            "weight": 6,
+            "prize": {
+              "items": [
+                "exp-supply-4"
+              ],
+              "pt": 2
+            }
+          },
+          {
+            "rarity": "N",
+            "weight": 1,
+            "prize": {
+              "items": [
+                "exp-weapon-9"
+              ]
+            }
+          },
+          {
+            "rarity": "R",
+            "weight": 2,
+            "prize": {
+              "items": [
+                "exp-weapon-10"
+              ]
+            }
+          },
+          {
+            "rarity": "N",
+            "weight": 1,
+            "prize": {
+              "items": [
+                "exp-armor-10"
+              ]
+            }
+          },
+          {
+            "rarity": "R",
+            "weight": 2,
+            "prize": {
+              "items": [
+                "exp-armor-11"
+              ]
+            }
+          },
+          {
+            "rarity": "N",
+            "weight": 1,
+            "prize": {
+              "items": [
+                "exp-accessory-9"
+              ]
+            }
+          },
+          {
+            "rarity": "R",
+            "weight": 2,
+            "prize": {
+              "items": [
+                "exp-accessory-10"
+              ]
+            }
+          }
+        ],
+        "pity": {
+          "after": 4,
+          "rarity": "R"
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-art-beacon",
+      "type": "media",
+      "name": "冒険用の画像素材",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-bg-beacon",
+      "type": "background",
+      "name": "冒険の背景",
+      "data": {
+        "asset": "exp-art-beacon"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-postcard-beacon",
+      "type": "background",
+      "name": "暁の灯台の絵葉書",
+      "data": {
+        "asset": "exp-art-beacon"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "exp-keepsake-beacon",
+      "type": "item",
+      "name": "浜辺の白い貝",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-area-beacon",
+      "type": "area",
+      "name": "暁の灯台",
+      "data": {
+        "description": "海辺の灯台へ向かう探索。波が高い日は、広い道を選んで帰れる。",
+        "mode": "choice",
+        "duration": 0,
+        "recommended": 32,
+        "difficulty": 1.11,
+        "monsters": [
+          "exp-beacon-enemy-1",
+          "exp-beacon-enemy-2",
+          "exp-beacon-enemy-3",
+          "exp-beacon-enemy-4",
+          "exp-beacon-enemy-5"
+        ],
+        "boss": "exp-boss-beacon",
+        "bossReward": {
+          "pt": 30,
+          "items": [
+            "exp-chest-2"
+          ]
+        },
+        "events": [
+          "exp-beacon-event-1",
+          "exp-beacon-event-2",
+          "exp-beacon-event-3",
+          "exp-beacon-event-4",
+          "exp-beacon-event-5",
+          "exp-beacon-companion-event"
+        ],
+        "drops": "exp-drop-beacon",
+        "options": [
+          {
+            "id": "careful",
+            "label": "安全な足場を選ぶ",
+            "modifier": 0.09,
+            "text": "進みやすい場所を選んだ。"
+          },
+          {
+            "id": "search",
+            "label": "周囲を詳しく調べる",
+            "modifier": 0,
+            "prize": {
+              "pt": 3
+            },
+            "when": {
+              "op": "rpgStat",
+              "stat": "STA",
+              "min": 7
+            },
+            "text": "道の外れに手がかりが見つかった。"
+          }
+        ],
+        "base": {
+          "pt": 13,
+          "xp": 8
+        },
+        "first": {
+          "pt": 37,
+          "items": [
+            "exp-weapon-9",
+            "exp-chest-2",
+            "exp-postcard-beacon",
+            "exp-keepsake-beacon"
+          ]
+        },
+        "background": "exp-bg-beacon"
+      },
+      "visibility": "hint",
+      "enabled": true,
+      "hint": "筋トレを合計8日記録するか、一つ前の探索先を2回クリアすると道が開く。",
+      "reveal": {
+        "op": "areaFound",
+        "id": "exp-area-archive"
+      },
+      "unlock": {
+        "op": "any",
+        "conditions": [
+          {
+            "op": "trainingDays",
+            "min": 8
+          },
+          {
+            "op": "areaClear",
+            "id": "exp-area-archive",
+            "min": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-weapon-10-shop",
+      "type": "offer",
+      "name": "海図守の短剣",
+      "data": {
+        "product": "exp-weapon-10",
+        "price": 100,
+        "category": "装備",
+        "rarity": "N",
+        "limit": 1
+      },
+      "visibility": "public",
+      "enabled": true,
+      "unlock": {
+        "op": "areaFound",
+        "id": "exp-area-beacon"
+      }
+    },
+    {
+      "id": "exp-armor-10-shop",
+      "type": "offer",
+      "name": "潮風の重ね衣",
+      "data": {
+        "product": "exp-armor-10",
+        "price": 100,
+        "category": "装備",
+        "rarity": "N",
+        "limit": 1
+      },
+      "visibility": "public",
+      "enabled": true,
+      "unlock": {
+        "op": "areaFound",
+        "id": "exp-area-beacon"
+      }
+    },
+    {
+      "id": "exp-title-1",
+      "type": "title",
+      "name": "水路の回廊の踏破者",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-1",
+      "type": "quest",
+      "name": "水路の回廊の踏破者",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "areaClear",
+            "id": "exp-area-canal"
+          },
+          "prize": {
+            "items": [
+              "exp-title-1"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-2",
+      "type": "title",
+      "name": "水路の回廊の道案内",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-2",
+      "type": "quest",
+      "name": "水路の回廊の道案内",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "areaClear",
+            "id": "exp-area-canal",
+            "min": 3
+          },
+          "prize": {
+            "items": [
+              "exp-title-2"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-3",
+      "type": "title",
+      "name": "水門の石守の突破者",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-3",
+      "type": "quest",
+      "name": "水門の石守の突破者",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "bossDefeat",
+            "id": "exp-boss-canal"
+          },
+          "prize": {
+            "items": [
+              "exp-title-3"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-4",
+      "type": "title",
+      "name": "風の尾根の踏破者",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-4",
+      "type": "quest",
+      "name": "風の尾根の踏破者",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "areaClear",
+            "id": "exp-area-ridge"
+          },
+          "prize": {
+            "items": [
+              "exp-title-4"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-5",
+      "type": "title",
+      "name": "風の尾根の道案内",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-5",
+      "type": "quest",
+      "name": "風の尾根の道案内",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "areaClear",
+            "id": "exp-area-ridge",
+            "min": 3
+          },
+          "prize": {
+            "items": [
+              "exp-title-5"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-6",
+      "type": "title",
+      "name": "風紋の翼竜の突破者",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-6",
+      "type": "quest",
+      "name": "風紋の翼竜の突破者",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "bossDefeat",
+            "id": "exp-boss-ridge"
+          },
+          "prize": {
+            "items": [
+              "exp-title-6"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-7",
+      "type": "title",
+      "name": "残響の書庫の踏破者",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-7",
+      "type": "quest",
+      "name": "残響の書庫の踏破者",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "areaClear",
+            "id": "exp-area-archive"
+          },
+          "prize": {
+            "items": [
+              "exp-title-7"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-8",
+      "type": "title",
+      "name": "残響の書庫の道案内",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-8",
+      "type": "quest",
+      "name": "残響の書庫の道案内",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "areaClear",
+            "id": "exp-area-archive",
+            "min": 3
+          },
+          "prize": {
+            "items": [
+              "exp-title-8"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-9",
+      "type": "title",
+      "name": "綴じ具の護機の突破者",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-9",
+      "type": "quest",
+      "name": "綴じ具の護機の突破者",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "bossDefeat",
+            "id": "exp-boss-archive"
+          },
+          "prize": {
+            "items": [
+              "exp-title-9"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-10",
+      "type": "title",
+      "name": "暁の灯台の踏破者",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-10",
+      "type": "quest",
+      "name": "暁の灯台の踏破者",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "areaClear",
+            "id": "exp-area-beacon"
+          },
+          "prize": {
+            "items": [
+              "exp-title-10"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-11",
+      "type": "title",
+      "name": "暁の灯台の道案内",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-11",
+      "type": "quest",
+      "name": "暁の灯台の道案内",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "areaClear",
+            "id": "exp-area-beacon",
+            "min": 3
+          },
+          "prize": {
+            "items": [
+              "exp-title-11"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-12",
+      "type": "title",
+      "name": "暁を運ぶ灯芯の突破者",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-12",
+      "type": "quest",
+      "name": "暁を運ぶ灯芯の突破者",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "bossDefeat",
+            "id": "exp-boss-beacon"
+          },
+          "prize": {
+            "items": [
+              "exp-title-12"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-13",
+      "type": "title",
+      "name": "最初の記録",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-13",
+      "type": "quest",
+      "name": "最初の記録",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "trainingDays",
+            "min": 1
+          },
+          "prize": {
+            "items": [
+              "exp-title-13"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-14",
+      "type": "title",
+      "name": "三日の足跡",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-14",
+      "type": "quest",
+      "name": "三日の足跡",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "trainingDays",
+            "min": 3
+          },
+          "prize": {
+            "items": [
+              "exp-title-14"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-15",
+      "type": "title",
+      "name": "六日の積み重ね",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-15",
+      "type": "quest",
+      "name": "六日の積み重ね",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "trainingDays",
+            "min": 6
+          },
+          "prize": {
+            "items": [
+              "exp-title-15"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-16",
+      "type": "title",
+      "name": "十日の歩み",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-16",
+      "type": "quest",
+      "name": "十日の歩み",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "trainingDays",
+            "min": 10
+          },
+          "prize": {
+            "items": [
+              "exp-title-16"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-17",
+      "type": "title",
+      "name": "十六日の習慣",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-17",
+      "type": "quest",
+      "name": "十六日の習慣",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "trainingDays",
+            "min": 16
+          },
+          "prize": {
+            "items": [
+              "exp-title-17"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-18",
+      "type": "title",
+      "name": "二十四日の旅",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-18",
+      "type": "quest",
+      "name": "二十四日の旅",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "trainingDays",
+            "min": 24
+          },
+          "prize": {
+            "items": [
+              "exp-title-18"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-19",
+      "type": "title",
+      "name": "胸の練習を続けた人",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-19",
+      "type": "quest",
+      "name": "胸の練習を続けた人",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "muscleVisits",
+            "muscle": "胸",
+            "min": 2
+          },
+          "prize": {
+            "items": [
+              "exp-title-19"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-20",
+      "type": "title",
+      "name": "背中の練習を続けた人",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-20",
+      "type": "quest",
+      "name": "背中の練習を続けた人",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "muscleVisits",
+            "muscle": "背中",
+            "min": 2
+          },
+          "prize": {
+            "items": [
+              "exp-title-20"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-21",
+      "type": "title",
+      "name": "肩の練習を続けた人",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-21",
+      "type": "quest",
+      "name": "肩の練習を続けた人",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "muscleVisits",
+            "muscle": "肩",
+            "min": 2
+          },
+          "prize": {
+            "items": [
+              "exp-title-21"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-22",
+      "type": "title",
+      "name": "腕の練習を続けた人",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-22",
+      "type": "quest",
+      "name": "腕の練習を続けた人",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "muscleVisits",
+            "muscle": "腕",
+            "min": 2
+          },
+          "prize": {
+            "items": [
+              "exp-title-22"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-23",
+      "type": "title",
+      "name": "腹の練習を続けた人",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-23",
+      "type": "quest",
+      "name": "腹の練習を続けた人",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "muscleVisits",
+            "muscle": "腹",
+            "min": 2
+          },
+          "prize": {
+            "items": [
+              "exp-title-23"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-24",
+      "type": "title",
+      "name": "臀部の練習を続けた人",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-24",
+      "type": "quest",
+      "name": "臀部の練習を続けた人",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "muscleVisits",
+            "muscle": "臀部",
+            "min": 2
+          },
+          "prize": {
+            "items": [
+              "exp-title-24"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-25",
+      "type": "title",
+      "name": "脚の練習を続けた人",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-25",
+      "type": "quest",
+      "name": "脚の練習を続けた人",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "muscleVisits",
+            "muscle": "脚",
+            "min": 2
+          },
+          "prize": {
+            "items": [
+              "exp-title-25"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-26",
+      "type": "title",
+      "name": "伸びたひと押し",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-26",
+      "type": "quest",
+      "name": "伸びたひと押し",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "best"
+          },
+          "prize": {
+            "items": [
+              "exp-title-26"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-27",
+      "type": "title",
+      "name": "十二の探索記録",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-27",
+      "type": "quest",
+      "name": "十二の探索記録",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "clears",
+            "min": 12
+          },
+          "prize": {
+            "items": [
+              "exp-title-27"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-title-28",
+      "type": "title",
+      "name": "整えた休息",
+      "data": {
+        "rarity": "N"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-goal-28",
+      "type": "quest",
+      "name": "整えた休息",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "restPlan",
+            "min": 1
+          },
+          "prize": {
+            "items": [
+              "exp-title-28"
+            ],
+            "pt": 0
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-talk-1-1",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "expeditionStart"
+        ],
+        "text": "一歩目は小さく。止める合図は、君からも出していい。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "exp-talk-1-2",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "expeditionStart"
+        ],
+        "text": "今日は帰りの力も取っておこう。道を見たら深呼吸一つ。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "exp-talk-1-3",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "expeditionStart"
+        ],
+        "text": "足場を選ぶ役は俺が先にやるよ。難しかったら遠回りしよう。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "exp-talk-1-4",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "expeditionWin"
+        ],
+        "text": "勝ったな。いい判断だった。ちょっと座って、水を飲もう。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "exp-talk-1-5",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "expeditionWin"
+        ],
+        "text": "最後まで力を出し切らなかったところも良かったよ。次に持っていけるから。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "exp-talk-1-6",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "expeditionWin"
+        ],
+        "text": "君が止まる合図を覚えていると思うと、前を任せられる。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "demo-character"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "demo-character",
+            "min": 15
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-talk-1-7",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "expeditionReturn"
+        ],
+        "text": "撤退の決め方も練習だ。荷物と呼吸を確かめよう。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "exp-talk-1-8",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "demo-character",
+        "contexts": [
+          "expeditionReturn"
+        ],
+        "text": "戻れた。それなら今日は合格。次は休んでから考えよう。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "exp-costume-1",
+      "type": "outfit",
+      "name": "冒険の装い",
+      "data": {
+        "character": "demo-character",
+        "wardrobe": {
+          "target": "character",
+          "character": "demo-character",
+          "category": "冒険",
+          "images": [
+            {
+              "view": "front",
+              "method": "full",
+              "asset": "trainer-art-rpg"
+            }
+          ]
+        }
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "exp-keepsake-art-1",
+      "type": "illustration",
+      "name": "休息の思い出",
+      "data": {
+        "character": "demo-character",
+        "asset": "trainer-art-recovery"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "demo-character"
+          },
+          {
+            "op": "read",
+            "id": "official-trainer-recovery-story"
+          },
+          {
+            "op": "read",
+            "id": "exp-rest-story-1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-portrait-1",
+      "type": "portrait",
+      "name": "冒険中の立ち絵",
+      "data": {
+        "character": "demo-character",
+        "asset": "trainer-art-rpg"
+      },
+      "visibility": "public",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "exp-rest-story-1",
+      "type": "scenario",
+      "name": "帰還後の作戦会議",
+      "data": {
+        "character": "demo-character",
+        "autoDiscover": true,
+        "rewards": [
+          "exp-costume-1"
+        ],
+        "scenes": [
+          {
+            "id": "scene-1",
+            "speaker": "demo-character",
+            "portrait": "exp-portrait-1",
+            "background": "exp-bg-canal",
+            "text": "「休んでから見直そう。今日うまくいった合図を、次の作戦にも残せるから」",
+            "transition": "fade"
+          },
+          {
+            "id": "scene-2",
+            "speaker": "demo-character",
+            "portrait": "exp-portrait-1",
+            "background": "exp-bg-canal",
+            "text": "「次に誘うときも、練習と冒険を同じ日にしなくていい。都合の合う日を教えてよ」",
+            "transition": "fade",
+            "illustration": "exp-keepsake-art-1"
+          }
+        ]
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "demo-character"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "demo-character",
+            "min": 8
+          },
+          {
+            "op": "companionClear",
+            "id": "exp-area-canal",
+            "character": "demo-character"
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-talk-2-1",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "expeditionStart"
+        ],
+        "text": "道具を一つずつ確かめます。急いで結ぶと、あとでほどけるので。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "exp-talk-2-2",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "expeditionStart"
+        ],
+        "text": "片方だけ色の違う目印を置きます。帰りに迷ったら、まずそれを探しましょう。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "exp-talk-2-3",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "expeditionStart"
+        ],
+        "text": "荷物が重く感じたら知らせてください。揺れない場所に留め直します。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "exp-talk-2-4",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "expeditionWin"
+        ],
+        "text": "目印を追って、予定した道で戻れました。作業としては上出来です。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "exp-talk-2-5",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "expeditionWin"
+        ],
+        "text": "まだ使えそうな部品がいくつかあります。拾うのは手が空いてからにしましょう。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "exp-talk-2-6",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "expeditionWin"
+        ],
+        "text": "帰り道は、君に結び目を任せても大丈夫そうです。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-b"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-b",
+            "min": 15
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-talk-2-7",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "expeditionReturn"
+        ],
+        "text": "結び直せるうちに帰る判断、いいと思います。次の点検に使える記録です。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "exp-talk-2-8",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "sample-gym-b",
+        "contexts": [
+          "expeditionReturn"
+        ],
+        "text": "引き返す道を残しておいたのが役に立ちました。急がず帰りましょう。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "exp-costume-2",
+      "type": "outfit",
+      "name": "冒険の装い",
+      "data": {
+        "character": "sample-gym-b",
+        "wardrobe": {
+          "target": "character",
+          "character": "sample-gym-b",
+          "category": "冒険",
+          "images": [
+            {
+              "view": "front",
+              "method": "full",
+              "asset": "cast-b-adventure"
+            }
+          ]
+        }
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "exp-keepsake-art-2",
+      "type": "illustration",
+      "name": "休息の思い出",
+      "data": {
+        "character": "sample-gym-b",
+        "asset": "cast-b-event"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-b"
+          },
+          {
+            "op": "read",
+            "id": "official-b-story"
+          },
+          {
+            "op": "read",
+            "id": "exp-rest-story-2"
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-portrait-2",
+      "type": "portrait",
+      "name": "冒険中の立ち絵",
+      "data": {
+        "character": "sample-gym-b",
+        "asset": "cast-b-adventure"
+      },
+      "visibility": "public",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "exp-rest-story-2",
+      "type": "scenario",
+      "name": "道具を置く場所",
+      "data": {
+        "character": "sample-gym-b",
+        "autoDiscover": true,
+        "rewards": [
+          "exp-costume-2"
+        ],
+        "scenes": [
+          {
+            "id": "scene-1",
+            "speaker": "sample-gym-b",
+            "portrait": "exp-portrait-2",
+            "background": "exp-bg-ridge",
+            "text": "「結び目を増やさずに帰れたのは、君も戻る道を見ていたからです」",
+            "transition": "fade"
+          },
+          {
+            "id": "scene-2",
+            "speaker": "sample-gym-b",
+            "portrait": "exp-portrait-2",
+            "background": "exp-bg-ridge",
+            "text": "直した道具を並べながら、今度はゆっくり話せる場所にも、一緒に印を付けようと提案された。",
+            "transition": "fade",
+            "illustration": "exp-keepsake-art-2"
+          }
+        ]
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-b"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-b",
+            "min": 8
+          },
+          {
+            "op": "companionClear",
+            "id": "exp-area-ridge",
+            "character": "sample-gym-b"
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-talk-3-1",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "expeditionStart"
+        ],
+        "text": "荷を半分持つよ。空いた手で手すりをつかめる方がいい。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "exp-talk-3-2",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "expeditionStart"
+        ],
+        "text": "勢いだけで開けると危ない扉もある。今日は押してみる前に、足元を見よう。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "exp-talk-3-3",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "expeditionStart"
+        ],
+        "text": "出る前に一息。休憩を忘れて慌てるやり方は店でも禁止だ。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "exp-talk-3-4",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "expeditionWin"
+        ],
+        "text": "うまくいったな。分けられる分は、あとで半分ずつにしよう。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "exp-talk-3-5",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "expeditionWin"
+        ],
+        "text": "押すところは押して、止まるところは止まった。俺はそういう勝ち方が好きだな。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "exp-talk-3-6",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "expeditionWin"
+        ],
+        "text": "一人で先に行かず待ってくれたの、助かった。また組みたいよ。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-c"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-c",
+            "min": 15
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-talk-3-7",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "expeditionReturn"
+        ],
+        "text": "帰ろう。次に残す力まで使い切ると、後で困るからな。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "exp-talk-3-8",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "sample-gym-c",
+        "contexts": [
+          "expeditionReturn"
+        ],
+        "text": "帰りまでが仕事だ。肩の荷を下ろせる場所を先に探そう。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "exp-costume-3",
+      "type": "outfit",
+      "name": "冒険の装い",
+      "data": {
+        "character": "sample-gym-c",
+        "wardrobe": {
+          "target": "character",
+          "character": "sample-gym-c",
+          "category": "冒険",
+          "images": [
+            {
+              "view": "front",
+              "method": "full",
+              "asset": "cast-c-adventure"
+            }
+          ]
+        }
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "exp-keepsake-art-3",
+      "type": "illustration",
+      "name": "休息の思い出",
+      "data": {
+        "character": "sample-gym-c",
+        "asset": "cast-c-event"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-c"
+          },
+          {
+            "op": "read",
+            "id": "official-c-story"
+          },
+          {
+            "op": "read",
+            "id": "exp-rest-story-3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-portrait-3",
+      "type": "portrait",
+      "name": "冒険中の立ち絵",
+      "data": {
+        "character": "sample-gym-c",
+        "asset": "cast-c-adventure"
+      },
+      "visibility": "public",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "exp-rest-story-3",
+      "type": "scenario",
+      "name": "荷物を下ろす時間",
+      "data": {
+        "character": "sample-gym-c",
+        "autoDiscover": true,
+        "rewards": [
+          "exp-costume-3"
+        ],
+        "scenes": [
+          {
+            "id": "scene-1",
+            "speaker": "sample-gym-c",
+            "portrait": "exp-portrait-3",
+            "background": "exp-bg-archive",
+            "text": "「交代で持つと、降ろす時間も一緒に作れるんだな」",
+            "transition": "fade"
+          },
+          {
+            "id": "scene-2",
+            "speaker": "sample-gym-c",
+            "portrait": "exp-portrait-3",
+            "background": "exp-bg-archive",
+            "text": "「次は何も運ばない日に、二人で寄り道でもしないか。冒険を休む日もあっていい」",
+            "transition": "fade",
+            "illustration": "exp-keepsake-art-3"
+          }
+        ]
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-c"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-c",
+            "min": 8
+          },
+          {
+            "op": "companionClear",
+            "id": "exp-area-archive",
+            "character": "sample-gym-c"
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-talk-4-1",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "expeditionStart"
+        ],
+        "text": "見える目印を二つだけ選びましょう。疲れたときに、多くは思い出せませんから。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "exp-talk-4-2",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "expeditionStart"
+        ],
+        "text": "灯りを持っていきます。明るく照らすより、足元が見える程度で十分です。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "exp-talk-4-3",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "expeditionStart"
+        ],
+        "text": "静かに歩き出しましょう。音が変わったら、それが立ち止まる合図です。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "exp-talk-4-4",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "expeditionWin"
+        ],
+        "text": "戻りましたね。帰りの目印を残しておいたのが、最後に効いた気がします。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "exp-talk-4-5",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "expeditionWin"
+        ],
+        "text": "勝っても急ぐ理由はありません。少しここで、目を落ち着かせましょう。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "exp-talk-4-6",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "expeditionWin"
+        ],
+        "text": "暗いところでも、あなたの歩幅なら見失わないと分かりました。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-d"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-d",
+            "min": 15
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-talk-4-7",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "expeditionReturn"
+        ],
+        "text": "退きます。明かりが残っているうちに帰れるのは、悪いことではありません。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "exp-talk-4-8",
+      "type": "dialogue",
+      "name": "同行中の会話",
+      "data": {
+        "character": "sample-gym-d",
+        "contexts": [
+          "expeditionReturn"
+        ],
+        "text": "今日はここまでです。あとで地図を見ると、別の道が見えるかもしれません。"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "exp-costume-4",
+      "type": "outfit",
+      "name": "冒険の装い",
+      "data": {
+        "character": "sample-gym-d",
+        "wardrobe": {
+          "target": "character",
+          "character": "sample-gym-d",
+          "category": "冒険",
+          "images": [
+            {
+              "view": "front",
+              "method": "full",
+              "asset": "cast-d-adventure"
+            }
+          ]
+        }
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "exp-keepsake-art-4",
+      "type": "illustration",
+      "name": "休息の思い出",
+      "data": {
+        "character": "sample-gym-d",
+        "asset": "cast-d-event"
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-d"
+          },
+          {
+            "op": "read",
+            "id": "official-d-story"
+          },
+          {
+            "op": "read",
+            "id": "exp-rest-story-4"
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp-portrait-4",
+      "type": "portrait",
+      "name": "冒険中の立ち絵",
+      "data": {
+        "character": "sample-gym-d",
+        "asset": "cast-d-adventure"
+      },
+      "visibility": "public",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "exp-rest-story-4",
+      "type": "scenario",
+      "name": "灯りを消すまで",
+      "data": {
+        "character": "sample-gym-d",
+        "autoDiscover": true,
+        "rewards": [
+          "exp-costume-4"
+        ],
+        "scenes": [
+          {
+            "id": "scene-1",
+            "speaker": "sample-gym-d",
+            "portrait": "exp-portrait-4",
+            "background": "exp-bg-beacon",
+            "text": "「最後の灯りを残してよかった。帰る道が見えると、足を急がせずに済みます」",
+            "transition": "fade"
+          },
+          {
+            "id": "scene-2",
+            "speaker": "sample-gym-d",
+            "portrait": "exp-portrait-4",
+            "background": "exp-bg-beacon",
+            "text": "「今度は見るだけの夜でも。一緒に座って、歩く距離は明るくなってから決めましょう」",
+            "transition": "fade",
+            "illustration": "exp-keepsake-art-4"
+          }
+        ]
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-d"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-d",
+            "min": 8
+          },
+          {
+            "op": "companionClear",
+            "id": "exp-area-beacon",
+            "character": "sample-gym-d"
+          }
+        ]
+      }
+    }
+  ]
+}

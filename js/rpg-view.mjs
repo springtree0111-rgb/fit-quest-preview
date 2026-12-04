@@ -6,7 +6,7 @@ import { choose, input } from './body-view.mjs';
 import { button, createMedia, node } from './content-view.mjs';
 import { progressOf } from './conditions.mjs';
 import { mountNovel } from './novel.mjs';
-import { canMeet, discoverCharacterContent, scenarioAvailable } from './social.mjs';
+import { canMeet, discoverCharacterContent, scenarioAvailable, selectSocialDialogue } from './social.mjs';
 import { newPerson, socialOf, writableSocial } from './social-state.mjs';
 import { areaBlock, areaPresentation, claimAdventure, companions, dateAt, discoverAreas, drawReward,
   equipGear, gearAllowed, randomAt, resolveAdventure, startAdventure, statsFor } from './rpg-adventure.mjs';
@@ -149,9 +149,16 @@ export function mountGuild(host, library, player, save, studio, lab) {
     });
     const partner = progressOf(player()).partner;
     const select = choose(panel, '冒険の同行者', [['', '1人で冒険'], ...options], options.some(([key]) => key === partner) ? partner : '');
+    const boss = area.data.boss && state().clears[area.id] && choose(panel, '探索の種類',
+      [['normal', '通常探索'], ['boss', 'ボスに挑戦']], 'normal');
+    const available = entries.filter(entry => entry.type === 'item' && entry.data.supply && isEnabled(entry) &&
+      getKey(state().inventory, entry.id, 0) > 0);
+    const supply = available.length && choose(panel, '出発時に使う補給品', [['', '使わない'], ...available.map(entry =>
+      [entry.id, `${entry.name} × ${state().inventory[entry.id]}`])], '');
     const error = node('p', '', panel);
     const start = button(panel, 'この探索を開始', () => run(draft => {
-      try { return startAdventure(entries, draft, area.id, select.value || null, now(), lab ? seed : undefined); }
+      try { return startAdventure(entries, draft, area.id, select.value || null, now(), lab ? seed : undefined, undefined,
+        { boss: boss?.value === 'boss', supply: supply?.value || undefined }); }
       catch (cause) { error.textContent = cause.message; return false; }
     }, '冒険を開始しました。'));
     function check() {
@@ -165,6 +172,7 @@ export function mountGuild(host, library, player, save, studio, lab) {
   function active(runState) {
     node('h3', '進行中 · ' + runState.name, panel);
     media.show(panel, runState.background, allowedMedia);
+    media.show(panel, runState.enemyAsset, allowedMedia);
     const privateMode = socialOf(player()).privacy;
     if (!privateMode) {
       const artwork = runState.companion && media.character(panel, runState.companion, player(), 'battle',
@@ -175,6 +183,10 @@ export function mountGuild(host, library, player, save, studio, lab) {
     const action = (label, choice) => button(panel, label, () => run(draft => {
       const ok = resolveAdventure(draft, runState.id, choice, now(), lab ? forced : undefined);
       if (ok) {
+        const result = draft.rpg.history.at(-1);
+        const reaction = runState.companion && selectSocialDialogue(entries, draft, runState.companion,
+          [result.won ? 'expeditionWin' : 'expeditionReturn'], () => randomAt(runState.seed, 72));
+        if (reaction) result.logs.push({ text: reaction.data.text, private: true });
         recent = runState.id;
         areaId = undefined;
       }
@@ -183,6 +195,7 @@ export function mountGuild(host, library, player, save, studio, lab) {
     const buttons = runState.choices.length ? runState.choices.map(item =>
       action(privateMode && item.private ? '出来事への対応' : item.name, item.id)) : [action('結果を確定', null)];
     if (runState.event && (!privateMode || !runState.event.private)) node('p', runState.event.name, panel);
+    for (const line of runState.logs) if (!line.private || !privateMode) node('p', line.text, panel);
     function tick() {
       const remaining = Math.max(0, Math.ceil((runState.ready - now()) / 1000));
       time.textContent = remaining ? 'あと ' + remaining + ' 秒' : '結果を確定できます。';
@@ -276,7 +289,7 @@ export function mountGuild(host, library, player, save, studio, lab) {
     node('h3', 'アイテム・称号', panel);
     for (const [id, quantity] of Object.entries(rpg.inventory)) {
       const entry = find(entries, id);
-      if (!entry || !['item', 'title'].includes(entry.type)) continue;
+      if (!entry || !quantity || !['item', 'title'].includes(entry.type)) continue;
       node('p', entry.name + ' × ' + quantity, panel);
     }
   }

@@ -1,7 +1,7 @@
 import { day, identifier, integer, record } from './conditions.mjs';
 
 export const activities = ['encounter', 'train', 'finish', 'talk', 'story', 'adventure', 'event'];
-export const dialogueContexts = ['first', 'reunion', 'gymBefore', 'gymAfter', 'muscle', 'best', 'return', 'streak',
+export const dialogueContexts = ['first', 'reunion', 'gymBefore', 'gymAfter', 'muscle', 'best', 'return', 'streak', 'expeditionStart', 'expeditionWin', 'expeditionReturn',
   'rest', 'affinity', 'bond', 'partner', 'outfit', 'seasonal', 'adventureBefore', 'adventureAfter'];
 export const homeModes = ['avatar', 'partner', 'pair', 'illustration'];
 

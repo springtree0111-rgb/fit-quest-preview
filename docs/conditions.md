@@ -8,6 +8,9 @@
 | `visits` | `min` 以上の累計完了セッション |
 | `muscleVisits` / `exerciseVisits` | `muscle` または `exercise` を実施した完了セッションが `min` 以上。セット数ではなくセッション数 |
 | `trainingStreak` | 今日を含めて、筋トレ完了の記録がある連続した暦日が `min` 日以上。同日の複数回は1日分。記録のみ保存したアーカイブは集計対象外 |
+| `trainingDays` | 判定日までに筋トレを完了した暦日が累計 `min` 日以上。同日の複数回は1日分で、アーカイブは集計対象外 |
+| `bossDefeat` | ボスのモンスター `id` に対する勝利が `min` 回以上。省略時は1回 |
+| `companionClear` | エリア `id` で人物 `character` と同行して勝利した回数が `min` 以上。省略時は1回 |
 | `xp` / `stage` | `muscle` と `min`。成長段階は部位EXPの100ごとの整数値 |
 | `best` | 最新の完了セッションで、過去に記録のある種目の推定1RMを更新。任意の `exercise` で種目を指定 |
 | `affinity` / `bond` | `min` 以上の親密度・絆レベル。絆レベルは累計完了セッション5回ごと |

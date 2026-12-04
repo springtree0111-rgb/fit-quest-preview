@@ -37,6 +37,7 @@ const resolved = value => record(value) && identifier(value.id) && identifier(va
 
 function activeRun(value) {
   return record(value) && identifier(value.id) && identifier(value.area) && str(value.name) &&
+    ['boss', 'enemyAsset', 'supply'].every(key => value[key] === undefined || identifier(value[key])) &&
     idOrNull(value.companion) && idOrNull(value.background) && idOrNull(value.portrait) &&
     ['quick', 'choice', 'timed'].includes(value.mode) && time(value.started) && time(value.ready) &&
     value.ready >= value.started && day(value.date) &&

@@ -1,0 +1,137 @@
+{
+  "format": "fitquest-content",
+  "schemaVersion": 1,
+  "id": "official-backgrounds",
+  "version": "1.0.0",
+  "app": {
+    "min": "1.0.0",
+    "max": "1.0.0"
+  },
+  "entries": [
+    {
+      "id": "official-background-media-gym",
+      "type": "media",
+      "name": "ジム",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "art": {
+          "role": "gym"
+        }
+      }
+    },
+    {
+      "id": "official-background-gym",
+      "type": "background",
+      "name": "ジム",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "asset": "official-background-media-gym"
+      }
+    },
+    {
+      "id": "official-background-media-room",
+      "type": "media",
+      "name": "自室",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "art": {
+          "role": "gym"
+        }
+      }
+    },
+    {
+      "id": "official-background-room",
+      "type": "background",
+      "name": "自室",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "asset": "official-background-media-room"
+      }
+    },
+    {
+      "id": "official-background-media-locker",
+      "type": "media",
+      "name": "ロッカールーム",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "art": {
+          "role": "gym"
+        }
+      }
+    },
+    {
+      "id": "official-background-locker",
+      "type": "background",
+      "name": "ロッカールーム",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "asset": "official-background-media-locker"
+      }
+    },
+    {
+      "id": "official-background-media-cafe",
+      "type": "media",
+      "name": "カフェ",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "art": {
+          "role": "gym"
+        }
+      }
+    },
+    {
+      "id": "official-background-cafe",
+      "type": "background",
+      "name": "カフェ",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "asset": "official-background-media-cafe"
+      }
+    },
+    {
+      "id": "official-background-media-guild",
+      "type": "media",
+      "name": "冒険者ギルド",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "art": {
+          "role": "fantasy"
+        }
+      }
+    },
+    {
+      "id": "official-background-guild",
+      "type": "background",
+      "name": "冒険者ギルド",
+      "enabled": true,
+      "visibility": "public",
+      "data": {
+        "asset": "official-background-media-guild"
+      }
+    }
+  ]
+}

@@ -72,15 +72,16 @@ async function loadPackage(file) {
   if (!response.ok) throw new Error('初期コンテンツを取得できません。');
   return parsePackage(await response.text());
 }
-const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('demo-v05.json'), loadPackage('demo-v06.json'), loadPackage('demo-v07.json'), loadPackage('demo-v08.json'), loadPackage('trainer-art.json'), loadPackage('trainer-expressions.json')])
-  .then(async ([base, social, avatar, guild, operations, art, expressions]) => {
+const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('demo-v05.json'), loadPackage('demo-v06.json'), loadPackage('demo-v07.json'), loadPackage('demo-v08.json'), loadPackage('trainer-art.json'), loadPackage('trainer-expressions.json'), loadPackage('official-backgrounds.json')])
+  .then(async ([base, social, avatar, guild, operations, art, expressions, backgrounds]) => {
     const store = await openContentStore(window.indexedDB, planImport(emptyLibrary(), base).next);
     await store.seed(social);
     await store.seed(avatar);
     await store.seed(guild);
     await store.seed(operations);
     await store.seed(art, { checkpoint: false });
-    contentLibrary = await store.seed(expressions, { checkpoint: false });
+    await store.seed(expressions, { checkpoint: false });
+    contentLibrary = await store.seed(backgrounds, { checkpoint: false });
     return store;
   }).catch(() => null);
 const startupIndex = Promise.resolve().then(() =>

@@ -16,7 +16,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTENT_COUNT = sum(len(json.loads((ROOT / 'content' / file).read_text())['entries'])
-                    for file in ('demo-v04.json', 'demo-v05.json', 'demo-v06.json', 'demo-v07.json', 'demo-v08.json', 'trainer-art.json', 'trainer-expressions.json'))
+                    for file in ('demo-v04.json', 'demo-v05.json', 'demo-v06.json', 'demo-v07.json', 'demo-v08.json', 'trainer-art.json', 'trainer-expressions.json', 'official-backgrounds.json'))
 SAVE_KEY = "fitquest-preview:save"
 PRODUCTION_KEYS = ["fitquest-public-demo-v02", "fitquest-v03"]
 DUMMY_MEMO = "動作確認用メモ"
@@ -1002,6 +1002,21 @@ class BrowserTests(unittest.TestCase):
         self.action("privacy").click()
         self.navigate("ホーム")
         expect(self.page.get_by_alt_text("ゲームアバター 正面", exact=True)).to_have_count(0)
+
+    def test_official_home_backgrounds_are_selectable(self):
+        host = self.studio()
+        host.get_by_role("button", name="着せ替え").click()
+        host.get_by_text("背景・画角・位置", exact=True).click()
+        picker = host.get_by_label("ホーム背景")
+        for key in ("gym", "room", "locker", "cafe", "guild"):
+            expect(picker.locator(f'option[value="official-background-{key}"]')).to_have_count(1)
+        picker.select_option("official-background-gym")
+        host.get_by_role("button", name="背景と画角を保存").click()
+        expect(host.get_by_role("status")).to_contain_text("背景と画角を保存しました")
+        self.navigate("ホーム")
+        backdrop = self.page.locator(".home-stage .stage-backdrop")
+        expect(backdrop).to_have_attribute("src", re.compile(r"/backgrounds/gym\.webp$"))
+        self.assertTrue(backdrop.evaluate("async image => { await image.decode(); return image.naturalWidth > 0; }"))
 
     def test_v10b1_public_initial_avatar_offline_and_privacy(self):
         sprite = self.page.get_by_alt_text("ゲームアバター 正面", exact=True)

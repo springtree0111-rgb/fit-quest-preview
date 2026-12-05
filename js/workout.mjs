@@ -19,7 +19,15 @@ export function exerciseStats(state, id) {
       best = Math.max(best ?? 0, set.w * (1 + set.r / 40));
     }
   }
-  return { count: recorded.length, planned: exercise.plannedSets, previous, next, best };
+  return { count: recorded.length, planned: state.session?.planned?.[id] ?? exercise.plannedSets, previous, next, best };
+}
+
+export function setPlannedSets(state, id, planned) {
+  const session = state.session;
+  if (!session?.ids.includes(id) || !Number.isInteger(planned) || planned < 1 || planned > 30) return false;
+  if ((session.planned?.[id] ?? catalog[id].plannedSets) === planned) return false;
+  (session.planned ??= {})[id] = planned;
+  return true;
 }
 
 export function recordSet(state, id, weight, reps) {

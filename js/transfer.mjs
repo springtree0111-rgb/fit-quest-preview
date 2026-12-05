@@ -58,7 +58,8 @@ export function restorePlayer(incoming, current) {
   restored.voiceRate = current.voiceRate;
   if (restored.social || current.social) {
     restored.social ??= socialOf(restored);
-    for (const key of ['privacy', 'volume', 'speed']) restored.social[key] = socialOf(current)[key];
+    for (const key of ['volume', 'speed']) restored.social[key] = socialOf(current)[key];
+    restored.social.privacy = socialOf(restored).privacy || socialOf(current).privacy;
   }
   if (restored.commerce || current.commerce) {
     restored.commerce ??= commerceOf(restored);

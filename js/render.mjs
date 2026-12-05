@@ -76,6 +76,9 @@ function workoutExercise(state, id) {
     <small>推定1RM最高：${best === null ? '記録なし' : best.toFixed(2) + ' kg'}</small>
     <div class="workout-tools">${button('音声テンポ', 'tempo', id)}${button('フォームの注意', 'form', id)}
     ${button('外す', 'remove', id)}</div>
+    <details data-detail="plan-${id}"><summary>予定セット数</summary>
+    ${field('この回の予定セット数', 'planned-' + id, planned, 'min="1" max="30" step="1" inputmode="numeric"')}
+    ${button('予定を保存', 'savePlan', id)}</details>
     <details data-detail="tempo-${id}"><summary>テンポ設定</summary>${tempoFields}
     ${button('テンポを保存', 'saveTempo', id)}</details>
     <details data-detail="memo-${id}"><summary>固定メモ：${memo || '未登録'}</summary>
@@ -143,7 +146,9 @@ function settings(state) {
     ${button(state ? 'バックアップ出力' : '元の保存データを出力', 'backup')}
     <p><label>JSONバックアップを取り込む <input id="restore" type="file" accept=".json,application/json"></label></p>
     ${state ? button('試作品データ初期化', 'reset') : ''}
-    <div id="transfer-host"></div><div id="distribution-host"></div></section>`;
+    <div id="transfer-host"></div><div id="distribution-host"></div>
+    <details><summary>診断情報</summary><p>バージョン、画面、ブラウザの種類、画面幅、通信とオフライン準備の状態をファイルにまとめます。</p>
+    ${button('診断ファイルを保存', 'diagnostics')}</details></section>`;
 }
 
 const pages = { ホーム: home, 筋トレ: workout, 交流: exchange, 冒険: forest, コレクション: collection };

@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "FIT QUEST テスト環境",
-  "short_name": "FIT QUEST テスト",
+  "name": "FIT QUEST v1.0 RC1 Preview",
+  "short_name": "FIT QUEST RC",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",

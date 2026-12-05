@@ -205,7 +205,9 @@ export function mountTransfer(host, getSnapshot, replace, getLibrary, getStudio,
       if (getSnapshot().state?.session) throw new Error('筋トレ終了後に復元してください。');
       if (getSnapshot().raw !== observed.raw) throw new Error('確認後に端末のデータが変わりました。ファイルを選び直してください。');
       if (!confirm('プレイヤー進行を移行ファイルの内容に置き換えますか？')) return;
-      if (!await replace(restorePlayer(payload.player, getSnapshot().state))) throw new Error('プレイヤーを復元できませんでした。');
+      if (!await replace(restorePlayer(payload.player, observed.raw === null ? null : observed.state))) {
+        throw new Error('プレイヤーを復元できませんでした。');
+      }
       status.textContent = 'プレイヤーを復元しました。';
       note({ restored: Date.now() });
       refresh();

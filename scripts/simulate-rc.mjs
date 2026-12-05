@@ -28,7 +28,8 @@ const rules = rulesFor(entries);
 const areas = entries.filter(e => e.type === 'area' && e.id.startsWith('exp-area-'));
 const gear = entries.filter(e => e.type === 'gear' && e.id.startsWith('exp-'));
 const closet = entries.filter(e => e.type === 'outfit' && e.id.startsWith('collection-self-'));
-const stories = entries.filter(e => e.type === 'scenario' && /^(bond-|exp-rest-story-|collection-cast-story-)/.test(e.id));
+const stories = entries.filter(e => e.type === 'scenario' &&
+  /^(bond-|exp-rest-story-|collection-cast-story-|official-(?:trainer(?:-recovery)?|[b-d])-story$)/.test(e.id));
 const romances = stories.filter(e => /^(bond-.*-date|collection-cast-story-)/.test(e.id));
 const trainers = entries.filter(e => e.type === 'character' && ['demo-character','sample-gym-b','sample-gym-c','sample-gym-d'].includes(e.id));
 const realNow = Date.now;

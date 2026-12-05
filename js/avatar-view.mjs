@@ -1,6 +1,6 @@
 import { officialAvatar } from './official-avatar.mjs';
 import { assetEditor } from './avatar-image-editor.mjs';
-import { defaultPlacement, extraAsset, placementFor, positionImage, validPlacement, writableVisuals } from './avatar-visual.mjs';
+import { cutoutAsset, defaultPlacement, extraAsset, placementFor, positionImage, saveCutout, validPlacement, writableVisuals } from './avatar-visual.mjs';
 import { playable } from './content-game.mjs';
 import { publicContent } from './social-view.mjs';
 import { commerceOf } from './commerce-state.mjs';
@@ -31,7 +31,7 @@ function images(studio) {
       urls.forEach(url => URL.revokeObjectURL(url));
       urls.clear();
     },
-    paint(parent, id, label, fallback) {
+    paint(parent, id, label, fallback, transparent = false) {
       const assets = studio().assets;
       const asset = Object.hasOwn(assets, id) ? assets[id] : undefined;
       if (!asset && (id || !fallback)) {
@@ -40,7 +40,7 @@ function images(studio) {
       }
       if (asset && !urls.has(id)) urls.set(id, URL.createObjectURL(assetBlob(asset)));
       const img = node('img', undefined, parent);
-      img.src = asset ? urls.get(id) : officialAvatar(fallback) ?? template(fallback);
+      img.src = asset ? urls.get(id) : officialAvatar(fallback, transparent) ?? template(fallback);
       img.decoding = 'async';
       img.alt = label;
       img.className = 'studio-image';
@@ -100,7 +100,8 @@ export function mountAvatarHome(host, studio, state, library) {
     figure.className = 'avatar-figure home-own-picture';
     stage.querySelector('.avatar')?.remove();
     const clothing = compatible && selected === 'avatar' && shown?.method === 'full' && media.show(figure, shown.asset, allow);
-    place(clothing || painter.paint(figure, tailored || id, modes[mode] + 'アバター ' + views[view], view),
+    const shownId = mode === 'real' ? cutoutAsset(studio, id) : tailored || id;
+    place(clothing || painter.paint(figure, shownId, modes[mode] + 'アバター ' + views[view], view, mode === 'real'),
       clothing ? shown.asset : tailored || id || view);
     if (compatible && selected === 'avatar' && shown?.method === 'layer') {
       const layer = media.show(figure, shown.asset, allow);
@@ -261,7 +262,10 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
     selectors(panel);
     const state = getPlayer();
     const previous = latestImage(studio, mode, view);
-    painter.paint(panel, displayedImage(studio, mode, view).asset, modes[mode] + 'の最新画像', view);
+    const baseline = displayedImage(studio, mode, view).asset;
+    const displayed = mode === 'real' ? cutoutAsset(studio, baseline) : baseline;
+    const image = painter.paint(panel, displayed, modes[mode] + 'の最新画像', view, mode === 'real');
+    if (mode === 'real') image?.classList.add('alpha-preview');
     const pending = updateStatus(studio, state, view, currentDay(), timestamp());
     if (mode === 'game') {
       node('h3', 'ゲーム内の部位別成長', panel);
@@ -273,7 +277,11 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
         node('li', `${part} · ${xp} XP · Lv.${level}/${cap} · 次まで ${nextXp} XP · 前回 Lv.${last} · 差 ${level - last}`, list);
       }
       if (pending.due) button(panel, '週間リクエストを作成', () => create(false));
-    } else node('p', 'リアル画像は手動で更新します。身体測定値で自動変形しません。', panel);
+    } else {
+      node('p', 'リアル画像は手動で更新します。身体測定値で自動変形しません。', panel);
+      if (baseline) cutoutEditor(baseline);
+      else node('small', '公式の現実型アバターは透過画像を表示しています。', panel);
+    }
     button(panel, '手動リクエストを作成', () => create(true));
 
     function create(manual) {
@@ -346,6 +354,37 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
         target.status = 'rejected';
         target.asset = null;
       }, '生成結果を却下しました。以前の画像を維持します。')));
+    }
+  }
+
+  function cutoutEditor(source) {
+    const section = node('details', undefined, panel);
+    node('summary', '現実型の透過差分', section);
+    node('p', 'この方向の画像と同じ寸法の透過PNG・WebPを選びます。適用後も原本と成長履歴は残ります。', section);
+    const file = input(section, '透過画像ファイル', '', 'file');
+    file.accept = 'image/png,image/webp';
+    const preview = node('div', undefined, section);
+    file.onchange = () => preview.replaceChildren();
+    button(section, '透過差分を確認', () => run(async () => {
+      const selected = file.files[0];
+      const candidate = await imageAsset(selected, { requireAlpha: true });
+      if (file.files[0] !== selected || !preview.isConnected) return;
+      const original = studio.assets[source];
+      if (candidate.width !== original.width || candidate.height !== original.height) {
+        throw new Error('元の画像と同じ寸法にしてください。');
+      }
+      preview.replaceChildren();
+      const img = node('img', undefined, preview);
+      img.alt = '透過差分のプレビュー';
+      img.src = trackedURL(assetBlob(candidate));
+      img.className = 'studio-image alpha-preview';
+      button(preview, 'この透過差分を適用', () => run(() => commit(draft =>
+        saveCutout(draft, source, candidate), '現実型の透過差分を保存しました。')));
+    }));
+    if (cutoutAsset(studio, source) !== source) {
+      button(section, 'この方向の原本に戻す', () => run(() => commit(draft => {
+        delete draft.visuals.cutouts[source];
+      }, '現実型の表示を原本に戻しました。')));
     }
   }
 

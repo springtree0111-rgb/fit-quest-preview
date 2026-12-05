@@ -318,3 +318,41 @@ nav button.active { color: var(--signal); }
 #studio-host .wardrobe-items article { border: 1px solid var(--line); border-radius: .65rem; padding: .7rem; }
 #studio-host .wardrobe-items img { width: 100%; height: 13rem; object-fit: contain; }
 #studio-host .wardrobe-items h4 { margin: .1rem 0; }
+.home-layout .home-entry { display: block; padding: .65rem .75rem; }
+.home-entry p, .screen-intro p { margin: .35rem 0 .7rem; }
+.home-entry .home-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; }
+[data-private=true] .home-entry .home-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.home-actions .primary { grid-column: 1 / -1; }
+.home-entry .home-actions button { padding-inline: .2rem; }
+.home-entry .home-actions button, .form-page button, .program-exercises button, .workout-tools button { min-height: 44px; }
+.home-entry details { margin-top: .65rem; }
+.home-entry ol { padding-inline-start: 1.35rem; }
+.home-entry li + li { margin-top: .4rem; }
+.program-grid > div { min-width: 0; }
+.program-exercises { list-style: none; padding: 0; margin: .4rem 0; }
+.program-exercises li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .15rem .45rem; padding: .25rem 0; }
+.program-exercises button { margin: 0; white-space: nowrap; }
+.form-page { max-width: 48rem; margin-inline: auto; }
+.form-page h2, .form-page h3 { margin-top: .35rem; }
+.form-page section { scroll-margin-top: 7rem; }
+.form-page p { line-height: 1.75; }
+.form-cue { padding: .55rem .7rem; color: var(--warm); border-inline-start: 3px solid currentColor; }
+.form-illustrations { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .5rem; }
+.form-illustrations figure { margin: 0; }
+.form-illustrations img { display: block; inline-size: 100%; aspect-ratio: 3 / 2; object-fit: contain; border-radius: .4rem; }
+#voice-settings { border-color: var(--line); }
+#voice-settings .field { display: grid; gap: .3rem; }
+#voice-settings select { width: 100%; min-width: 0; }
+#voice-settings input { max-width: 10rem; }
+main > header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .4rem; }
+main > header h1 { font-size: clamp(1rem, 4.4vw, 1.4rem); }
+#app-release, #balance, main > header button { white-space: nowrap; }
+@media (max-width: 380px) {
+  main > header h1 { line-height: 1.15; }
+  #app-release { display: block; margin-top: .18rem; font-size: .72em; }
+  #balance { font-size: .88rem; }
+}
+.alpha-preview { background: conic-gradient(#536077 25%, #293345 0 50%, #536077 0 75%, #293345 0) 0 0 / 16px 16px; }
+@media (min-width: 820px) {
+  .home-layout { grid-template-areas: "entry stage" "info stage"; grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); }
+}

@@ -10,7 +10,7 @@ function signature(bytes) {
   return '';
 }
 
-export async function imageAsset(input, { preserve = false } = {}) {
+export async function imageAsset(input, { preserve = false, requireAlpha = false } = {}) {
   if (!(input instanceof Blob) || !input.size || input.size > maxImageBytes) throw new Error('画像は8 MiB以下にしてください。');
   const mime = signature(new Uint8Array(await input.slice(0, 12).arrayBuffer()));
   if (!mimeTypes.includes(mime)) throw new Error('PNG・JPEG・WebPの画像を選択してください。');
@@ -24,11 +24,23 @@ export async function imageAsset(input, { preserve = false } = {}) {
     if (!width || !height || Math.max(width, height) > maxSide || width * height > maxPixels) {
       throw new Error('画像は各辺4096px以下、合計1200万画素以下にしてください。');
     }
-    if (preserve) return { bytes: new Uint8Array(await input.arrayBuffer()), mime, width, height };
+    if (preserve && !requireAlpha) return { bytes: new Uint8Array(await input.arrayBuffer()), mime, width, height };
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
-    canvas.getContext('2d').drawImage(image, 0, 0);
+    const pixels = canvas.getContext('2d', { willReadFrequently: requireAlpha });
+    pixels.drawImage(image, 0, 0);
+    if (requireAlpha) {
+      const rgba = pixels.getImageData(0, 0, width, height).data;
+      let transparent = false;
+      let visible = false;
+      for (let index = 3; index < rgba.length; index += 4) {
+        transparent ||= rgba[index] < 255;
+        visible ||= rgba[index] > 0;
+        if (transparent && visible) break;
+      }
+      if (!transparent || !visible) throw new Error('透明部分と人物の両方があるPNGまたはWebPを選んでください。');
+    }
     // プライバシー情報を含むコンテナや画像メタデータを保存しない。
     const blob = await new Promise(resolve => canvas.toBlob(resolve, mime === 'image/webp' ? 'image/png' : mime, 0.92));
     if (!blob || blob.size > maxImageBytes) throw new Error('保存用画像が8 MiBを超えています。解像度を下げてください。');

@@ -1,34 +1,31 @@
 import { phases } from './catalog.mjs';
+import { voiceLines } from './voice-lines.mjs';
 
-const cues = ['押して', 'キープ', '戻して', '準備'];
+const cues = ['move', 'hold', 'return', 'ready'];
 
-export function createGuide(display) {
-  const speech = window.speechSynthesis;
+export function createGuide(display, voice) {
   const idle = 'ガイド・休憩タイマー';
   let countdown;
   let preparationTimeout;
   let preparation;
+  let running;
 
-  function speak(text, rate, onEnd) {
-    if (!speech || !window.SpeechSynthesisUtterance) return;
-    speech.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'ja-JP';
-    utterance.rate = rate;
-    if (onEnd) utterance.addEventListener('end', onEnd, { once: true });
-    speech.speak(utterance);
+  function speak(key, rate) {
+    if (Object.hasOwn(voiceLines, key)) voice.play('trainer', key, voiceLines[key], rate);
   }
 
   function stop(message = idle) {
     preparation = null;
     clearTimeout(preparationTimeout);
     clearInterval(countdown);
-    speech?.cancel();
+    running = null;
+    voice.stop();
     display(message);
   }
 
   function rest(seconds, rate) {
     stop();
+    running = 'rest';
     const deadline = Date.now() + seconds * 1000;
     function tick() {
       const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
@@ -37,23 +34,25 @@ export function createGuide(display) {
         return;
       }
       clearInterval(countdown);
+      running = null;
       display('休憩終了');
-      speak('休憩終了', rate);
+      speak('rest', rate);
     }
     countdown = setInterval(tick, 250);
     tick();
   }
 
-  function form(text, rate) {
-    stop();
-    display(text);
-    speak(text, rate);
+  function form(id, text, rate) {
+    if (running === 'tempo') return false;
+    if (running !== 'rest') display(text);
+    voice.play('exercise-' + id, 'cue', text, rate);
+    return true;
   }
 
-  function tempo(reps, durations, rate, tip) {
+  function tempo(id, reps, durations, rate, tip) {
     stop();
-    const introduction = tip + ' これを意識してください。それでは始めます。';
-    display(introduction);
+    running = 'tempo';
+    display(tip);
 
     function beginCountdown() {
       if (preparation !== beginCountdown) return;
@@ -69,7 +68,7 @@ export function createGuide(display) {
         } else if (seconds !== previousSecond) {
           previousSecond = seconds;
           display('開始まで ' + seconds + ' 秒');
-          speak(String(seconds), rate);
+          speak(seconds, rate);
         }
       }
       countdown = setInterval(tick, 40);
@@ -78,8 +77,8 @@ export function createGuide(display) {
 
     preparation = beginCountdown;
     // 音声が利用できない場合も、コツを読んで姿勢を整える時間を確保する。
-    preparationTimeout = setTimeout(beginCountdown, Math.max(4000, introduction.length * 250 / rate));
-    speak(introduction, rate, beginCountdown);
+    preparationTimeout = setTimeout(beginCountdown, Math.max(4000, tip.length * 250 / rate));
+    voice.play('exercise-' + id, 'cue', tip, rate, voice.mode() === 'off' ? undefined : beginCountdown);
   }
 
   function exercise(reps, durations, rate) {
@@ -95,8 +94,9 @@ export function createGuide(display) {
       const rep = Math.floor(elapsed / total);
       if (rep >= reps) {
         clearInterval(countdown);
+        running = null;
         display('ガイド終了・実績を記録');
-        speak('終了', rate);
+        speak('finish', rate);
         return;
       }
 
@@ -106,7 +106,7 @@ export function createGuide(display) {
       const seconds = Math.ceil(remaining / 1000);
       const step = rep * phases.length + phase;
       if (step !== previousStep) {
-        speak(step === 0 ? 'スタート。' + cues[phase] : cues[phase], rate);
+        speak(step === 0 ? 'start' : cues[phase], rate);
       } else if (seconds !== previousSecond) {
         speak(String(seconds), rate);
       }
@@ -120,5 +120,5 @@ export function createGuide(display) {
     tick();
   }
 
-  return { stop, rest, form, tempo };
+  return { stop, rest, form, tempo, running: () => running };
 }

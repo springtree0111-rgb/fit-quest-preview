@@ -207,6 +207,28 @@ class BrowserTests(unittest.TestCase):
         finally:
             StaticHandler.update_worker = False
 
+    def test_rc_close_with_worker_update_waiting_keeps_session(self):
+        page = self.page
+        page.wait_for_function('navigator.serviceWorker.controller !== null')
+        self.start()
+        self.record('14', '8', 1)
+        before = self.save()['session']
+        StaticHandler.update_worker = True
+        try:
+            page.evaluate('async () => (await navigator.serviceWorker.ready).update()')
+            expect(page.get_by_role('button', name='アプリ更新を適用')).to_be_visible(timeout=15000)
+            page.close()
+            self.page = self.context.new_page()
+            self.page.on('pageerror', lambda error: self.errors.append(error))
+            self.page.goto(self.url)
+            self.navigate('筋トレ')
+            expect(self.page.locator('#exercise-0')).to_contain_text('1 / 3')
+            self.assertEqual(self.save()['session'], before)
+            self.finish()
+            self.assertEqual(len(self.save()['history']), 1)
+        finally:
+            StaticHandler.update_worker = False
+
     def test_v09_transfer_file_integrity_and_new_device(self):
         self.start()
         self.record("12", "8", 1)
@@ -983,6 +1005,8 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.locator("#content-host")).to_have_count(0)
         self.start()
         self.assertIsNone(self.save()["session"]["encounter"])
+        self.record("10", "8", 1)
+        self.finish()
         self.navigate("設定")
         with self.page.expect_download() as exported:
             self.action("backup").click()

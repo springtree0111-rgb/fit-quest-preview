@@ -770,40 +770,32 @@ class BrowserTests(unittest.TestCase):
 
     def test_offline_form_audio_draft_and_rest_survive_navigation(self):
         self.page.add_init_script("""window.voicePlayback = [];
-          window.voiceEvents = [];
-          const Audio = window.AudioContext ?? window.webkitAudioContext;
-          const resume = Audio.prototype.resume;
-          const decode = Audio.prototype.decodeAudioData;
-          Audio.prototype.resume = async function () {
-            voiceEvents.push('resume:' + this.state);
-            await resume.call(this);
-            voiceEvents.push('resumed:' + this.state);
-          };
-          Audio.prototype.decodeAudioData = async function (bytes) {
-            voiceEvents.push('decode:' + bytes.byteLength);
-            try {
-              const result = await decode.call(this, bytes);
-              voiceEvents.push('decoded:' + result.duration);
-              return result;
-            } catch (error) {
-              voiceEvents.push('decode error:' + error.message);
-              throw error;
+          const play = HTMLMediaElement.prototype.play;
+          const observed = new WeakSet();
+          HTMLMediaElement.prototype.play = function () {
+            if (this.dataset.voicePack) {
+              voicePlayback.push(['requested', this.dataset.voicePack, this.currentTime, this.playbackRate]);
+              if (!observed.has(this)) {
+                observed.add(this);
+                for (const type of ['playing', 'timeupdate', 'pause', 'error']) {
+                  this.addEventListener(type, () =>
+                    voicePlayback.push([type, this.dataset.voicePack, this.currentTime, this.playbackRate]));
+                }
+              }
             }
-          };
-          const voiceStart = AudioBufferSourceNode.prototype.start;
-          const voiceStop = AudioBufferSourceNode.prototype.stop;
-          AudioBufferSourceNode.prototype.start = function (_when, offset, duration) {
-            voicePlayback.push(['start', offset, duration, this.playbackRate.value]);
-            return voiceStart.apply(this, arguments);
-          };
-          AudioBufferSourceNode.prototype.stop = function () {
-            voicePlayback.push(['stop']);
-            return voiceStop.apply(this, arguments);
+            return play.call(this);
           };""")
+        self.page.wait_for_function("navigator.serviceWorker.controller !== null")
+        if self.url.startswith("http://127.0.0.1:"):
+            # Close the real network connection, as in the other offline tests.
+            # WebKit's Playwright offline switch blocks fetches before the worker can answer.
+            StaticHandler.unavailable = True
+            self.addCleanup(setattr, StaticHandler, "unavailable", False)
+        else:
+            self.context.set_offline(True)
+            self.addCleanup(self.context.set_offline, False)
         self.page.reload()
         self.page.wait_for_function("navigator.serviceWorker.controller !== null")
-        self.context.set_offline(True)
-        self.addCleanup(self.context.set_offline, False)
         self.navigate("設定")
         expect(self.page.locator("#trainer-voice")).to_have_value("trainer")
         self.page.locator("#voice-rate").fill("1.2")
@@ -812,13 +804,14 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.locator("#voice-rate")).to_have_value("1.2")
         self.action("voiceSample").click()
         try:
-            self.page.wait_for_function("voicePlayback.some(call => call[0] === 'start' && call[3] > 1.19)", timeout=8000)
+            self.page.wait_for_function("""voicePlayback.some(([type, pack, time, rate]) =>
+                type === 'timeupdate' && pack === 'trainer' && time > 4.1 && rate > 1.19)""", timeout=8000)
         except Exception as error:
-            state = self.page.evaluate("""() => ({events: voiceEvents, calls: voicePlayback,
+            state = self.page.evaluate("""() => ({calls: voicePlayback,
               state: document.querySelector('#notice').textContent, rate: document.querySelector('#voice-rate').value})""")
             raise AssertionError(f"Offline narration did not start: {state}") from error
         self.action("stopPreview").click()
-        self.page.wait_for_function("voicePlayback.some(call => call[0] === 'stop')")
+        self.page.wait_for_function("voicePlayback.some(([type, pack]) => type === 'pause' && pack === 'trainer')")
         self.navigate("筋トレ")
         self.page.locator('[data-detail="program-下半身"] summary').click()
         self.action("exerciseGuide", 11).click()
@@ -834,7 +827,7 @@ class BrowserTests(unittest.TestCase):
         self.action("exerciseGuide", 0).click()
         expect(self.page.locator("#clock")).to_contain_text("休憩")
         self.action("playSection", 2).click()
-        self.page.wait_for_function("voicePlayback.filter(call => call[0] === 'start').length >= 2")
+        self.page.wait_for_function("""voicePlayback.some(([type, pack]) => type === 'playing' && pack === 'exercise-0')""")
         self.action("stopPreview").click()
         expect(self.page.locator("#clock")).to_contain_text("休憩")
         self.action("backExercise").first.click()

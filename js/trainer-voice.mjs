@@ -2,6 +2,8 @@ import { voiceTimings } from './voice-timings.mjs';
 
 const settingsKey = 'fitquest-preview:trainer-voice';
 const maleNames = /^(?:Microsoft )?(?:Ichiro|Keita|Otoya|Hattori)(?:\b|$)/i;
+// One silent 8-bit PCM sample primes the same media element during an explicit timer action.
+const silentPrimer = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQEAAACAAA==';
 
 export function maleJapaneseVoices(voices) {
   return voices.filter(voice => voice.localService && /^ja(?:-|_|$)/i.test(voice.lang) && maleNames.test(voice.name));
@@ -9,25 +11,59 @@ export function maleJapaneseVoices(voices) {
 
 export function createTrainerVoice(onStatus = () => {}) {
   const speech = window.speechSynthesis;
-  const Audio = window.AudioContext ?? window.webkitAudioContext;
-  const buffers = new Map();
+  const media = typeof window.Audio === 'function' ? new Audio() : null;
+  const prepared = new Map();
+  const pendingPacks = new Map();
   let choice;
   try { choice = localStorage.getItem(settingsKey); } catch {}
   choice ||= 'trainer';
-  let context;
   let active;
+  let primed = false;
   let serial = 0;
   let voiceListListener;
 
+  function prepare(pack) {
+    if (!media || choice !== 'trainer') return Promise.resolve(null);
+    if (prepared.has(pack)) return Promise.resolve(prepared.get(pack));
+    if (!pendingPacks.has(pack)) {
+      const path = new URL('../content/voice/' + pack + '.mp3', import.meta.url);
+      pendingPacks.set(pack, (async () => {
+        try {
+          let response = await fetch(path).catch(() => null);
+          if (!response?.ok) response = await window.caches?.match(path.href);
+          if (!response?.ok) return null;
+          const blob = new Blob([await response.arrayBuffer()], { type: 'audio/mpeg' });
+          const url = URL.createObjectURL(blob);
+          prepared.set(pack, url);
+          return url;
+        } catch {
+          return null;
+        } finally {
+          pendingPacks.delete(pack);
+        }
+      })());
+    }
+    return pendingPacks.get(pack);
+  }
+
   async function unlock() {
-    if (!Audio || choice !== 'trainer') return;
-    context ??= new Audio();
-    if (context.state !== 'running') await context.resume();
+    if (!media || choice !== 'trainer' || primed || active || media.src === silentPrimer) return;
+    media.src = silentPrimer;
+    try {
+      await media.play();
+      primed = true;
+    } finally {
+      if (media.src === silentPrimer) {
+        media.pause();
+        media.removeAttribute('src');
+        media.load();
+      }
+    }
   }
 
   function stop() {
     serial++;
-    if (active) active.stop();
+    active?.();
     active = undefined;
     if (choice.startsWith('local:')) speech?.cancel();
   }
@@ -36,6 +72,7 @@ export function createTrainerVoice(onStatus = () => {}) {
     stop();
     choice = value;
     try { localStorage.setItem(settingsKey, value); } catch {}
+    void prepare('trainer');
   }
 
   function play(pack, key, text, rate, finish) {
@@ -58,38 +95,57 @@ export function createTrainerVoice(onStatus = () => {}) {
       return;
     }
     const segment = voiceTimings[pack]?.[key];
-    if (!Audio || !segment) { done(true); return; }
-    try {
-      const resumed = unlock();
-      if (!buffers.has(pack)) {
-        const path = new URL('../content/voice/' + pack + '.mp3', import.meta.url);
-        const decoded = fetch(path).then(response => {
-          if (!response.ok) throw new Error('Voice file unavailable');
-          return response.arrayBuffer();
-        }).then(bytes => context.decodeAudioData(bytes)).catch(error => {
-          buffers.delete(pack);
-          throw error;
-        });
-        buffers.set(pack, decoded);
-        if (buffers.size > 4) buffers.delete(buffers.keys().next().value);
-      }
-      Promise.all([resumed, buffers.get(pack)]).then(([, buffer]) => {
-        if (ticket !== serial) return;
-        const source = context.createBufferSource();
-        source.buffer = buffer;
-        source.playbackRate.value = rate;
-        source.connect(context.destination);
-        active = source;
-        source.onended = () => {
-          source.disconnect();
-          if (active === source) active = undefined;
-          done();
-        };
-        source.start(0, segment[0], segment[1]);
-      }).catch(() => done(true));
-    } catch {
-      done(true);
+    if (!media || !segment) { done(true); return; }
+    const [start, duration] = segment;
+    const end = start + duration;
+    let startup;
+    let interval;
+
+    function cleanup() {
+      clearTimeout(startup);
+      clearInterval(interval);
+      media.ontimeupdate = media.onended = media.onerror = null;
+      media.pause();
+      active = undefined;
     }
+    function endPlayback(error = false) {
+      if (ticket !== serial) return;
+      cleanup();
+      done(error);
+      if (ticket === serial) serial++;
+    }
+    function checkPosition() {
+      if (!media.seeking && media.currentTime >= end - 0.02) endPlayback();
+    }
+
+    function begin(url) {
+      if (ticket !== serial) return;
+      if (!url) { endPlayback(true); return; }
+      try {
+        if (media.src !== url) media.src = url;
+        media.dataset.voicePack = pack;
+        media.playbackRate = rate;
+        media.currentTime = start;
+        media.ontimeupdate = checkPosition;
+        media.onended = () => endPlayback();
+        media.onerror = () => endPlayback(true);
+        media.play().then(() => {
+          if (ticket !== serial) return;
+          primed = true;
+          clearTimeout(startup);
+          interval = setInterval(checkPosition, 35);
+        }).catch(() => endPlayback(true));
+      } catch {
+        endPlayback(true);
+      }
+    }
+
+    const url = prepared.get(pack);
+    const priming = url ? null : unlock().catch(() => {});
+    active = cleanup;
+    startup = setTimeout(() => endPlayback(true), 4500);
+    if (url) begin(url);
+    else Promise.all([prepare(pack), priming]).then(([url]) => begin(url));
   }
 
   function mount(host) {
@@ -116,5 +172,5 @@ export function createTrainerVoice(onStatus = () => {}) {
     settings.onchange = () => setMode(settings.value);
   }
 
-  return { mount, play, stop, unlock, mode: () => choice };
+  return { mount, play, prepare, stop, unlock, mode: () => choice };
 }

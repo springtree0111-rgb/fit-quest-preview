@@ -157,6 +157,10 @@ function show(preserveDetails = false) {
     returnScreen, voice.mode() === 'off');
   const voiceSettings = $('voice-settings');
   if (voiceSettings) voice.mount(voiceSettings);
+  void voice.prepare('trainer');
+  if (tab === '筋トレ') {
+    for (const id of snapshot.state?.session?.ids ?? []) void voice.prepare('exercise-' + id);
+  } else if (tab === '種目解説' && exercisePage) void voice.prepare('exercise-' + exercisePage.id);
   if (!snapshot.state?.session) workoutInputs.clear();
   else if (tab === '筋トレ') {
     for (const [id, value] of workoutInputs) {

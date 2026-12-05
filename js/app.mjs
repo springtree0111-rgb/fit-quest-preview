@@ -18,7 +18,7 @@ import { mountAvatarHome, mountStudio } from './avatar-view.mjs';
 import { todayKey } from './avatar-growth.mjs';
 import { characterRules, chooseEncounter, discoverCharacterContent, improveRelationship, migrateSocial, selectSocialDialogue } from './social.mjs';
 import { socialOf, writableSocial } from './social-state.mjs';
-import { createMedia } from './content-view.mjs';
+import { createMedia, jsonDownload } from './content-view.mjs';
 import { dialogueArtContext } from './character-art.mjs';
 import { mountHomeSocial, publicContent } from './social-view.mjs';
 import { meets, progressOf } from './conditions.mjs';
@@ -33,7 +33,8 @@ import { catalog, outfits, phases } from './catalog.mjs';
 import { buyOutfit, finishWorkout, openReward } from './progression.mjs';
 import { render } from './render.mjs';
 import { createStore, decode, fresh, SAVE_KEY, validRate, validTempo } from './storage.mjs';
-import { addExercise, recordSet, removeExercise, startWorkout } from './workout.mjs';
+import { addExercise, recordSet, removeExercise, setPlannedSets, startWorkout } from './workout.mjs';
+import { MAX_TRANSFER_BYTES } from './transfer.mjs';
 
 const $ = id => document.getElementById(id);
 const today = () => gameDay().split('-').map(Number).join('/');
@@ -53,6 +54,7 @@ let store;
 let snapshot = { state: null };
 let notice = '';
 let tab = 'ホーム';
+let lastScreen = 'ホーム';
 let stale = false;
 let actionPending = false;
 let stopCount = 0;
@@ -92,8 +94,8 @@ async function loadPackage(file) {
   if (!response.ok) throw new Error('初期コンテンツを取得できません。');
   return parsePackage(await response.text());
 }
-const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('demo-v05.json'), loadPackage('demo-v06.json'), loadPackage('demo-v07.json'), loadPackage('demo-v08.json'), loadPackage('trainer-art.json'), loadPackage('trainer-expressions.json'), loadPackage('official-backgrounds.json'), loadPackage('official-cast.json'), loadPackage('official-relationships.json'), loadPackage('official-expeditions.json'), loadPackage('official-collection.json'), loadPackage('official-usability.json')])
-  .then(async ([base, social, avatar, guild, operations, art, expressions, backgrounds, cast, relationships, expeditions, collection, usability]) => {
+const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('demo-v05.json'), loadPackage('demo-v06.json'), loadPackage('demo-v07.json'), loadPackage('demo-v08.json'), loadPackage('trainer-art.json'), loadPackage('trainer-expressions.json'), loadPackage('official-backgrounds.json'), loadPackage('official-cast.json'), loadPackage('official-relationships.json'), loadPackage('official-expeditions.json'), loadPackage('official-collection.json'), loadPackage('official-usability.json'), loadPackage('official-rc.json')])
+  .then(async ([base, social, avatar, guild, operations, art, expressions, backgrounds, cast, relationships, expeditions, collection, usability, rc]) => {
     const store = await openContentStore(window.indexedDB, planImport(emptyLibrary(), base).next);
     await store.seed(social);
     await store.seed(avatar);
@@ -106,7 +108,8 @@ const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('dem
     await store.seed(relationships, { checkpoint: false });
     await store.seed(expeditions, { checkpoint: false });
     await store.seed(collection, { checkpoint: false, replaceStock: expeditions.entries });
-    contentLibrary = await store.seed(usability, { checkpoint: false, replaceStock: collection.entries });
+    await store.seed(usability, { checkpoint: false, replaceStock: collection.entries });
+    contentLibrary = await store.seed(rc, { checkpoint: false, replaceStock: collection.entries });
     return store;
   }).catch(() => null);
 const startupIndex = Promise.resolve().then(() =>
@@ -389,7 +392,22 @@ async function update(action, id) {
   const state = snapshot.state;
   const value = key => $(key).value;
   switch (action) {
+    case 'diagnostics': {
+      const ua = navigator.userAgent;
+      const browser = /Edg/.test(ua) ? 'Edge' : /Firefox|FxiOS/.test(ua) ? 'Firefox' :
+        /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'その他';
+      const platform = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iOS / iPadOS' :
+        /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Macintosh/.test(ua) ? 'macOS' : 'その他';
+      jsonDownload('fitquest-preview-diagnostics.json', {
+        version: $('app-release').textContent, environment: 'Preview', screen: lastScreen, browser, platform,
+        viewport: { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight },
+        online: navigator.onLine, standalone: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
+        offlineReady: Boolean(navigator.serviceWorker?.controller && $('offline-status').textContent.includes('準備済み')),
+      });
+      return;
+    }
     case 'go':
+      if (tab !== '設定') lastScreen = tab;
       tab = id;
       show();
       return;
@@ -504,6 +522,12 @@ async function update(action, id) {
       const tempo = phases.map((_, phase) => Number(value(`tempo-${id}-${phase}`)));
       if (!validTempo(tempo)) return alert('各段階を0.5〜30秒で入力してください。');
       if (!await save(draft => { draft.tempo[id] = tempo; return true; })) return;
+      break;
+    }
+    case 'savePlan': {
+      const planned = Number(value('planned-' + id));
+      if (!Number.isInteger(planned) || planned < 1 || planned > 30) return alert('予定セット数は1〜30の整数を指定してください。');
+      if (!await save(draft => setPlannedSets(draft, id, planned))) return;
       break;
     }
     case 'voiceRate': {
@@ -621,14 +645,21 @@ document.addEventListener('change', async event => {
   if (input.id !== 'restore' || !input.files[0] || actionPending) return;
   actionPending = true;
   try {
+    if (snapshot.state?.session) {
+      notify('トレーニングを終了してからバックアップを復元してください。記録済みのセットは保存されています。');
+      return;
+    }
     let incoming;
     try {
-      incoming = decode(await input.files[0].text());
+      const file = input.files[0];
+      if (file.size > MAX_TRANSFER_BYTES) throw new Error('ファイル容量の上限を超えています。');
+      incoming = decode(await file.text());
     } catch {
-      alert('有効なFIT QUEST 0.2〜0.9のJSONバックアップを選択してください。');
+      alert('有効なFIT QUESTのJSONバックアップ（170 MiB以下）を選択してください。');
       return;
     }
     if (!confirm('バックアップでテスト環境のデータを置き換えますか？')) return;
+    if (snapshot.state && socialOf(snapshot.state).privacy) writableSocial(incoming).privacy = true;
     if (await save(null, incoming)) {
       guide.stop();
       notify('バックアップを復元しました。');

@@ -83,6 +83,7 @@ export function validateState(state) {
       count(value.sets) && value.sets === value.details.length && value.sets > 0) &&
     (state.session === null || (object(state.session) && program(state.session.program) &&
       array(state.session.ids, id) && new Set(state.session.ids).size === state.session.ids.length &&
+      (state.session.planned === undefined || byExercise(state.session.planned, n => count(n) && n >= 1 && n <= 30)) &&
       array(state.session.sets, performed) && string(state.session.note) &&
       (state.session.encounter == null || validEncounter(state.session.encounter))));
 }

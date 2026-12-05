@@ -5,6 +5,11 @@ import { createStore, fresh, SAVE_KEY } from '../js/storage.mjs';
 import { emptyLibrary, parsePackage, planImport } from '../js/content-schema.mjs';
 import { emptyStudio } from '../js/avatar-model.mjs';
 import { filterStudio, filterLibrary, makeTransfer, readTransfer, restorePlayer, restoreLibrary } from '../js/transfer.mjs';
+import { newPerson, writableSocial } from '../js/social-state.mjs';
+import { decryptBackup, encryptBackup } from '../js/backup-crypto.mjs';
+import { writableRpg } from '../js/rpg-state.mjs';
+import { writableProgress } from '../js/conditions.mjs';
+import { addAvatarExperience } from '../js/avatar-growth.mjs';
 import { createMemorySync, previewMerge, withWorkoutIds } from '../js/sync-model.mjs';
 import { downloadMedia, fetchIndex, newerPackages, prepareUpdate } from '../js/distribution.mjs';
 
@@ -110,4 +115,33 @@ test('公開素材の配信を検証し、改変・外部URL・不正な対象�
   await assert.rejects(downloadMedia(row, { ...target, data: { ...target.data, scope: 'local' } }, base, send), /公開素材/);
   assert.equal(newerPackages(index, plan.next).length, 0);
   assert.doesNotThrow(() => restoreLibrary(filterLibrary(plan.next, false), plan.next));
+});
+test('restoring a private save keeps privacy on new and existing devices', () => {
+  const incoming = fresh();
+  incoming.voiceRate = 1.5;
+  writableSocial(incoming).privacy = true;
+  assert.equal(restorePlayer(incoming, null).voiceRate, 1.5);
+  assert.equal(restorePlayer(incoming, fresh()).social.privacy, true);
+  assert.equal(restorePlayer(fresh(), incoming).social.privacy, true);
+});
+
+test('a full encrypted RC rehearsal keeps progress, equipped gear, avatar growth and appearance settings', async () => {
+  const player = { ...fresh(), pt: 515, visits: 1, history: [row('rc-example')], mode: 'real' };
+  writableSocial(player).people['demo-character'] = { ...newPerson(), met: true, affinity: 17 };
+  writableSocial(player).privacy = true;
+  const rpg = writableRpg(player);
+  rpg.inventory['rpg-stick'] = 1;
+  rpg.equipped.weapon = 'rpg-stick';
+  writableProgress(player).owned.push('collection-self-compression');
+  addAvatarExperience(player, player.history[0].details, '2026-12-02');
+  const studio = emptyStudio('2026-12-02');
+  studio.wardrobe.self = 'collection-self-compression';
+  studio.style.outfit = studio.wardrobe.self;
+  const selection = { photos: false, images: true, media: true };
+  const payload = { player, library: emptyLibrary(), studio: { format: 'fitquest-avatar-backup', schema: 1, studio } };
+  const password = 'fitquest-test-only-password';
+  const encrypted = await encryptBackup(await makeTransfer(payload, selection), password);
+  const restored = await readTransfer(await decryptBackup(encrypted, password));
+  assert.deepEqual(restorePlayer(restored.payload.player, null), player);
+  assert.deepEqual(restored.payload.studio.studio, studio);
 });

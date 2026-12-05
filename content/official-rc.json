@@ -1,0 +1,73 @@
+{
+  "format": "fitquest-content",
+  "schemaVersion": 1,
+  "id": "official-rc",
+  "version": "1.0.0",
+  "app": {
+    "min": "1.0.0",
+    "max": "1.0.0"
+  },
+  "entries": [
+    {
+      "id": "collection-art-compression-side",
+      "type": "media",
+      "name": "コンプレッションウェア・側面",
+      "visibility": "public",
+      "enabled": true,
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      }
+    },
+    {
+      "id": "collection-art-compression-back",
+      "type": "media",
+      "name": "コンプレッションウェア・背面",
+      "visibility": "public",
+      "enabled": true,
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      }
+    },
+    {
+      "id": "collection-self-compression",
+      "type": "outfit",
+      "name": "コンプレッションセット",
+      "data": {
+        "wardrobe": {
+          "target": "self",
+          "category": "スポーツ",
+          "gameBase": true,
+          "price": 45,
+          "images": [
+            {
+              "view": "front",
+              "method": "full",
+              "asset": "collection-art-compression",
+              "level": 0
+            },
+            {
+              "view": "side",
+              "method": "full",
+              "asset": "collection-art-compression-side",
+              "level": 0
+            },
+            {
+              "view": "back",
+              "method": "full",
+              "asset": "collection-art-compression-back",
+              "level": 0
+            }
+          ]
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    }
+  ]
+}

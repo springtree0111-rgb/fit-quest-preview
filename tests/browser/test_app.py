@@ -17,7 +17,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[2]
 CONTENT_FILES = ('demo-v04.json', 'demo-v05.json', 'demo-v06.json', 'demo-v07.json', 'demo-v08.json',
                  'trainer-art.json', 'trainer-expressions.json', 'official-backgrounds.json', 'official-cast.json',
-                 'official-relationships.json', 'official-expeditions.json', 'official-collection.json', 'official-usability.json')
+                 'official-relationships.json', 'official-expeditions.json', 'official-collection.json', 'official-usability.json', 'official-rc.json')
 CONTENT = {entry['id']: entry for file in CONTENT_FILES
            for entry in json.loads((ROOT / 'content' / file).read_text(encoding='utf-8'))['entries']}
 CONTENT_COUNT = len(CONTENT)
@@ -611,6 +611,45 @@ class BrowserTests(unittest.TestCase):
             self.page.evaluate("(keys) => keys.map(key => localStorage.getItem(key))", PRODUCTION_KEYS),
             originals,
         )
+
+    def test_rc_reopen_active_session_and_block_compatibility_restore(self):
+        self.start()
+        self.page.locator('[data-detail="plan-0"] summary').press('Enter')
+        self.page.locator('#planned-0').fill('5')
+        self.action('savePlan', 0).press('Enter')
+        expect(self.page.locator('#exercise-0')).to_contain_text('0 / 5')
+        self.record('20', '8', 1)
+        self.page.close()
+        self.page = self.context.new_page()
+        self.page.on('pageerror', lambda error: self.errors.append(error))
+        self.page.goto(self.url)
+        self.navigate('筋トレ')
+        expect(self.page.locator('#exercise-0')).to_contain_text('1 / 5')
+        self.assertEqual(self.save()['session']['sets'][0], {'i': 0, 'w': 20, 'r': 8})
+        snapshot = self.save()
+        self.navigate('設定')
+        self.page.locator('#restore').set_input_files({'name': 'dummy.json', 'mimeType': 'application/json',
+                                                          'buffer': json.dumps(snapshot).encode()})
+        expect(self.page.locator('#notice')).to_contain_text('トレーニングを終了してから')
+        self.assertEqual(self.save(), snapshot)
+        self.page.get_by_text('診断情報', exact=True).press('Enter')
+        with self.page.expect_download() as download:
+            self.action('diagnostics').press('Enter')
+        diagnostic = json.loads(download.value.path().read_text(encoding='utf-8'))
+        self.assertEqual(diagnostic['screen'], '筋トレ')
+        self.assertEqual(set(diagnostic), {'version', 'environment', 'screen', 'browser', 'platform', 'viewport',
+                                            'online', 'standalone', 'offlineReady'})
+        self.navigate('筋トレ')
+        self.finish()
+        self.navigate('筋トレ')
+        self.action('start', '下半身').press('Enter')
+        self.page.locator('#w9, [data-action="continueWorkout"]').first.wait_for()
+        skip = self.page.get_by_role('button', name='演出をスキップ', exact=True)
+        if skip.count():
+            skip.press('Enter')
+        self.record('17.5', '9', 1, item=9)
+        self.finish()
+        self.assertEqual([row['program'] for row in self.save()['history']], ['上半身', '下半身'])
 
     def test_tab_conflict_blocks_stale_completion(self):
         self.start()

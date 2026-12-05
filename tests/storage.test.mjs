@@ -3,6 +3,8 @@ import test from 'node:test';
 import { finishWorkout } from '../js/progression.mjs';
 import { createStore, decode, fresh, SAVE_KEY, validateState } from '../js/storage.mjs';
 import { recordSet, startWorkout } from '../js/workout.mjs';
+import { practicalPayload } from '../js/practical-migration.mjs';
+import { emptyStudio } from '../js/avatar-model.mjs';
 
 const LEGACY_KEY = 'fitquest-public-demo-v02';
 const PRODUCTION_KEY = 'fitquest-v03';
@@ -76,6 +78,21 @@ test('invalid and unsupported saves are kept until an explicit validated replace
   }
   assert.equal(validateState({ ...fresh(), xp: { 胸: 1 } }), false);
   assert.equal(validateState({ ...fresh(), session: { program: '上半身', ids: [-1], note: '', sets: [] } }), false);
+});
+
+test('the 0.2 production shape can be rehearsed as record-only without consuming current rewards', () => {
+  const legacy = { ...legacyFixture(), session: null };
+  const old = decode(JSON.stringify(legacy));
+  const rehearsal = practicalPayload(old, emptyStudio());
+  assert.equal(rehearsal.player.history.length, 1);
+  assert.equal(rehearsal.player.history[0].archiveOnly, true);
+  assert.deepEqual(rehearsal.player.history[0].details, legacy.history[0].details);
+  assert.deepEqual(rehearsal.player.last, legacy.last);
+  assert.deepEqual(rehearsal.player.memos, legacy.memos);
+  assert.deepEqual(rehearsal.player.body[0], { ...legacy.body[0], archiveOnly: true });
+  assert.equal(rehearsal.player.pt, 0);
+  assert.equal(rehearsal.player.visits, 0);
+  assert.equal(old.pt, legacy.pt);
 });
 
 test('concurrent tab writes grant only one completion; stale restore cannot overwrite it', async () => {

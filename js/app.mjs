@@ -29,6 +29,9 @@ import { mountContentPlay } from './content-play.mjs';
 import { playable, presentation } from './content-game.mjs';
 import { adventure, adventureBlock } from './adventure.mjs';
 import { createGuide } from './audio.mjs';
+import { createTrainerVoice } from './trainer-voice.mjs';
+import { formGuides } from './form-guides.mjs';
+import { voiceLines } from './voice-lines.mjs';
 import { catalog, outfits, phases } from './catalog.mjs';
 import { buyOutfit, finishWorkout, openReward } from './progression.mjs';
 import { render } from './render.mjs';
@@ -38,6 +41,7 @@ import { MAX_TRANSFER_BYTES } from './transfer.mjs';
 
 const $ = id => document.getElementById(id);
 const today = () => gameDay().split('-').map(Number).join('/');
+const voice = createTrainerVoice(notify);
 const guide = createGuide((label, phase) => {
   const clock = $('clock');
   if (clock.textContent !== label) clock.textContent = label;
@@ -48,13 +52,15 @@ const guide = createGuide((label, phase) => {
     progress.max = phase.duration;
     progress.value = phase.elapsed;
   }
-});
+}, voice);
 const conflictMessage = '別のタブで保存データが変更されました。上書きを防ぐため、ページを再読み込みしてください。';
 let store;
 let snapshot = { state: null };
 let notice = '';
 let tab = 'ホーム';
 let lastScreen = 'ホーム';
+let returnScreen;
+let exercisePage;
 let stale = false;
 let actionPending = false;
 let stopCount = 0;
@@ -137,11 +143,6 @@ function projectedPlayer() {
   return projected;
 }
 
-function formTip(id, state) {
-  return contentLibrary.entries.filter(entry => entry.type === 'form' && entry.data.exercise === id &&
-    presentation(entry, state) === 'full' && playable(entry, state)).at(-1)?.data.text ?? catalog[id].form;
-}
-
 function show(preserveDetails = false) {
   unmountContent?.();
   unmountContent = undefined;
@@ -152,7 +153,10 @@ function show(preserveDetails = false) {
   unmountOperations?.();
   unmountOperations = undefined;
   const revision = ++viewRevision;
-  render(snapshot.state, tab, notice, preserveDetails, contentLibrary.entries, workoutHistoryLimit);
+  render(snapshot.state, tab, notice, preserveDetails, contentLibrary.entries, workoutHistoryLimit, exercisePage?.id,
+    returnScreen, voice.mode() === 'off');
+  const voiceSettings = $('voice-settings');
+  if (voiceSettings) voice.mount(voiceSettings);
   if (!snapshot.state?.session) workoutInputs.clear();
   else if (tab === '筋トレ') {
     for (const [id, value] of workoutInputs) {
@@ -407,10 +411,62 @@ async function update(action, id) {
       return;
     }
     case 'go':
+      if (tab === '種目解説') {
+        if (guide.running() !== 'tempo') voice.stop();
+        exercisePage = undefined;
+      }
+      if (['運営メニュー', '身体とアバター'].includes(id) && tab !== id) {
+        returnScreen = tab === '種目解説' ? '筋トレ' : tab;
+      } else if (id === '設定' && !['設定', 'RPG検証', '運営検証', 'アバター検証', 'コンテンツ管理', '身体とアバター'].includes(tab)) {
+        returnScreen = tab === '種目解説' ? '筋トレ' : tab;
+      } else if (tab !== id) returnScreen = undefined;
       if (tab !== '設定') lastScreen = tab;
+      if (tab === id) return;
       tab = id;
       show();
+      window.scrollTo(0, 0);
       return;
+    case 'exerciseGuide': {
+      if (!formGuides[id] || tab !== '筋トレ') return;
+      exercisePage = { id, scroll: window.scrollY,
+        opened: [...$('view').querySelectorAll('details[open][data-detail]')].map(element => element.dataset.detail) };
+      tab = '種目解説';
+      show();
+      $('form-heading').focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+      return;
+    }
+    case 'backExercise': {
+      if (!exercisePage) return;
+      const { id, scroll, opened } = exercisePage;
+      if (guide.running() !== 'tempo') voice.stop();
+      exercisePage = undefined;
+      tab = '筋トレ';
+      show();
+      for (const element of $('view').querySelectorAll('details[data-detail]')) element.open = opened.includes(element.dataset.detail);
+      document.querySelector(`button[data-action="exerciseGuide"][data-id="${id}"]`)?.focus({ preventScroll: true });
+      window.scrollTo(0, scroll);
+      return;
+    }
+    case 'playSection': {
+      const exercise = exercisePage?.id;
+      const text = formGuides[exercise]?.sections[id];
+      if (!text || voice.mode() === 'off') return;
+      if (guide.running() === 'tempo') return notify('テンポガイドの停止後に説明を再生できます。');
+      voice.play('exercise-' + exercise, id, text, state.voiceRate);
+      return;
+    }
+    case 'stopPreview':
+      if (guide.running() !== 'tempo') voice.stop();
+      return;
+    case 'voiceSample': {
+      const rate = Number(value('voice-rate'));
+      if (!validRate(rate)) return notify('読み上げ速度を0.5〜2で入力してください。');
+      if (voice.mode() === 'off') return notify('音声を選択してから試聴してください。');
+      if (guide.running() === 'tempo') return notify('テンポガイドの停止後に試聴できます。');
+      voice.play('trainer', 'sample', voiceLines.sample, rate);
+      return;
+    }
     case 'historyMore':
       workoutHistoryLimit += 40;
       show();
@@ -419,15 +475,16 @@ async function update(action, id) {
       backup();
       return;
     case 'rest':
+      void voice.unlock().catch(() => {});
       guide.rest(id, state.voiceRate);
       return;
     case 'form':
-      guide.form(formTip(id, state), state.voiceRate);
+      if (!guide.form(id, formGuides[id].cue, state.voiceRate)) notify('テンポガイドの停止後にコツを再生できます。');
       return;
     case 'tempo': {
       const reps = Number(value('r' + id));
       if (!Number.isInteger(reps) || reps < 1 || reps > 100) return alert('ガイドの回数は1〜100回で入力してください。');
-      guide.tempo(reps, state.tempo[id] ?? catalog[id].tempo, state.voiceRate, formTip(id, state));
+      guide.tempo(id, reps, state.tempo[id] ?? catalog[id].tempo, state.voiceRate, formGuides[id].cue);
       return;
     }
     case 'start':
@@ -455,6 +512,7 @@ async function update(action, id) {
       guide.stop();
       break;
     case 'record': {
+      void voice.unlock().catch(() => {});
       const stopsBeforeSave = stopCount;
       const weight = value('w' + id);
       const reps = value('r' + id);

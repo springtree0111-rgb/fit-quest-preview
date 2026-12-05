@@ -104,6 +104,10 @@ class BrowserTests(unittest.TestCase):
         if name in ("ホーム", "筋トレ", "交流", "冒険", "コレクション"):
             page.locator(f'nav [data-action="go"][data-id="{name}"]').click()
         else:
+            if name in ("コンテンツ管理", "RPG検証", "運営検証", "アバター検証"):
+                panel = page.locator('details[data-detail="developer"]')
+                if panel.count() and panel.get_attribute("open") is None:
+                    panel.locator("summary").click()
             self.action("go", name, page).first.click()
 
     def save(self):
@@ -293,6 +297,7 @@ class BrowserTests(unittest.TestCase):
     def test_v09_public_update_and_separate_media_cache(self):
         self.navigate("設定")
         panel = self.page.locator("#distribution-host")
+        self.page.locator('details[data-detail="public-update"] summary').click()
         panel.get_by_role("button", name="公開コンテンツの更新を確認").click()
         expect(panel.get_by_text("更新候補 1件", exact=True)).to_be_visible()
         expect(panel.get_by_text("手動更新テスト完了", exact=True)).to_have_count(0)
@@ -306,6 +311,7 @@ class BrowserTests(unittest.TestCase):
         self.page.locator("#operations-host").get_by_role("button", name="お知らせ", exact=True).click()
         expect(self.page.locator("#operations-host img")).to_be_visible()
         self.navigate("設定")
+        self.page.locator('details[data-detail="public-update"] summary').click()
         expect(panel.get_by_role("button", name="取得済み素材キャッシュを削除")).to_be_visible()
         self.page.once("dialog", lambda dialog: dialog.accept())
         panel.get_by_role("button", name="取得済み素材キャッシュを削除").click()
@@ -433,8 +439,8 @@ class BrowserTests(unittest.TestCase):
                     page.goto(self.url)
                     expect(page.get_by_text("テスト環境 · 記録はテスト専用に保存されます")).to_be_visible()
                     for tab, heading in (
-                        ("筋トレ", "プログラム選択"), ("交流", "専属トレーナー（仮）"),
-                        ("冒険", "訓練の森"), ("コレクション", "未確認報酬"),
+                        ("筋トレ", "プログラム選択"), ("交流", "キャラクターと話す"),
+                        ("冒険", "冒険に出る"), ("コレクション", "未確認報酬"),
                         ("設定", "設定"), ("ホーム", "部位別成長"),
                     ):
                         self.navigate(tab, page)
@@ -541,6 +547,9 @@ class BrowserTests(unittest.TestCase):
         self.record("10", "5", 1)
         self.record("11", "6", 2, item=1)
         for item, choice in ((0, "キャンセル"), (0, "実績を保持"), (1, "実績を削除")):
+            more = self.page.locator(f'details[data-detail="more-{item}"]')
+            if more.get_attribute("open") is None:
+                more.locator("summary").click()
             self.action("remove", item).click()
             self.page.get_by_role("dialog").get_by_role("button", name=choice).click()
             if choice == "キャンセル":
@@ -616,6 +625,7 @@ class BrowserTests(unittest.TestCase):
         backup = json.loads(download.value.path().read_text())
         self.assertEqual(backup, self.save())
         payload = {"name": "dummy.json", "mimeType": "application/json", "buffer": json.dumps(backup).encode()}
+        self.page.locator('details[data-detail="developer"] summary').click()
         self.page.once("dialog", lambda dialog: dialog.accept())
         self.action("reset").click()
         expect(self.page.locator("#balance")).to_have_text("0 PT")
@@ -688,28 +698,20 @@ class BrowserTests(unittest.TestCase):
         expect(other.locator("#balance")).to_have_text("100 PT")
 
     def test_countdown_sequence_progress_and_stop(self):
-        self.page.add_init_script(
-            """window.speechLog = [];
-            speechSynthesis.speak = utterance => {
-                window.lastUtterance = utterance;
-                speechLog.push(utterance.text);
-            };
-            speechSynthesis.cancel = () => speechLog.push('cancel');"""
-        )
+        self.mock_local_voice()
         self.page.reload()
         self.page.clock.install()
         self.start()
         self.page.locator("#r0").fill("1")
         self.action("tempo", 0).click()
         clock = self.page.locator("#clock")
-        tip = "肩をすくめず、手首を自然な位置に保ちましょう。"
-        introduction = tip + " これを意識してください。それでは始めます。"
+        tip = "足と背中を支え、肘を肩より少し下にして押しましょう。"
         expect(clock).to_contain_text(tip)
         progress = self.page.locator("#guide-progress")
         expect(progress).to_be_hidden()
         self.page.clock.run_for(3500)
         expect(clock).to_contain_text(tip)
-        self.page.evaluate("lastUtterance.dispatchEvent(new Event('end'))")
+        self.page.evaluate("lastUtterance.onend()")
         expect(clock).to_have_text("開始まで 3 秒")
         self.page.clock.run_for(1000)
         expect(clock).to_have_text("開始まで 2 秒")
@@ -728,8 +730,8 @@ class BrowserTests(unittest.TestCase):
         calls = self.page.evaluate("speechLog")
         self.assertEqual(
             [cue for cue in calls if cue != "cancel"],
-            [introduction, "3", "2", "1", "スタート。押して", "2", "1", "キープ", "1",
-             "戻して", "3", "2", "1", "準備", "1", "終了"],
+            [tip, "さん", "に", "いち", "スタート", "に", "いち", "キープ", "いち",
+             "戻して", "さん", "に", "いち", "準備", "いち", "終了"],
         )
         self.assertTrue(all(calls[index - 1] == "cancel" for index, cue in enumerate(calls) if cue != "cancel"))
 
@@ -739,7 +741,7 @@ class BrowserTests(unittest.TestCase):
         self.page.wait_for_function("(key) => JSON.parse(localStorage.getItem(key)).tempo[0]?.[0] === 2.5", arg=SAVE_KEY)
         self.page.locator("#r0").fill("2")
         self.action("tempo", 0).click()
-        self.page.evaluate("lastUtterance.dispatchEvent(new Event('end'))")
+        self.page.evaluate("lastUtterance.onend()")
         self.page.clock.run_for(3040)
         expect(progress).to_have_attribute("max", "2500")
         self.page.clock.run_for(11000)
@@ -750,11 +752,141 @@ class BrowserTests(unittest.TestCase):
         expect(progress).to_be_hidden()
         self.assertEqual(self.page.evaluate("speechLog.at(-1)"), "cancel")
 
-    def test_stop_during_guide_preparation(self):
+    def mock_local_voice(self):
         self.page.add_init_script(
-            """speechSynthesis.speak = utterance => window.lastUtterance = utterance;
-            speechSynthesis.cancel = () => {};"""
+            """localStorage.setItem('fitquest-preview:trainer-voice', 'local:test-ichiro');
+            speechSynthesis.getVoices = () => [
+                {localService: true, lang: 'ja-JP', name: 'Microsoft Haruka', voiceURI: 'test-haruka'},
+                {localService: true, lang: 'ja-JP', name: 'Microsoft Ichiro', voiceURI: 'test-ichiro'}
+            ];
+            window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+            window.speechLog = [];
+            speechSynthesis.speak = utterance => {
+                window.lastUtterance = utterance;
+                speechLog.push(utterance.text);
+            };
+            speechSynthesis.cancel = () => speechLog.push('cancel');"""
         )
+
+    def test_offline_form_audio_draft_and_rest_survive_navigation(self):
+        self.page.add_init_script("""window.voicePlayback = [];
+          const voiceStart = AudioBufferSourceNode.prototype.start;
+          const voiceStop = AudioBufferSourceNode.prototype.stop;
+          AudioBufferSourceNode.prototype.start = function (_when, offset, duration) {
+            voicePlayback.push(['start', offset, duration, this.playbackRate.value]);
+            return voiceStart.apply(this, arguments);
+          };
+          AudioBufferSourceNode.prototype.stop = function () {
+            voicePlayback.push(['stop']);
+            return voiceStop.apply(this, arguments);
+          };""")
+        self.page.reload()
+        self.page.wait_for_function("navigator.serviceWorker.controller !== null")
+        self.context.set_offline(True)
+        self.addCleanup(self.context.set_offline, False)
+        self.navigate("設定")
+        expect(self.page.locator("#trainer-voice")).to_have_value("trainer")
+        self.page.locator("#voice-rate").fill("1.2")
+        self.action("voiceRate").click()
+        self.page.wait_for_function("(key) => JSON.parse(localStorage.getItem(key))?.voiceRate === 1.2", arg=SAVE_KEY)
+        self.action("voiceSample").click()
+        self.page.wait_for_function("voicePlayback.some(call => call[0] === 'start' && call[3] > 1.19)")
+        self.action("stopPreview").click()
+        self.page.wait_for_function("voicePlayback.some(call => call[0] === 'stop')")
+        self.navigate("筋トレ")
+        self.page.locator('[data-detail="program-下半身"] summary').click()
+        self.action("exerciseGuide", 11).click()
+        expect(self.page.locator("#form-heading")).to_contain_text("ブルガリアンスクワット")
+        expect(self.page.locator(".form-page [data-action=playSection]")).to_have_count(6)
+        self.action("backExercise").first.click()
+        expect(self.action("exerciseGuide", 11)).to_be_visible()
+        self.action("start", "上半身").click()
+        self.enter_workout(self.page)
+        self.record("10", "8", 1)
+        self.page.locator("#w0").fill("14.5")
+        self.page.locator("#r0").fill("11")
+        self.action("exerciseGuide", 0).click()
+        expect(self.page.locator("#clock")).to_contain_text("休憩")
+        self.action("playSection", 2).click()
+        self.page.wait_for_function("voicePlayback.filter(call => call[0] === 'start').length >= 2")
+        self.action("stopPreview").click()
+        expect(self.page.locator("#clock")).to_contain_text("休憩")
+        self.action("backExercise").first.click()
+        expect(self.page.locator("#w0")).to_have_value("14.5")
+        expect(self.page.locator("#r0")).to_have_value("11")
+        self.assertEqual(self.save()["session"]["sets"], [{"i": 0, "w": 10, "r": 8}])
+
+    def test_official_real_avatar_alpha_all_views(self):
+        results = self.page.evaluate("""async () => {
+          const { officialAvatar } = await import('./js/official-avatar.mjs');
+          return await Promise.all(['front', 'side', 'back'].map(async view => {
+            const image = new Image();
+            image.src = officialAvatar(view, true);
+            await image.decode();
+            const canvas = document.createElement('canvas');
+            canvas.width = image.naturalWidth;
+            canvas.height = image.naturalHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(image, 0, 0);
+            return [ctx.getImageData(0, 0, 1, 1).data[3],
+              ctx.getImageData(canvas.width / 2, canvas.height / 3, 1, 1).data[3]];
+          }));
+        }""")
+        self.assertEqual(results, [[0, 255], [0, 255], [0, 255]])
+
+    def test_real_avatar_cutout_preserves_private_original_and_history(self):
+        fixture = self.page.evaluate("""async () => {
+            const { openAvatarStore } = await import('./js/avatar-store.mjs');
+            const { imageAsset } = await import('./js/avatar-files.mjs');
+            const { approveImage, generationRequest } = await import('./js/avatar-model.mjs');
+            const { fresh } = await import('./js/storage.mjs');
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = 24;
+            const ctx = canvas.getContext('2d');
+            ctx.fillRect(0, 0, 24, 24);
+            const original = await imageAsset(await new Promise(resolve => canvas.toBlob(resolve)));
+            const store = await openAvatarStore(indexedDB);
+            const date = '2026-12-04';
+            await store.commit((await store.read()).revision, studio => {
+                studio.assets['dummy-real'] = original;
+                const request = generationRequest(studio, fresh(), 'real', 'front', date, 'dummy-request', true);
+                studio.requests.push({ ...request, status: 'generated', asset: 'dummy-real' });
+                approveImage(studio, request.id, date);
+                return studio;
+            });
+            const opaque = canvas.toDataURL('image/png').split(',')[1];
+            ctx.clearRect(0, 0, 12, 24);
+            return [opaque, canvas.toDataURL('image/png').split(',')[1]];
+        }""")
+        host = self.studio()
+        host.get_by_label("アバターモード").select_option("real")
+        host.get_by_text("現実型の透過差分", exact=True).click()
+        for encoded in fixture:
+            host.get_by_label("透過画像ファイル").set_input_files({
+                "name": "dummy.png", "mimeType": "image/png", "buffer": base64.b64decode(encoded),
+            })
+            host.get_by_role("button", name="透過差分を確認").click()
+            if encoded == fixture[0]:
+                expect(host.get_by_role("status")).to_contain_text("透明部分と人物")
+        expect(host.get_by_alt_text("透過差分のプレビュー")).to_be_visible()
+        host.get_by_role("button", name="この透過差分を適用").click()
+        expect(host.get_by_role("status")).to_contain_text("透過差分を保存")
+        self.page.reload()
+        host = self.studio()
+        host.get_by_label("アバターモード").select_option("real")
+        self.assertEqual(self.page.evaluate("""async () => {
+            const { openAvatarStore } = await import('./js/avatar-store.mjs');
+            const studio = await (await openAvatarStore(indexedDB)).read();
+            const cutout = studio.visuals.cutouts['dummy-real'];
+            return [studio.images.length, studio.images[0].asset,
+                studio.assets['dummy-real'].width, studio.assets[cutout].width];
+        }"""), [1, "dummy-real", 24, 24])
+        host.get_by_text("現実型の透過差分", exact=True).click()
+        host.get_by_role("button", name="この方向の原本に戻す").click()
+        expect(host.get_by_role("status")).to_contain_text("表示を原本に戻しました")
+
+    def test_stop_during_guide_preparation(self):
+        self.mock_local_voice()
         self.page.reload()
         self.page.clock.install()
         self.start()
@@ -762,23 +894,23 @@ class BrowserTests(unittest.TestCase):
         for during_countdown in (False, True):
             self.action("tempo", 0).click()
             if during_countdown:
-                self.page.evaluate("lastUtterance.dispatchEvent(new Event('end'))")
+                self.page.evaluate("lastUtterance.onend()")
                 expect(clock).to_have_text("開始まで 3 秒")
             self.action("stop").click()
-            self.page.evaluate("lastUtterance.dispatchEvent(new Event('end'))")
+            self.page.evaluate("lastUtterance.onend()")
             self.page.clock.run_for(30000)
             expect(clock).to_have_text("停止")
             expect(self.page.locator("#guide-progress")).to_be_hidden()
 
     def test_guide_falls_back_when_speech_does_not_finish(self):
-        self.page.add_init_script("speechSynthesis.speak = () => {}; speechSynthesis.cancel = () => {};")
+        self.mock_local_voice()
         self.page.reload()
         self.page.clock.install()
         self.start()
         self.action("tempo", 0).click()
         self.page.clock.run_for(4000)
-        expect(self.page.locator("#clock")).to_contain_text("肩をすくめず")
-        self.page.clock.run_for(20000)
+        expect(self.page.locator("#clock")).to_contain_text("足と背中を支え")
+        self.page.clock.run_for(10000)
         expect(self.page.locator("#guide-progress")).to_be_visible()
 
     def manager(self, page=None):
@@ -1475,7 +1607,7 @@ class BrowserTests(unittest.TestCase):
         for width, height in [(320, 568), (390, 844), (820, 1180), (1180, 820), (1440, 900), (844, 390)]:
             self.page.set_viewport_size({"width": width, "height": height})
             self.assert_no_horizontal_overflow(self.page, f"{width}x{height}")
-            self.assertTrue(self.page.get_by_role("button", name="コレクション", exact=True).evaluate("""button => {
+            self.assertTrue(self.page.get_by_role("button", name="報酬", exact=True).evaluate("""button => {
                 const span = button.querySelector('span');
                 const range = document.createRange();
                 range.selectNodeContents(span);

@@ -10,6 +10,8 @@ export const subjects = ['avatar', 'partner', 'pair', 'illustration'];
 export const defaultPlacement = { zoom: 100, x: 0, y: 0, framing: 'full' };
 export const extraAsset = (studio, role) => studio.visuals?.slots[role];
 export const placementFor = (studio, key) => studio.visuals?.placement[key] ?? defaultPlacement;
+export const cutoutAsset = (studio, source) => (Object.hasOwn(studio.visuals?.cutouts ?? {}, source) ?
+  studio.visuals.cutouts[source] : source);
 
 export function validPlacement(value) {
   return record(value) && ['full', 'upper'].includes(value.framing) &&
@@ -22,10 +24,25 @@ export function validVisuals(value, hasAsset) {
     .every(([key, id]) => Object.hasOwn(slots, key) && identifier(id) && hasAsset(id)) &&
     record(value.placement) && Object.entries(value.placement)
       .every(([key, item]) => (subjects.includes(key) || key.startsWith('image-') && identifier(key.slice(6))) && validPlacement(item)) &&
-    (value.backdrop == null || identifier(value.backdrop)) && (value.variant == null || ['base', 'official', 'pose', 'outfit'].includes(value.variant));
+    (value.backdrop == null || identifier(value.backdrop)) && (value.variant == null || ['base', 'official', 'pose', 'outfit'].includes(value.variant)) &&
+    (value.cutouts == null || record(value.cutouts) && Object.entries(value.cutouts)
+      .every(([source, id]) => source !== id && hasAsset(source) && hasAsset(id)));
 }
 
 export const writableVisuals = studio => studio.visuals ??= { slots: {}, placement: {}, backdrop: null, variant: null };
+
+export function saveCutout(studio, source, image, id = crypto.randomUUID()) {
+  if (!identifier(source) || !Object.hasOwn(studio.assets, source) || !identifier(id) || Object.hasOwn(studio.assets, id)) {
+    throw new Error('透過差分の元画像を確認してください。');
+  }
+  const original = studio.assets[source];
+  if (original.width !== image.width || original.height !== image.height || image.mime === 'image/jpeg') {
+    throw new Error('元の画像と同じ寸法の透過PNGまたは透過WebPを選んでください。');
+  }
+  studio.assets[id] = image;
+  const visuals = writableVisuals(studio);
+  (visuals.cutouts ??= {})[source] = id;
+}
 
 export function saveVisual(studio, role, image, id = crypto.randomUUID()) {
   if (!Object.hasOwn(slots, role) || !identifier(id) || Object.hasOwn(studio.assets, id)) throw new Error('画像の登録先を確認してください。');

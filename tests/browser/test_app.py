@@ -17,7 +17,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[2]
 CONTENT_FILES = ('demo-v04.json', 'demo-v05.json', 'demo-v06.json', 'demo-v07.json', 'demo-v08.json',
                  'trainer-art.json', 'trainer-expressions.json', 'official-backgrounds.json', 'official-cast.json',
-                 'official-relationships.json', 'official-expeditions.json')
+                 'official-relationships.json', 'official-expeditions.json', 'official-collection.json')
 CONTENT = {entry['id']: entry for file in CONTENT_FILES
            for entry in json.loads((ROOT / 'content' / file).read_text(encoding='utf-8'))['entries']}
 CONTENT_COUNT = len(CONTENT)
@@ -359,6 +359,32 @@ class BrowserTests(unittest.TestCase):
         ops.get_by_role("button", name="お知らせ", exact=True).click()
         expect(ops.get_by_text("非公開コンテンツの内部タイトル")).to_have_count(0)
         self.assertEqual(self.save(), before)
+
+    def test_official_collection_season_replay_favorite_and_home(self):
+        self.page.clock.set_fixed_time('2027-03-28T04:00:00Z')
+        self.navigate('コレクション')
+        self.navigate('運営メニュー')
+        ops = self.page.locator('#operations-host')
+        ops.get_by_role('button', name='イベント', exact=True).click()
+        spring = ops.locator('article').filter(has=self.page.get_by_role('heading', name='春のお花見', exact=True))
+        spring.get_by_role('button', name='イベント詳細').click()
+        spring.get_by_role('button', name='参加する').click()
+        spring.get_by_role('button', name='イベント報酬を受け取る').click()
+        spring.get_by_role('button', name='シナリオを読む').click()
+        ops.get_by_role('button', name='次へ', exact=True).click()
+        ops.get_by_role('button', name='読み終える', exact=True).click()
+        self.page.wait_for_function("key => JSON.parse(localStorage.getItem(key))?.social?.memories?.['collection-cg-spring']",
+                                    arg=SAVE_KEY)
+        self.navigate('コレクション')
+        collection = self.page.locator('#content-host')
+        card = collection.locator('article').filter(has=self.page.get_by_role('heading', name='春のお花見の風景', exact=True))
+        card.get_by_role('button', name='お気に入り登録', exact=True).click()
+        expect(card.get_by_role('button', name='お気に入り解除')).to_be_visible()
+        collection.get_by_label('お気に入りのみ').check()
+        card.get_by_role('button', name='ホームに設定').click()
+        expect(card.get_by_role('button', name='ホームに表示中')).to_be_disabled()
+        self.navigate('ホーム')
+        expect(self.page.locator('.home-event-picture img[src$="/content/collection/picnic.webp"]')).to_be_visible()
 
     def test_v08_manual_manifest_fixture(self):
         self.navigate("設定")

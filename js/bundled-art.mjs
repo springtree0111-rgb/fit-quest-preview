@@ -18,6 +18,9 @@ export function bundledArt(entry) {
   if (entry.type !== 'media') return;
   const expedition = /^exp-art-(canal|ridge|archive|beacon|guardian|wyrm|construct|wisp|chest|staff|coat|charm|scout)$/.exec(entry.id);
   if (expedition) return new URL('../content/expedition/' + expedition[1] + '.webp', import.meta.url).href;
+  const collection = /^collection-art-(gym|casual|date|armor|winter|swim|lantern|picnic|slime|supply|pair|lounge|light|compression|boxer|heavy|trainer-gym)$/.exec(entry.id);
+  if (collection) return new URL('../content/collection/' + collection[1] + '.webp', import.meta.url).href;
+  if (entry.id === 'collection-art-self-base') return new URL('../content/avatar/official/official-self-front.webp', import.meta.url).href;
   const background = backgrounds.get(entry.id);
   if (background) return new URL('../content/backgrounds/' + background + '.webp', import.meta.url).href;
   const cast = castImage.exec(entry.id);

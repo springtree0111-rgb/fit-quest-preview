@@ -46,6 +46,11 @@ export function garmentImage(entry, style) {
     (!item.pose || item.pose === style.pose) && (!item.expression || item.expression === style.expression));
 }
 
+export function homeGarmentImage(entry, style, { mode, customImage, level }) {
+  if (entry?.data.wardrobe?.gameBase && (mode !== 'game' || customImage || level > 0)) return undefined;
+  return garmentImage(entry, style);
+}
+
 export function wearingForHome(studio, player, home) {
   const partnerId = progressOf(player).partner;
   const target = home === 'partner' ? partnerId : home === 'pair' && partnerId ? 'pair-' + partnerId : 'self';

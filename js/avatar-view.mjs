@@ -17,7 +17,7 @@ import { choose, comparison, filePicker, input, measurementsPanel, photosPanel, 
 import { button, createMedia, field, jsonDownload, node } from './content-view.mjs';
 import { canMeet } from './social.mjs';
 import { socialOf, writableSocial } from './social-state.mjs';
-import { availableGarments, dress, garmentImage, ownedGarment, purchaseGarment, wearingForHome } from './wardrobe.mjs';
+import { availableGarments, dress, garmentImage, homeGarmentImage, ownedGarment, purchaseGarment, wearingForHome } from './wardrobe.mjs';
 
 const angles = Object.entries(views).slice(0, 3);
 const modeOptions = Object.entries(modes);
@@ -91,13 +91,16 @@ export function mountAvatarHome(host, studio, state, library) {
     const variant = homeVariant(studio);
     const official = studio.visuals?.variant === 'official';
     const id = official ? undefined : variant || asset;
+    const level = Math.max(...Object.values(levelsFor(state, studio.thresholds ?? undefined)));
+    const shown = homeGarmentImage(outfit, studio.style, { mode, customImage: id, level });
+    const compatible = outfit?.data.wardrobe?.gameBase || !official;
     const figure = node('div', undefined, stage);
     figure.className = 'avatar-figure home-own-picture';
     stage.querySelector('.avatar')?.remove();
-    const clothing = !official && selected === 'avatar' && combination?.method === 'full' && media.show(figure, combination.asset, allow);
-    place(clothing || painter.paint(figure, id, modes[mode] + 'アバター ' + views[view], view), clothing ? combination.asset : id ?? view);
-    if (!official && selected === 'avatar' && combination?.method === 'layer') {
-      const layer = media.show(figure, combination.asset, allow);
+    const clothing = compatible && selected === 'avatar' && shown?.method === 'full' && media.show(figure, shown.asset, allow);
+    place(clothing || painter.paint(figure, id, modes[mode] + 'アバター ' + views[view], view), clothing ? shown.asset : id ?? view);
+    if (compatible && selected === 'avatar' && shown?.method === 'layer') {
+      const layer = media.show(figure, shown.asset, allow);
       place(layer, id ?? view);
       layer?.classList.add('avatar-layer');
     }
@@ -105,8 +108,8 @@ export function mountAvatarHome(host, studio, state, library) {
     if (studio.visuals?.variant && !official && !variant) node('small', 'この視点に登録済みの差分はありません。', host);
     if (!official && !variant && styleFallback) node('small', '選択したポーズ・表情・背景の画像がないため、同じ視点の最新画像を表示しています。', host);
     if (outfit && !combination) node('small', '選択した衣装の対応画像はありません。', host);
-    if (mode === 'game' && combination?.level !== undefined &&
-        Math.max(...Object.values(levelsFor(state, studio.thresholds ?? undefined))) > combination.level) {
+    if (combination && !shown) node('small', 'この衣装は公式のゲーム型基準画像用です。衣装は着せ替えでプレビューできます。', host);
+    if (mode === 'game' && shown?.level !== undefined && level > shown.level) {
       node('small', '衣装画像の更新が可能です。現在の画像を表示しています。', host);
     }
     if (mode === 'game' && updateStatus(studio, state, view).due) node('p', '週間アバター更新を作成できます。', host);

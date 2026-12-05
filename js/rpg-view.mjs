@@ -1,4 +1,5 @@
 import { officialAvatar } from './official-avatar.mjs';
+import { commerceOf } from './commerce-state.mjs';
 import { publicContent } from './social-view.mjs';
 import { dayStart } from './game-clock.mjs';
 import { displayedImage, assetBlob } from './avatar-model.mjs';
@@ -225,6 +226,19 @@ export function mountGuild(host, library, player, save, studio, lab) {
       if (art) media.show(log, art.id, allowedArt);
     }
     if (!result.won) return;
+    const firstBoss = result.first && result.boss;
+    if (firstBoss || rarities.indexOf(result.rarity) >= rarities.indexOf('SR')) {
+      const highlight = node('p', firstBoss ? 'ボス初討伐' : result.rarity + ' 報酬獲得', section);
+      highlight.className = 'expedition-highlight';
+      if (!result.claimed && !commerceOf(player()).settings.simple &&
+          !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        const effect = highlight.animate?.([{ opacity: .6 }, { opacity: 1 }], { duration: 480 });
+        if (effect) {
+          const skip = button(section, '演出をスキップ', () => effect.finish());
+          effect.finished.then(() => skip.remove(), () => skip.remove());
+        }
+      }
+    }
     if (result.companion && !socialOf(player()).privacy) {
       let artwork;
       const toggle = button(section, '勝利のイラストを見る', () => {
@@ -291,6 +305,7 @@ export function mountGuild(host, library, player, save, studio, lab) {
       const entry = find(entries, id);
       if (!entry || !quantity || !['item', 'title'].includes(entry.type)) continue;
       node('p', entry.name + ' × ' + quantity, panel);
+      media.show(panel, entry.data.asset, allowedMedia);
     }
   }
 

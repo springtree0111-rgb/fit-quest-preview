@@ -1,5 +1,5 @@
 import { field, node, button, options, createMedia, jsonDownload } from './content-view.mjs';
-import { commerce, commerceOf, transact } from './commerce-state.mjs';
+import { commerce, commerceOf, transact, validBirthday } from './commerce-state.mjs';
 import { meets } from './conditions.mjs';
 import { scenarioAvailable } from './social.mjs';
 import { DAY_MS, GAME_ZONE, dayStart, gameDay } from './game-clock.mjs';
@@ -86,7 +86,7 @@ export function mountOperations(host, entries, player, save, lab) {
     const matching = offers ? collectOffers(entries, state, now()).filter(entry => (entry.data.channel ?? 'shop') ===
       (panel === 'ショップ' ? 'shop' : 'exchange')) :
       entries.filter(entry => awardTypes.includes(entry.type) && entry.type !== 'chest' && entry.type !== 'reward' &&
-        entry.data.scope !== 'local' && visibility(entries, entry, state, now()) !== 'hidden');
+        entry.data.scope !== 'local' && !entry.data.linkedOnly && visibility(entries, entry, state, now()) !== 'hidden');
     const full = matching.filter(entry => visibility(entries, entry, state, now()) === 'full' &&
       (!offers || visibility(entries, lookup(entries, entry.data.product), state, now()) === 'full'));
     const target = entry => offers ? lookup(entries, entry.data.product) : entry;
@@ -101,6 +101,8 @@ export function mountOperations(host, entries, player, save, lab) {
     select(bar, 'owned', '所持状態', [['yes', '所持済み'], ['no', '未所持']]);
     select(bar, 'favorite', 'お気に入り', [['yes', '登録済み']]);
     if (!offers) {
+      const known = full.map(target);
+      node('p', '公開済みの所持品 ' + known.filter(item => ownsPrize(state, item.id, item.type)).length + ' / ' + known.length, body);
       select(bar, 'event', 'イベント', [...new Set(full.map(entry => acquisition(data, entry.id)?.event).filter(Boolean))]
         .flatMap(id => { const row = lookup(entries, id); return visibility(entries, row, state, now()) === 'full' ? [[id, row.name]] : []; }));
       select(bar, 'day', '取得日', [...new Set(full.flatMap(entry => acquisition(data, entry.id) ? [gameDay(acquisition(data, entry.id).at)] : []))].sort().reverse().map(day => [day, day]));
@@ -139,6 +141,14 @@ export function mountOperations(host, entries, player, save, lab) {
       if (entry.data.description || item.data.description) node('p', entry.data.description ?? item.data.description, card);
       const image = entry.data.asset ?? item.data.asset ?? item.data.wardrobe?.images?.find(row => row.view === 'front')?.asset;
       if (!media.show(card, image, safeMedia)) node('p', 'この商品の素材は表示できません。', card);
+      if (!offers) {
+        const origin = lookup(entries, acquisition(data, item.id)?.event);
+        const sources = collectOffers(entries, state, now()).filter(offer => offer.data.product === item.id &&
+          visibility(entries, offer, state, now()) === 'full');
+        if (visibility(entries, origin, state, now()) === 'full') node('p', '入手元 · ' + origin.name, card);
+        else if (sources.length) node('p', '入手方法 · ' + sources.map(offer => offer.data.channel === 'exchange' ? '交換所' : 'ショップ').join(' / '), card);
+        else if (item.data.wardrobe?.price !== undefined) node('p', '入手方法 · アバター設定', card);
+      }
       if (offers) {
         const reason = offerBlock(entries, state, entry, now());
         if (reason) node('p', reason, card);
@@ -222,6 +232,21 @@ export function mountOperations(host, entries, player, save, lab) {
   }
 
   function eventPanel(body, state, data) {
+    if (!socialOf(state).privacy && entries.some(event => event.type === 'festival' && event.data.birthday)) {
+      const settings = node('details', undefined, body);
+      node('summary', '誕生日イベントの設定', settings);
+      const input = field(settings, '月日（MM-DD）');
+      input.value = data.settings.birthday ?? '';
+      input.placeholder = '04-15';
+      input.autocomplete = 'off';
+      input.maxLength = 5;
+      button(settings, '月日を保存', () => perform(draft => {
+        if (!input.value) delete commerce(draft).settings.birthday;
+        else if (validBirthday(input.value)) commerce(draft).settings.birthday = input.value;
+        else throw new Error('月日を MM-DD の形式で入力してください。');
+        return true;
+      }));
+    }
     const compatible = entries.filter(entry => entry.type === 'festival' && visibility(entries, entry, state, now()) !== 'hidden');
     if (!compatible.length) node('p', '公開中のイベントはありません。', body);
     const labels = { active: '開催中', upcoming: '開催予定', ended: '開催終了', permanent: '恒常公開' };
@@ -237,9 +262,10 @@ export function mountOperations(host, entries, player, save, lab) {
         }
         const d = event.data;
         node('h4', event.name + (d.original ? ' ・ 復刻' : ''), card);
-        const stopping = getKey(data.events, event.id, null)?.until ?? Date.parse(festivalWindow(event, now()).endAt);
+        const window = festivalWindow(event, now(), state);
+        const stopping = getKey(data.events, event.id, null)?.until ?? Date.parse(window.endAt);
         node('p', (d.world === 'real' ? '現実世界' : 'ファンタジー世界') + ' ・ ' +
-          (group === 'active' && stopping > now() ? '残り約 ' + Math.ceil((stopping - now()) / DAY_MS) + ' 日' : dateLabel(Date.parse(d.startAt))), card);
+          (group === 'active' && stopping > now() ? '残り約 ' + Math.ceil((stopping - now()) / DAY_MS) + ' 日' : dateLabel(Date.parse(window.startAt))), card);
         button(card, preview === event.id ? '詳細を閉じる' : 'イベント詳細', () => { preview = preview === event.id ? null : event.id; render(); });
         if (preview !== event.id) continue;
         if (d.description && !socialOf(state).privacy) node('p', d.description, card);

@@ -21,7 +21,7 @@ import { socialOf, writableSocial } from './social-state.mjs';
 import { createMedia } from './content-view.mjs';
 import { dialogueArtContext } from './character-art.mjs';
 import { mountHomeSocial, publicContent } from './social-view.mjs';
-import { progressOf } from './conditions.mjs';
+import { meets, progressOf } from './conditions.mjs';
 import { emptyLibrary, parsePackage, planImport } from './content-schema.mjs';
 import { openContentStore } from './content-store.mjs';
 import { mountManager } from './content-manager.mjs';
@@ -73,8 +73,8 @@ async function loadPackage(file) {
   if (!response.ok) throw new Error('初期コンテンツを取得できません。');
   return parsePackage(await response.text());
 }
-const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('demo-v05.json'), loadPackage('demo-v06.json'), loadPackage('demo-v07.json'), loadPackage('demo-v08.json'), loadPackage('trainer-art.json'), loadPackage('trainer-expressions.json'), loadPackage('official-backgrounds.json'), loadPackage('official-cast.json'), loadPackage('official-relationships.json'), loadPackage('official-expeditions.json')])
-  .then(async ([base, social, avatar, guild, operations, art, expressions, backgrounds, cast, relationships, expeditions]) => {
+const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('demo-v05.json'), loadPackage('demo-v06.json'), loadPackage('demo-v07.json'), loadPackage('demo-v08.json'), loadPackage('trainer-art.json'), loadPackage('trainer-expressions.json'), loadPackage('official-backgrounds.json'), loadPackage('official-cast.json'), loadPackage('official-relationships.json'), loadPackage('official-expeditions.json'), loadPackage('official-collection.json')])
+  .then(async ([base, social, avatar, guild, operations, art, expressions, backgrounds, cast, relationships, expeditions, collection]) => {
     const store = await openContentStore(window.indexedDB, planImport(emptyLibrary(), base).next);
     await store.seed(social);
     await store.seed(avatar);
@@ -85,7 +85,8 @@ const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('dem
     await store.seed(backgrounds, { checkpoint: false });
     await store.seed(cast, { checkpoint: false, replaceStock: [...base.entries, ...social.entries, ...guild.entries, ...art.entries] });
     await store.seed(relationships, { checkpoint: false });
-    contentLibrary = await store.seed(expeditions, { checkpoint: false });
+    await store.seed(expeditions, { checkpoint: false });
+    contentLibrary = await store.seed(collection, { checkpoint: false, replaceStock: expeditions.entries });
     return store;
   }).catch(() => null);
 const startupIndex = Promise.resolve().then(() =>
@@ -457,6 +458,7 @@ async function update(action, id) {
         }
         return true;
       }, undefined, { reason: '筋トレ完了', source: 'workout' })) return;
+      if (meets({ op: 'best' }, snapshot.state)) notify('自己ベストを更新しました。今日の記録を保存しました。');
       guide.stop();
       tab = 'コレクション';
       break;

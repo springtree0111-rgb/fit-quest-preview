@@ -312,6 +312,7 @@ export function resolveAdventure(state, runId, choiceId, now = Date.now(), force
   if (event) rpg.events[event.id] = getKey(rpg.events, event.id, 0) + 1;
   rpg.history.push({
     id: run.id, area: run.area, name: run.name, companion: run.companion, date: dateAt(now), finishedAt: now,
+    ...(run.boss && { boss: run.boss }),
     won, first, event: Boolean(event), eventId: event?.id ?? null, claimed: null, rarity: drop?.rarity ?? null, logs,
     prize: won ? joinPrizes(run.base, first && run.first, choice?.prize, success && event.prize, drop?.prize) : zeroPrize(),
     bondCap: run.bondCap, affinity: run.affinity, bondStep: run.bondStep,

@@ -1,0 +1,1818 @@
+{
+  "format": "fitquest-content",
+  "schemaVersion": 1,
+  "id": "official-collection",
+  "version": "1.0.0",
+  "app": {
+    "min": "1.0.0",
+    "max": "1.0.0"
+  },
+  "entries": [
+    {
+      "id": "collection-art-armor",
+      "type": "media",
+      "name": "公式コレクション画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-art-boxer",
+      "type": "media",
+      "name": "公式コレクション画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-art-casual",
+      "type": "media",
+      "name": "公式コレクション画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-art-compression",
+      "type": "media",
+      "name": "公式コレクション画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-art-date",
+      "type": "media",
+      "name": "公式コレクション画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-art-gym",
+      "type": "media",
+      "name": "公式コレクション画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-art-heavy",
+      "type": "media",
+      "name": "公式コレクション画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-art-lantern",
+      "type": "media",
+      "name": "公式コレクション画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-art-light",
+      "type": "media",
+      "name": "公式コレクション画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-art-lounge",
+      "type": "media",
+      "name": "公式コレクション画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-art-pair",
+      "type": "media",
+      "name": "公式コレクション画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-art-picnic",
+      "type": "media",
+      "name": "公式コレクション画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-art-slime",
+      "type": "media",
+      "name": "公式コレクション画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-art-supply",
+      "type": "media",
+      "name": "公式コレクション画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-art-swim",
+      "type": "media",
+      "name": "公式コレクション画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-art-trainer-gym",
+      "type": "media",
+      "name": "公式コレクション画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-art-winter",
+      "type": "media",
+      "name": "公式コレクション画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-art-self-base",
+      "type": "media",
+      "name": "公式コレクション画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-self-self-base",
+      "type": "outfit",
+      "name": "ネイビーのスポーツブリーフ",
+      "data": {
+        "wardrobe": {
+          "target": "self",
+          "category": "スポーツ",
+          "gameBase": true,
+          "price": 0,
+          "images": [
+            {
+              "view": "front",
+              "method": "full",
+              "asset": "collection-art-self-base",
+              "level": 0
+            }
+          ]
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-self-boxer",
+      "type": "outfit",
+      "name": "チャコールのボクサーパンツ",
+      "data": {
+        "wardrobe": {
+          "target": "self",
+          "category": "インナー",
+          "gameBase": true,
+          "price": 0,
+          "images": [
+            {
+              "view": "front",
+              "method": "full",
+              "asset": "collection-art-boxer",
+              "level": 0
+            }
+          ]
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-self-gym",
+      "type": "outfit",
+      "name": "タンクトップとトレーニングパンツ",
+      "data": {
+        "wardrobe": {
+          "target": "self",
+          "category": "スポーツ",
+          "gameBase": true,
+          "price": 0,
+          "images": [
+            {
+              "view": "front",
+              "method": "full",
+              "asset": "collection-art-gym",
+              "level": 0
+            }
+          ]
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-self-compression",
+      "type": "outfit",
+      "name": "コンプレッションセット",
+      "data": {
+        "wardrobe": {
+          "target": "self",
+          "category": "スポーツ",
+          "gameBase": true,
+          "price": 45,
+          "images": [
+            {
+              "view": "front",
+              "method": "full",
+              "asset": "collection-art-compression",
+              "level": 0
+            }
+          ]
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-self-casual",
+      "type": "outfit",
+      "name": "セージ色のオーバーシャツ",
+      "data": {
+        "wardrobe": {
+          "target": "self",
+          "category": "私服",
+          "gameBase": true,
+          "price": 55,
+          "images": [
+            {
+              "view": "front",
+              "method": "full",
+              "asset": "collection-art-casual",
+              "level": 0
+            }
+          ]
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-self-date",
+      "type": "outfit",
+      "name": "ボルドーのデートシャツ",
+      "data": {
+        "wardrobe": {
+          "target": "self",
+          "category": "デート",
+          "gameBase": true,
+          "price": 75,
+          "images": [
+            {
+              "view": "front",
+              "method": "full",
+              "asset": "collection-art-date",
+              "level": 0
+            }
+          ]
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-self-lounge",
+      "type": "outfit",
+      "name": "スレート色のルームウェア",
+      "data": {
+        "wardrobe": {
+          "target": "self",
+          "category": "ルームウェア",
+          "gameBase": true,
+          "price": 45,
+          "images": [
+            {
+              "view": "front",
+              "method": "full",
+              "asset": "collection-art-lounge",
+              "level": 0
+            }
+          ]
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-self-swim",
+      "type": "outfit",
+      "name": "ティールのボードショーツ",
+      "data": {
+        "wardrobe": {
+          "target": "self",
+          "category": "水着",
+          "gameBase": true,
+          "price": 60,
+          "images": [
+            {
+              "view": "front",
+              "method": "full",
+              "asset": "collection-art-swim",
+              "level": 0
+            }
+          ]
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-self-armor",
+      "type": "outfit",
+      "name": "森歩きの冒険者服",
+      "data": {
+        "wardrobe": {
+          "target": "self",
+          "category": "RPG",
+          "gameBase": true,
+          "price": 80,
+          "images": [
+            {
+              "view": "front",
+              "method": "full",
+              "asset": "collection-art-armor",
+              "level": 0
+            }
+          ]
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-self-light",
+      "type": "outfit",
+      "name": "見張りの軽装",
+      "data": {
+        "wardrobe": {
+          "target": "self",
+          "category": "RPG",
+          "gameBase": true,
+          "price": 100,
+          "images": [
+            {
+              "view": "front",
+              "method": "full",
+              "asset": "collection-art-light",
+              "level": 0
+            }
+          ]
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-self-heavy",
+      "type": "outfit",
+      "name": "鋼の重装備",
+      "data": {
+        "wardrobe": {
+          "target": "self",
+          "category": "RPG",
+          "gameBase": true,
+          "price": 140,
+          "images": [
+            {
+              "view": "front",
+              "method": "full",
+              "asset": "collection-art-heavy",
+              "level": 0
+            }
+          ]
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-self-winter",
+      "type": "outfit",
+      "name": "冬の街歩きコート",
+      "data": {
+        "wardrobe": {
+          "target": "self",
+          "category": "季節",
+          "gameBase": true,
+          "price": 75,
+          "images": [
+            {
+              "view": "front",
+              "method": "full",
+              "asset": "collection-art-winter",
+              "level": 0
+            }
+          ]
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-cast-outfit-1",
+      "type": "outfit",
+      "name": "黒のジムウェア",
+      "data": {
+        "character": "demo-character",
+        "managed": true,
+        "wardrobe": {
+          "target": "character",
+          "character": "demo-character",
+          "category": "トレーニング",
+          "images": [
+            {
+              "view": "front",
+              "method": "full",
+              "asset": "collection-art-trainer-gym"
+            }
+          ]
+        }
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-cg-pair",
+      "type": "illustration",
+      "name": "並んで休む帰り道",
+      "data": {
+        "character": "demo-character",
+        "asset": "collection-art-pair",
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-cast-story-1",
+      "type": "scenario",
+      "name": "次はコーヒーから",
+      "data": {
+        "character": "demo-character",
+        "autoDiscover": true,
+        "rewards": [
+          "collection-cast-outfit-1",
+          "collection-cg-pair"
+        ],
+        "scenes": [
+          {
+            "id": "scene-1",
+            "text": "「記録を終えたら、もう今日の追加メニューはなし。今からは二人で休む時間にしよう」",
+            "background": "official-background-cafe",
+            "transition": "fade",
+            "speaker": "demo-character"
+          },
+          {
+            "id": "scene-2",
+            "text": "帰り道のベンチに並ぶと、彼がカップを持ち直した。「次の休みも会いたい。今度はコーヒーから始めないか」",
+            "background": "official-background-cafe",
+            "transition": "fade",
+            "speaker": "demo-character",
+            "illustration": "collection-cg-pair"
+          }
+        ]
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "demo-character"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "demo-character",
+            "min": 12
+          },
+          {
+            "op": "read",
+            "id": "official-trainer-story"
+          },
+          {
+            "op": "trainingDays",
+            "min": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "collection-cast-outfit-2",
+      "type": "outfit",
+      "name": "外出の定番服",
+      "data": {
+        "character": "sample-gym-b",
+        "managed": true,
+        "wardrobe": {
+          "target": "character",
+          "character": "sample-gym-b",
+          "category": "私服",
+          "images": [
+            {
+              "view": "front",
+              "method": "full",
+              "asset": "cast-b-base"
+            }
+          ]
+        }
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-cast-story-2",
+      "type": "scenario",
+      "name": "しおりを挟んで",
+      "data": {
+        "character": "sample-gym-b",
+        "autoDiscover": true,
+        "rewards": [
+          "collection-cast-outfit-2"
+        ],
+        "scenes": [
+          {
+            "id": "scene-1",
+            "text": "会う場所を決める代わりに、気になった道を互いの地図へ一つずつ書いた。",
+            "background": "official-background-cafe",
+            "transition": "fade",
+            "speaker": "sample-gym-b"
+          },
+          {
+            "id": "scene-2",
+            "text": "「今日はここにしおりを。次も、ご一緒できるとうれしいです」",
+            "background": "official-background-cafe",
+            "transition": "fade",
+            "speaker": "sample-gym-b"
+          }
+        ]
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-b"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-b",
+            "min": 12
+          },
+          {
+            "op": "read",
+            "id": "official-b-story"
+          }
+        ]
+      }
+    },
+    {
+      "id": "collection-cast-outfit-3",
+      "type": "outfit",
+      "name": "休日の普段着",
+      "data": {
+        "character": "sample-gym-c",
+        "managed": true,
+        "wardrobe": {
+          "target": "character",
+          "character": "sample-gym-c",
+          "category": "私服",
+          "images": [
+            {
+              "view": "front",
+              "method": "full",
+              "asset": "cast-c-base"
+            }
+          ]
+        }
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-cast-story-3",
+      "type": "scenario",
+      "name": "休む方にも一票",
+      "data": {
+        "character": "sample-gym-c",
+        "autoDiscover": true,
+        "rewards": [
+          "collection-cast-outfit-3"
+        ],
+        "scenes": [
+          {
+            "id": "scene-1",
+            "text": "彼は休憩所で二つ並んだ椅子の片方を引いた。帰り道は、座ってから決めてもいいらしい。",
+            "background": "official-background-room",
+            "transition": "fade",
+            "speaker": "sample-gym-c"
+          },
+          {
+            "id": "scene-2",
+            "text": "「話したい気分なら聞くし、黙っててもいい。それで会えるなら、次も誘うよ」",
+            "background": "official-background-room",
+            "transition": "fade",
+            "speaker": "sample-gym-c"
+          }
+        ]
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-c"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-c",
+            "min": 12
+          },
+          {
+            "op": "read",
+            "id": "official-c-story"
+          }
+        ]
+      }
+    },
+    {
+      "id": "collection-cast-outfit-4",
+      "type": "outfit",
+      "name": "窓辺で過ごす普段着",
+      "data": {
+        "character": "sample-gym-d",
+        "managed": true,
+        "wardrobe": {
+          "target": "character",
+          "character": "sample-gym-d",
+          "category": "私服",
+          "images": [
+            {
+              "view": "front",
+              "method": "full",
+              "asset": "cast-d-base"
+            }
+          ]
+        }
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-cast-story-4",
+      "type": "scenario",
+      "name": "窓辺から見える灯り",
+      "data": {
+        "character": "sample-gym-d",
+        "autoDiscover": true,
+        "rewards": [
+          "collection-cast-outfit-4"
+        ],
+        "scenes": [
+          {
+            "id": "scene-1",
+            "text": "彼が窓辺で手を止め、「帰る時間は決めておきましょう」と静かに提案してくれた。",
+            "background": "official-background-room",
+            "transition": "fade",
+            "speaker": "sample-gym-d"
+          },
+          {
+            "id": "scene-2",
+            "text": "「残りの時間は、君と話したいことに使いたいんです」",
+            "background": "official-background-room",
+            "transition": "fade",
+            "speaker": "sample-gym-d"
+          }
+        ]
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "all",
+        "conditions": [
+          {
+            "op": "met",
+            "id": "sample-gym-d"
+          },
+          {
+            "op": "characterAffinity",
+            "id": "sample-gym-d",
+            "min": 12
+          },
+          {
+            "op": "read",
+            "id": "official-d-story"
+          }
+        ]
+      }
+    },
+    {
+      "id": "collection-backdrop-lantern",
+      "type": "background",
+      "name": "季節イベントの背景",
+      "data": {
+        "asset": "collection-art-lantern"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-backdrop-picnic",
+      "type": "background",
+      "name": "季節イベントの背景",
+      "data": {
+        "asset": "collection-art-picnic"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-festival-story-new-year",
+      "type": "scenario",
+      "name": "正月の寄り道",
+      "data": {
+        "managed": true,
+        "rewards": [],
+        "scenes": [
+          {
+            "id": "scene-1",
+            "text": "白い紙に書いたのは「帰ったら温かいものを飲む」だった。",
+            "background": "official-background-room",
+            "transition": "fade"
+          },
+          {
+            "id": "scene-2",
+            "text": "休む日の楽しみも書き足した。今年はそれを見ながら、自分の歩幅で始める。",
+            "background": "official-background-room",
+            "transition": "fade"
+          }
+        ]
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-token-new-year",
+      "type": "item",
+      "name": "正月の記念札",
+      "data": {
+        "rarity": "N",
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-festival-new-year",
+      "type": "festival",
+      "name": "正月",
+      "data": {
+        "startAt": "2025-12-31T15:00:00Z",
+        "endAt": "2026-01-10T15:00:00Z",
+        "world": "real",
+        "afterPolicy": "annual",
+        "links": [
+          "collection-festival-story-new-year"
+        ],
+        "stages": [
+          {
+            "id": "visit",
+            "label": "寄り道の記念",
+            "goal": {
+              "op": "all",
+              "conditions": []
+            },
+            "prize": {
+              "pt": 8,
+              "items": [
+                "collection-festival-story-new-year",
+                "collection-token-new-year"
+              ]
+            }
+          }
+        ]
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-festival-story-valentine",
+      "type": "scenario",
+      "name": "バレンタインの寄り道",
+      "data": {
+        "managed": true,
+        "rewards": [],
+        "scenes": [
+          {
+            "id": "scene-1",
+            "text": "カウンターに、分け合える小さな焼き菓子が並ぶ。好きな味を先に選んだ。",
+            "background": "collection-backdrop-lantern",
+            "transition": "fade"
+          },
+          {
+            "id": "scene-2",
+            "text": "残りは持ち帰りにする。次に会う口実は、案外こんな小さな箱に入る。",
+            "background": "collection-backdrop-lantern",
+            "transition": "fade"
+          }
+        ]
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-token-valentine",
+      "type": "item",
+      "name": "バレンタインの記念札",
+      "data": {
+        "rarity": "N",
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-festival-valentine",
+      "type": "festival",
+      "name": "バレンタイン",
+      "data": {
+        "startAt": "2026-02-08T15:00:00Z",
+        "endAt": "2026-02-17T15:00:00Z",
+        "world": "real",
+        "afterPolicy": "annual",
+        "links": [
+          "collection-festival-story-valentine"
+        ],
+        "stages": [
+          {
+            "id": "visit",
+            "label": "寄り道の記念",
+            "goal": {
+              "op": "all",
+              "conditions": []
+            },
+            "prize": {
+              "pt": 8,
+              "items": [
+                "collection-festival-story-valentine",
+                "collection-token-valentine"
+              ]
+            }
+          }
+        ]
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-cg-spring",
+      "type": "illustration",
+      "name": "春のお花見の風景",
+      "data": {
+        "asset": "collection-art-picnic",
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-festival-story-spring",
+      "type": "scenario",
+      "name": "春のお花見の寄り道",
+      "data": {
+        "managed": true,
+        "rewards": [
+          "collection-cg-spring"
+        ],
+        "scenes": [
+          {
+            "id": "scene-1",
+            "text": "歩道に落ちた花びらが、花の見頃を教えてくれた。静かな道を選ぶ。",
+            "background": "collection-backdrop-picnic",
+            "transition": "fade"
+          },
+          {
+            "id": "scene-2",
+            "text": "飲み物を分け、来年も空いている道を覚えておこうと思った。",
+            "background": "collection-backdrop-picnic",
+            "transition": "fade",
+            "illustration": "collection-cg-spring"
+          }
+        ]
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-token-spring",
+      "type": "item",
+      "name": "春のお花見の記念札",
+      "data": {
+        "rarity": "N",
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-festival-spring",
+      "type": "festival",
+      "name": "春のお花見",
+      "data": {
+        "startAt": "2026-03-23T15:00:00Z",
+        "endAt": "2026-04-14T15:00:00Z",
+        "world": "real",
+        "afterPolicy": "annual",
+        "links": [
+          "collection-festival-story-spring"
+        ],
+        "stages": [
+          {
+            "id": "visit",
+            "label": "寄り道の記念",
+            "goal": {
+              "op": "all",
+              "conditions": []
+            },
+            "prize": {
+              "pt": 8,
+              "items": [
+                "collection-festival-story-spring",
+                "collection-token-spring"
+              ]
+            }
+          }
+        ]
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-festival-story-summer",
+      "type": "scenario",
+      "name": "夏の海水浴の寄り道",
+      "data": {
+        "managed": true,
+        "rewards": [],
+        "scenes": [
+          {
+            "id": "scene-1",
+            "text": "海辺では風が先に夏を知らせてくる。飲み物を日陰に置いて、人が減るのを待った。",
+            "background": "exp-bg-beacon",
+            "transition": "fade"
+          },
+          {
+            "id": "scene-2",
+            "text": "涼しくなってから海沿いを歩く。それだけで十分な一日になる。",
+            "background": "exp-bg-beacon",
+            "transition": "fade"
+          }
+        ]
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-token-summer",
+      "type": "item",
+      "name": "夏の海水浴の記念札",
+      "data": {
+        "rarity": "N",
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-festival-summer",
+      "type": "festival",
+      "name": "夏の海水浴",
+      "data": {
+        "startAt": "2026-07-19T15:00:00Z",
+        "endAt": "2026-08-15T15:00:00Z",
+        "world": "real",
+        "afterPolicy": "annual",
+        "links": [
+          "collection-festival-story-summer"
+        ],
+        "stages": [
+          {
+            "id": "visit",
+            "label": "寄り道の記念",
+            "goal": {
+              "op": "all",
+              "conditions": []
+            },
+            "prize": {
+              "pt": 8,
+              "items": [
+                "collection-festival-story-summer",
+                "collection-token-summer"
+              ]
+            }
+          }
+        ]
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-festival-story-autumn",
+      "type": "scenario",
+      "name": "秋の紅葉の寄り道",
+      "data": {
+        "managed": true,
+        "rewards": [],
+        "scenes": [
+          {
+            "id": "scene-1",
+            "text": "木陰を抜けるたび、落ち葉の色が少し変わる。立ち止まりやすい道をたどった。",
+            "background": "exp-bg-ridge",
+            "transition": "fade"
+          },
+          {
+            "id": "scene-2",
+            "text": "帰りの坂はゆっくり降りる。拾った一枚を今日のしおりにした。",
+            "background": "exp-bg-ridge",
+            "transition": "fade"
+          }
+        ]
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-token-autumn",
+      "type": "item",
+      "name": "秋の紅葉の記念札",
+      "data": {
+        "rarity": "N",
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-festival-autumn",
+      "type": "festival",
+      "name": "秋の紅葉",
+      "data": {
+        "startAt": "2026-10-10T15:00:00Z",
+        "endAt": "2026-10-24T15:00:00Z",
+        "world": "real",
+        "afterPolicy": "annual",
+        "links": [
+          "collection-festival-story-autumn"
+        ],
+        "stages": [
+          {
+            "id": "visit",
+            "label": "寄り道の記念",
+            "goal": {
+              "op": "all",
+              "conditions": []
+            },
+            "prize": {
+              "pt": 8,
+              "items": [
+                "collection-festival-story-autumn",
+                "collection-token-autumn"
+              ]
+            }
+          }
+        ]
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-festival-story-halloween",
+      "type": "scenario",
+      "name": "ハロウィンの寄り道",
+      "data": {
+        "managed": true,
+        "rewards": [],
+        "scenes": [
+          {
+            "id": "scene-1",
+            "text": "受付のかぼちゃには、いつもの案内札と同じ短い地図が付いていた。",
+            "background": "official-background-guild",
+            "transition": "fade"
+          },
+          {
+            "id": "scene-2",
+            "text": "近道は明日に残し、お菓子を一つ選んで灯りのある入口から帰った。",
+            "background": "official-background-guild",
+            "transition": "fade"
+          }
+        ]
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-token-halloween",
+      "type": "item",
+      "name": "ハロウィンの記念札",
+      "data": {
+        "rarity": "N",
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-festival-halloween",
+      "type": "festival",
+      "name": "ハロウィン",
+      "data": {
+        "startAt": "2026-10-24T15:00:00Z",
+        "endAt": "2026-11-02T15:00:00Z",
+        "world": "fantasy",
+        "afterPolicy": "annual",
+        "links": [
+          "collection-festival-story-halloween"
+        ],
+        "stages": [
+          {
+            "id": "visit",
+            "label": "寄り道の記念",
+            "goal": {
+              "op": "all",
+              "conditions": []
+            },
+            "prize": {
+              "pt": 8,
+              "items": [
+                "collection-festival-story-halloween",
+                "collection-token-halloween"
+              ]
+            }
+          }
+        ]
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-cg-christmas",
+      "type": "illustration",
+      "name": "クリスマスの風景",
+      "data": {
+        "asset": "collection-art-lantern",
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-festival-story-christmas",
+      "type": "scenario",
+      "name": "クリスマスの寄り道",
+      "data": {
+        "managed": true,
+        "rewards": [
+          "collection-cg-christmas"
+        ],
+        "scenes": [
+          {
+            "id": "scene-1",
+            "text": "窓辺に灯りがともる。通りを一周するつもりが、席が空いたので足を止めた。",
+            "background": "collection-backdrop-lantern",
+            "transition": "fade"
+          },
+          {
+            "id": "scene-2",
+            "text": "飲み終わるまで予定を決めない。そんな時間を今年の贈り物にした。",
+            "background": "collection-backdrop-lantern",
+            "transition": "fade",
+            "illustration": "collection-cg-christmas"
+          }
+        ]
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-token-christmas",
+      "type": "item",
+      "name": "クリスマスの記念札",
+      "data": {
+        "rarity": "N",
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-festival-christmas",
+      "type": "festival",
+      "name": "クリスマス",
+      "data": {
+        "startAt": "2026-12-14T15:00:00Z",
+        "endAt": "2026-12-29T15:00:00Z",
+        "world": "real",
+        "afterPolicy": "annual",
+        "links": [
+          "collection-festival-story-christmas"
+        ],
+        "stages": [
+          {
+            "id": "visit",
+            "label": "寄り道の記念",
+            "goal": {
+              "op": "all",
+              "conditions": []
+            },
+            "prize": {
+              "pt": 8,
+              "items": [
+                "collection-festival-story-christmas",
+                "collection-token-christmas",
+                "collection-self-winter"
+              ]
+            }
+          }
+        ]
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-festival-story-birthday",
+      "type": "scenario",
+      "name": "誕生日の寄り道",
+      "data": {
+        "managed": true,
+        "rewards": [],
+        "scenes": [
+          {
+            "id": "scene-1",
+            "text": "今日は自分を急かさず、寄り道を一つ選ぶ日。いつもと違う席に座ってみた。",
+            "background": "official-background-cafe",
+            "transition": "fade"
+          },
+          {
+            "id": "scene-2",
+            "text": "休みたいという答えも、ちゃんと自分への贈り物になる。",
+            "background": "official-background-cafe",
+            "transition": "fade"
+          }
+        ]
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-token-birthday",
+      "type": "item",
+      "name": "誕生日の記念札",
+      "data": {
+        "rarity": "N",
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-festival-birthday",
+      "type": "festival",
+      "name": "誕生日",
+      "data": {
+        "startAt": "2025-12-31T15:00:00Z",
+        "endAt": "2026-01-07T15:00:00Z",
+        "world": "real",
+        "afterPolicy": "annual",
+        "links": [
+          "collection-festival-story-birthday"
+        ],
+        "stages": [
+          {
+            "id": "visit",
+            "label": "寄り道の記念",
+            "goal": {
+              "op": "all",
+              "conditions": []
+            },
+            "prize": {
+              "pt": 8,
+              "items": [
+                "collection-festival-story-birthday",
+                "collection-token-birthday"
+              ]
+            }
+          }
+        ],
+        "birthday": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-canal-enemy-2",
+      "type": "monster",
+      "name": "水たまりの精霊",
+      "data": {
+        "stats": {
+          "STR": 2,
+          "VIT": 3,
+          "AGI": 2,
+          "DEF": 2,
+          "STA": 2
+        },
+        "asset": "collection-art-slime"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "exp-supply-1",
+      "type": "item",
+      "name": "塩レモン水",
+      "data": {
+        "rarity": "N",
+        "supply": {
+          "STR": 2
+        },
+        "duplicate": "stack",
+        "asset": "collection-art-supply"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-fieldbook-canal-start",
+      "type": "item",
+      "name": "水路の観察帳",
+      "data": {
+        "rarity": "R",
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-fieldbook-canal-start-goal",
+      "type": "quest",
+      "name": "水路の観察帳",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "any",
+            "conditions": [
+              {
+                "op": "eventSeen",
+                "id": "exp-canal-event-1"
+              },
+              {
+                "op": "eventSeen",
+                "id": "exp-canal-event-2"
+              },
+              {
+                "op": "eventSeen",
+                "id": "exp-canal-event-3"
+              }
+            ]
+          },
+          "prize": {
+            "items": [
+              "collection-fieldbook-canal-start"
+            ]
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-fieldbook-canal-complete",
+      "type": "title",
+      "name": "水路の観察帳・追記済み",
+      "data": {
+        "rarity": "R",
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-fieldbook-canal-complete-goal",
+      "type": "quest",
+      "name": "水路の観察帳・追記済み",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "all",
+            "conditions": [
+              {
+                "op": "eventSeen",
+                "id": "exp-canal-event-1"
+              },
+              {
+                "op": "eventSeen",
+                "id": "exp-canal-event-2"
+              },
+              {
+                "op": "eventSeen",
+                "id": "exp-canal-event-3"
+              }
+            ]
+          },
+          "prize": {
+            "items": [
+              "collection-fieldbook-canal-complete"
+            ]
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-fieldbook-ridge-start",
+      "type": "item",
+      "name": "尾根の観察帳",
+      "data": {
+        "rarity": "R",
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-fieldbook-ridge-start-goal",
+      "type": "quest",
+      "name": "尾根の観察帳",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "any",
+            "conditions": [
+              {
+                "op": "eventSeen",
+                "id": "exp-ridge-event-1"
+              },
+              {
+                "op": "eventSeen",
+                "id": "exp-ridge-event-2"
+              },
+              {
+                "op": "eventSeen",
+                "id": "exp-ridge-event-3"
+              }
+            ]
+          },
+          "prize": {
+            "items": [
+              "collection-fieldbook-ridge-start"
+            ]
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-fieldbook-ridge-complete",
+      "type": "title",
+      "name": "尾根の観察帳・追記済み",
+      "data": {
+        "rarity": "R",
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-fieldbook-ridge-complete-goal",
+      "type": "quest",
+      "name": "尾根の観察帳・追記済み",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "all",
+            "conditions": [
+              {
+                "op": "eventSeen",
+                "id": "exp-ridge-event-1"
+              },
+              {
+                "op": "eventSeen",
+                "id": "exp-ridge-event-2"
+              },
+              {
+                "op": "eventSeen",
+                "id": "exp-ridge-event-3"
+              }
+            ]
+          },
+          "prize": {
+            "items": [
+              "collection-fieldbook-ridge-complete"
+            ]
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-fieldbook-archive-start",
+      "type": "item",
+      "name": "書庫の観察帳",
+      "data": {
+        "rarity": "R",
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-fieldbook-archive-start-goal",
+      "type": "quest",
+      "name": "書庫の観察帳",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "any",
+            "conditions": [
+              {
+                "op": "eventSeen",
+                "id": "exp-archive-event-1"
+              },
+              {
+                "op": "eventSeen",
+                "id": "exp-archive-event-2"
+              },
+              {
+                "op": "eventSeen",
+                "id": "exp-archive-event-3"
+              }
+            ]
+          },
+          "prize": {
+            "items": [
+              "collection-fieldbook-archive-start"
+            ]
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-fieldbook-archive-complete",
+      "type": "title",
+      "name": "書庫の観察帳・追記済み",
+      "data": {
+        "rarity": "R",
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-fieldbook-archive-complete-goal",
+      "type": "quest",
+      "name": "書庫の観察帳・追記済み",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "all",
+            "conditions": [
+              {
+                "op": "eventSeen",
+                "id": "exp-archive-event-1"
+              },
+              {
+                "op": "eventSeen",
+                "id": "exp-archive-event-2"
+              },
+              {
+                "op": "eventSeen",
+                "id": "exp-archive-event-3"
+              }
+            ]
+          },
+          "prize": {
+            "items": [
+              "collection-fieldbook-archive-complete"
+            ]
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-fieldbook-beacon-start",
+      "type": "item",
+      "name": "灯台の観察帳",
+      "data": {
+        "rarity": "R",
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-fieldbook-beacon-start-goal",
+      "type": "quest",
+      "name": "灯台の観察帳",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "any",
+            "conditions": [
+              {
+                "op": "eventSeen",
+                "id": "exp-beacon-event-1"
+              },
+              {
+                "op": "eventSeen",
+                "id": "exp-beacon-event-2"
+              },
+              {
+                "op": "eventSeen",
+                "id": "exp-beacon-event-3"
+              }
+            ]
+          },
+          "prize": {
+            "items": [
+              "collection-fieldbook-beacon-start"
+            ]
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "collection-fieldbook-beacon-complete",
+      "type": "title",
+      "name": "灯台の観察帳・追記済み",
+      "data": {
+        "rarity": "R",
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "collection-fieldbook-beacon-complete-goal",
+      "type": "quest",
+      "name": "灯台の観察帳・追記済み",
+      "data": {
+        "quest": {
+          "pace": "permanent",
+          "goal": {
+            "op": "all",
+            "conditions": [
+              {
+                "op": "eventSeen",
+                "id": "exp-beacon-event-1"
+              },
+              {
+                "op": "eventSeen",
+                "id": "exp-beacon-event-2"
+              },
+              {
+                "op": "eventSeen",
+                "id": "exp-beacon-event-3"
+              }
+            ]
+          },
+          "prize": {
+            "items": [
+              "collection-fieldbook-beacon-complete"
+            ]
+          }
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    }
+  ]
+}

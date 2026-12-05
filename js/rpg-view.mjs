@@ -172,14 +172,17 @@ export function mountGuild(host, library, player, save, studio, lab) {
 
   function active(runState) {
     node('h3', '進行中 · ' + runState.name, panel);
-    media.show(panel, runState.background, allowedMedia);
-    media.show(panel, runState.enemyAsset, allowedMedia);
+    const stage = node('div', undefined, panel);
+    stage.className = 'rpg-encounter';
+    media.show(stage, runState.background, allowedMedia)?.classList.add('battle-background');
+    media.show(stage, runState.enemyAsset, allowedMedia);
     const privateMode = socialOf(player()).privacy;
     if (!privateMode) {
-      const artwork = runState.companion && media.character(panel, runState.companion, player(), 'battle',
+      const artwork = runState.companion && media.character(stage, runState.companion, player(), 'battle',
         allowedArt, [], {}, runState.portrait);
-      if (!artwork) media.show(panel, runState.portrait, allowedMedia);
+      if (!artwork) media.show(stage, runState.portrait, allowedMedia);
     }
+    if (!stage.children.length) stage.hidden = true;
     const time = node('p', undefined, panel);
     const action = (label, choice) => button(panel, label, () => run(draft => {
       const ok = resolveAdventure(draft, runState.id, choice, now(), lab ? forced : undefined);
@@ -215,6 +218,7 @@ export function mountGuild(host, library, player, save, studio, lab) {
   }
   function drawResult(parent, result) {
     const section = node('article', undefined, parent);
+    section.className = 'reward-card';
     node('h4', result.name + ' · ' + (result.won ? 'クリア' : '安全に撤退'), section);
     const log = node('details', undefined, section);
     node('summary', '戦闘・探索ログ', log);

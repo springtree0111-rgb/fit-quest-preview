@@ -1,4 +1,5 @@
 import { progressOf } from './conditions.mjs';
+import { commerceOf } from './commerce-state.mjs';
 import { socialOf } from './social-state.mjs';
 import { catalog, outfits, phases, programs } from './catalog.mjs';
 import { power, trainer } from './adventure.mjs';
@@ -19,6 +20,13 @@ function home(state) {
      <progress aria-label="${name}" max="500" value="${xp}"></progress>`).join('');
   const privacy = socialOf(state).privacy;
   return `<div class="home-layout"${privacy ? ' data-private="true"' : ''}>
+    <section class="home-entry">
+      <h2>${state.session ? 'トレーニングを再開' : '今日のトレーニング'}</h2>
+      <div class="home-quick">
+        ${button(state.session ? '筋トレに戻る' : '筋トレを始める', 'go', '筋トレ', 'primary')}
+        ${unopened ? button('未確認報酬 ' + unopened + '件', 'go', 'コレクション') : ''}
+      </div>
+    </section>
     <section class="hero">
       <div class="home-stage">
         <div class="stage-caption"><h2>${privacy ? 'トレーニング' : state.mode === 'game' ? 'ゲーム型アバター' : '現実型アバター'}</h2></div>
@@ -28,11 +36,8 @@ function home(state) {
     <div class="home-controls">
       <section class="home-training"><h2>トレーナーから</h2>
       <p>${state.visits ? '今日までの積み重ね、いい調子だな。' : '初めまして。まずは普段のメニューを登録しよう。'}</p>
-      <div class="home-quick">
-        ${button('筋トレを始める', 'go', '筋トレ', 'primary')}
-        ${button('未確認報酬 ' + unopened + '件', 'go', 'コレクション')}
-      </div>
-      <div id="operations-dashboard"></div></section>
+      <div id="operations-dashboard"></div>
+      </section>
       ${privacy ? '' : `<section class="home-display"><h2>表示設定</h2>
         ${button('現実型 / ゲーム型', 'mode')}${button('身体とアバター', 'go', '身体とアバター')}
         <div id="content-host" hidden></div></section>`}
@@ -45,9 +50,10 @@ function workoutOverview(state, limit) {
   const history = state.history.slice(-limit).reverse().map(entry =>
     `<p>${escape(entry.date)} ${escape(entry.program)} — ${entry.sets}セット</p>`).join('');
   return `<section><h2>プログラム選択</h2>
-    ${Object.keys(programs).map(name => button(name, 'start', name, 'primary')).join('')}</section>
-    <section><h2>実施履歴</h2>${history || '記録なし'}${state.history.length > limit ? button('さらに履歴を表示', 'historyMore') : ''}</section>
-    <section><h2>身体測定</h2>
+    <div class="program-grid">${Object.entries(programs).map(([name, ids]) => `<div>${button(name, 'start', name, 'primary')}<small>${ids.length}種目</small></div>`).join('')}</div>
+    <div class="workout-links"><a href="#workout-history">実施履歴へ</a><a href="#workout-measurements">身体測定へ</a></div></section>
+    <section id="workout-history"><h2>実施履歴</h2>${history || '記録なし'}${state.history.length > limit ? button('さらに履歴を表示', 'historyMore') : ''}</section>
+    <section id="workout-measurements"><h2>身体測定</h2>
     ${field('体重 kg', 'kg', '', 'step="0.1"')}
     ${field('体脂肪 %', 'fat', '', 'step="0.1"')}
     ${button('保存', 'measure')}${socialOf(state).privacy ? '' : button('詳しい身体管理', 'go', '身体とアバター')}</section>`;
@@ -60,14 +66,15 @@ function workoutExercise(state, id) {
   const tempo = state.tempo[id] ?? exercise.tempo;
   const tempoFields = phases.map((phase, index) => field(phase + '（秒）',
     `tempo-${id}-${index}`, tempo[index], `min="${TEMPO_MIN}" max="${TEMPO_MAX}" step="any"`)).join('');
-  return `<section><b>${exercise.name}</b><p>${exercise.muscle} ／ ${count} / ${planned} セット</p>
-    <small>前回：${previous.map(set => set.w + 'kg×' + set.r).join(' / ') || '記録なし'}</small>
-    <div class="row">
+  return `<section class="workout-exercise" id="exercise-${id}"><div class="workout-exercise-head">
+    <h3>${exercise.name}</h3><p>${exercise.muscle} ／ ${count} / ${planned} セット</p></div>
+    <small class="workout-previous">前回：${previous.map(set => set.w + 'kg×' + set.r).join(' / ') || '記録なし'}</small>
+    <div class="workout-set">
     ${field('kg', 'w' + id, next.w, 'min="0" step="any" inputmode="decimal"')}
     ${field('回', 'r' + id, next.r, 'min="1" inputmode="numeric"')}
     ${button('セット記録', 'record', id, 'primary')}</div>
     <small>推定1RM最高：${best === null ? '記録なし' : best.toFixed(2) + ' kg'}</small>
-    <div>${button('音声テンポ', 'tempo', id)}${button('フォームの注意', 'form', id)}
+    <div class="workout-tools">${button('音声テンポ', 'tempo', id)}${button('フォームの注意', 'form', id)}
     ${button('外す', 'remove', id)}</div>
     <details data-detail="tempo-${id}"><summary>テンポ設定</summary>${tempoFields}
     ${button('テンポを保存', 'saveTempo', id)}</details>
@@ -81,16 +88,17 @@ function workout(state, historyLimit) {
   const session = state.session;
   if (!session) return workoutOverview(state, historyLimit);
   const retained = session.sets.filter(set => !session.ids.includes(set.i)).length;
-  return `<section><h2>${escape(session.program)} — 実施中</h2>
-    <p>重量と回数は前回の各セットを引き継ぎます。追加セットも記録できます。</p>
+  return `<div class="workout-session"><section class="workout-session-head">
+    <h2>${escape(session.program)} — 実施中</h2>
+    <a href="#workout-end">種目追加・終了へ</a></section>
     ${session.ids.map(id => workoutExercise(state, id)).join('')}
-    <label>種目 <select id="add">${catalog.map(({ name }, id) =>
+    <section id="workout-end"><label>種目 <select id="add">${catalog.map(({ name }, id) =>
       `<option value="${id}">${name}</option>`).join('')}</select></label>
     ${button('追加', 'add')}
     <p>合計 ${session.sets.length}セット${retained ? '（外した種目の実績 ' + retained + 'セットを含む）' : ''}</p>
     <label>当日メモ<textarea id="daily">
 ${escape(session.note)}</textarea></label>
-    ${button('終了・報酬確定', 'finish', '', 'primary')}</section>`;
+    ${button('終了・報酬確定', 'finish', '', 'primary')}</section></div>`;
 }
 
 function exchange(state) {
@@ -154,7 +162,8 @@ export function render(state, tab, notice, preserveDetails = false, entries = []
     [...$('view').querySelectorAll('details[open]')].map(element => element.dataset.detail) : [];
   $('notice').textContent = notice;
   $('notice').hidden = !notice;
-  document.querySelector('main').dataset.screen = tab === 'ホーム' ? 'home' : 'other';
+  document.querySelector('main').dataset.screen = tab === 'ホーム' ? 'home' : tab === '筋トレ' && state?.session ? 'workout' : 'other';
+  document.body.dataset.theme = state ? commerceOf(state).settings.theme : 'standard';
   const encounter = state?.session?.encounter;
   const privacy = state && socialOf(state).privacy;
   const meeting = tab === '筋トレ' && encounter?.pending && !privacy;

@@ -19,6 +19,7 @@ export function mountNovel(host, library, entry, player, save, allow, close) {
   let musicId;
   const audioHost = node('div', undefined, host);
   const panel = node('div', undefined, host);
+  panel.className = 'novel-panel';
 
   function clearTimers() {
     clearInterval(textTimer);
@@ -56,6 +57,7 @@ export function mountNovel(host, library, entry, player, save, allow, close) {
 
   function draw() {
     clearTimers();
+    const hadFocus = panel.contains(document.activeElement) && document.activeElement.matches(':focus-visible');
     panel.replaceChildren();
     const scene = scenes[index];
     node('h3', entry.name, panel);
@@ -77,10 +79,18 @@ export function mountNovel(host, library, entry, player, save, allow, close) {
       }
     } else {
       const ids = [scene.expression, scene.pose, scene.portrait];
-      if (scene.speaker) media.character(stage, scene.speaker, player(), 'story', allow, ids, scene);
-      else media.show(stage, ids.find(Boolean), allow);
+      if (scene.speaker) {
+        media.character(stage, scene.speaker, player(), 'story', allow, ids, scene)?.element.classList.add('novel-sprite');
+      } else media.show(stage, ids.find(Boolean), allow)?.classList.add('novel-sprite');
     }
-    media.show(stage, scene.illustration, allow);
+    const illustration = media.show(stage, scene.illustration, allow);
+    if (illustration) {
+      illustration.classList.add('novel-cg');
+      stage.querySelectorAll('.novel-sprite').forEach(sprite => { sprite.hidden = true; });
+      illustration.addEventListener('error', () =>
+        stage.querySelectorAll('.novel-sprite').forEach(sprite => { sprite.hidden = false; }), { once: true });
+    }
+    if (!stage.children.length) stage.hidden = true;
     if (musicId !== scene.bgm) {
       musicId = scene.bgm;
       audioHost.replaceChildren();
@@ -90,12 +100,15 @@ export function mountNovel(host, library, entry, player, save, allow, close) {
     showTrack(effects, scene.sound);
     showTrack(effects, scene.voice);
     const speaker = media.resolve(scene.speaker);
-    if (speaker && allow(speaker)) node('p', speaker.name, panel);
-    node('small', `${index + 1} / ${scenes.length}`, panel);
+    const caption = node('div', undefined, panel);
+    caption.className = 'novel-speaker';
+    if (speaker && allow(speaker)) node('p', speaker.name, caption);
+    node('small', `${index + 1} / ${scenes.length}`, caption);
     const line = node('button', undefined, panel);
     line.type = 'button';
     line.className = 'novel-line';
     line.setAttribute('aria-label', '台詞を進める');
+    if (hadFocus) line.focus({ preventScroll: true });
     const chars = Array.from(scene.text);
     let shown = 0;
     const delay = socialOf(player()).speed;
@@ -112,24 +125,28 @@ export function mountNovel(host, library, entry, player, save, allow, close) {
       if (shown >= chars.length) reveal();
     }, delay);
     line.addEventListener('click', () => fullText ? move(index + 1) : reveal());
+    const controls = node('div', undefined, panel);
+    controls.className = 'novel-controls';
     // 既存シナリオの分岐データは引き続き利用できる。
     for (const choice of scene.choices ?? []) {
-      if (meets(choice.unlock, player(), entry.id)) button(panel, choice.label, () => move(scenes.findIndex(item => item.id === choice.next)));
+      if (meets(choice.unlock, player(), entry.id)) button(controls, choice.label, () => move(scenes.findIndex(item => item.id === choice.next)));
     }
-    if (allowed(scenes[index + 1])) button(panel, '次へ', () => move(index + 1));
-    else if (index + 1 < scenes.length) node('p', '次のシーンは未解放です。', panel);
-    else button(panel, '読み終える', () => persist(async () => {
+    if (allowed(scenes[index + 1])) button(controls, '次へ', () => move(index + 1));
+    else if (index + 1 < scenes.length) node('p', '次のシーンは未解放です。', controls);
+    else button(controls, '読み終える', () => persist(async () => {
       if (await save(draft => meets(scene.unlock, draft, entry.id) && finishScenario(library.entries, draft, entry), { reason: 'シナリオ読了', ref: entry.id, source: 'interaction' }) && !disposed) {
         close('シナリオを読み終えました。');
       }
     }));
-    const autoplay = button(panel, auto ? 'オート停止' : 'オート再生', () => {
+    const autoplay = button(controls, auto ? 'オート停止' : 'オート再生', () => {
       auto = !auto;
       autoplay.textContent = auto ? 'オート停止' : 'オート再生';
+      autoplay.setAttribute('aria-pressed', String(auto));
       clearTimeout(autoTimer);
       if (auto && fullText && allowed(scenes[index + 1])) autoTimer = setTimeout(() => move(index + 1), 1600);
     });
-    button(panel, 'スキップ', () => {
+    autoplay.setAttribute('aria-pressed', String(auto));
+    button(controls, 'スキップ', () => {
       let next = index;
       while (allowed(scenes[next + 1])) next++;
       if (next > index) move(next); else reveal();

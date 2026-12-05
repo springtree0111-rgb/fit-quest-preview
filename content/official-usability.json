@@ -1,0 +1,73 @@
+{
+  "format": "fitquest-content",
+  "schemaVersion": 1,
+  "id": "official-usability",
+  "version": "1.0.0",
+  "app": {
+    "min": "1.0.0",
+    "max": "1.0.0"
+  },
+  "entries": [
+    {
+      "id": "collection-art-gym-side",
+      "type": "media",
+      "name": "トレーニング衣装の側面",
+      "visibility": "public",
+      "enabled": true,
+      "data": {
+        "mime": "image/webp",
+        "scope": "public",
+        "availability": "pending",
+        "linkedOnly": true
+      }
+    },
+    {
+      "id": "collection-art-gym-back",
+      "type": "media",
+      "name": "トレーニング衣装の背面",
+      "visibility": "public",
+      "enabled": true,
+      "data": {
+        "mime": "image/webp",
+        "scope": "public",
+        "availability": "pending",
+        "linkedOnly": true
+      }
+    },
+    {
+      "id": "collection-self-gym",
+      "type": "outfit",
+      "name": "タンクトップとトレーニングパンツ",
+      "data": {
+        "wardrobe": {
+          "target": "self",
+          "category": "スポーツ",
+          "gameBase": true,
+          "price": 0,
+          "images": [
+            {
+              "view": "front",
+              "method": "full",
+              "asset": "collection-art-gym",
+              "level": 0
+            },
+            {
+              "view": "side",
+              "method": "full",
+              "asset": "collection-art-gym-side",
+              "level": 0
+            },
+            {
+              "view": "back",
+              "method": "full",
+              "asset": "collection-art-gym-back",
+              "level": 0
+            }
+          ]
+        }
+      },
+      "visibility": "public",
+      "enabled": true
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import { commerce, commerceOf, transact } from './commerce-state.mjs';
-import { progressOf } from './conditions.mjs';
-import { dayStart, gameDay, inWindow, weekStart } from './game-clock.mjs';
+import { day, progressOf } from './conditions.mjs';
+import { addDays, dayStart, gameDay, inWindow, weekStart } from './game-clock.mjs';
 import { applyPrize, checkRpg, drawReward, freezePrize, ownsPrize } from './rpg-adventure.mjs';
 import { questCheck } from './rpg-quests.mjs';
 import { getKey, writableRpg } from './rpg-state.mjs';
@@ -11,6 +11,8 @@ export const lookup = (entries, id) => entries.find(entry => entry.id === id && 
 
 export function visibility(entries, entry, state, now = Date.now()) {
   if (!entry || !isEnabled(entry)) return 'hidden';
+  if (entry.type === 'festival' && entry.data.birthday &&
+      (socialOf(state).privacy || !commerceOf(state).settings.birthday)) return 'hidden';
   const character = entry.type === 'character' ? entry.id : entry.data.character ?? entry.data.wardrobe?.character;
   if (character && !personOf(state, character).met) return 'hidden';
   if (socialOf(state).privacy && (character || entry.data.romantic ||
@@ -96,8 +98,18 @@ export function sealRewards(entries, state, source, now = Date.now(), roll = Mat
   return changed;
 }
 
-export function festivalWindow(event, now) {
+export function festivalWindow(event, now, state) {
   const d = event.data;
+  const birthday = d.birthday && state && commerceOf(state).settings.birthday;
+  if (birthday) {
+    const year = Number(gameDay(now).slice(0, 4));
+    const windowAt = y => {
+      const date = day(y + '-' + birthday) ? y + '-' + birthday : y + '-02-28';
+      return { startAt: new Date(dayStart(date)).toISOString(), endAt: new Date(dayStart(addDays(date, 7))).toISOString() };
+    };
+    const last = windowAt(year - 1);
+    return inWindow(last, now) ? last : windowAt(year);
+  }
   if (d.afterPolicy !== 'annual' || now < Date.parse(d.endAt)) return d;
   const base = Date.parse(d.startAt);
   const end = Date.parse(d.endAt);
@@ -116,7 +128,7 @@ export function festivalWindow(event, now) {
 export function festivalPhase(event, state, now = Date.now()) {
   const saved = getKey(commerceOf(state).events, event.id, null);
   if (saved?.until > now) return 'active';
-  const window = festivalWindow(event, now);
+  const window = festivalWindow(event, now, state);
   if (now < Date.parse(window.startAt)) return 'upcoming';
   if (inWindow(window, now)) return 'active';
   return (event.data.afterPolicy ?? 'permanent') === 'permanent' ? 'permanent' : 'ended';
@@ -157,7 +169,7 @@ export function sealFestivals(entries, state, now = Date.now(), studio) {
     const phase = festivalPhase(event, state, now);
     if (!progress || !['active', 'permanent'].includes(phase)) continue;
     const d = event.data;
-    const window = festivalWindow(event, now);
+    const window = festivalWindow(event, now, state);
     const start = progress.until > now ? progress.entered : Date.parse(window.startAt);
     const end = progress.until > now ? progress.until : Date.parse(window.endAt);
     for (const stage of d.stages) {

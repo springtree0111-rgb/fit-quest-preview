@@ -42,7 +42,7 @@ export function mountContentPlay(host, library, player, save) {
       message = text ?? '';
       if (library.memoriesOnly) {
         host.replaceChildren();
-        cleanMemories = mountMemories(host, library, player, launch);
+        cleanMemories = mountMemories(host, library, player, launch, save);
       } else show();
     });
   }
@@ -72,7 +72,8 @@ export function mountContentPlay(host, library, player, save) {
       const saved = await save(draft => {
         const changed = drawTickets(entries, draft);
         for (const entry of entries) {
-          if (!discoverable.has(entry.type) || entry.data.art || unlocked(entry, draft) || !playable(entry, draft)) continue;
+          if (!discoverable.has(entry.type) || entry.data.art || entry.data.linkedOnly ||
+              unlocked(entry, draft) || !playable(entry, draft)) continue;
           if (entry.type === 'character' && characterRules(entries, entry.id) && !characterMet(entries, entry, draft)) continue;
           const owner = entries.find(item => item.id === entry.data.character && item.type === 'character');
           if (owner && !characterMet(entries, owner, draft)) continue;
@@ -255,7 +256,7 @@ export function mountContentPlay(host, library, player, save) {
   }
   if (library.memoriesOnly) {
     if (dialogue) node('p', dialogue.data.text, host);
-    cleanMemories = mountMemories(host, library, player, launch);
+    cleanMemories = mountMemories(host, library, player, launch, save);
   } else show();
   return () => { cleanNovel?.(); cleanMemories?.(); media.clear(); };
 }

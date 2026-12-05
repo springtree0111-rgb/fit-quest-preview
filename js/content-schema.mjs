@@ -51,7 +51,8 @@ const scene = value => record(value) && identifier(value.id) && text(value.text)
     identifier(sprite.character) && typedRefs(sprite) && ['left', 'center', 'right'].includes(sprite.position), 6)) &&
   optional(value.rewards, rewards) && optional(value.choices, choices => list(choices, choice =>
     record(choice) && name(choice.label) && identifier(choice.next) && condition(choice.unlock), 20));
-const asset = data => optional(data.art, art => typeof data.mime === 'string' && data.mime.startsWith('image/') && validArt(art)) && MIME.includes(data.mime) && ['public', 'local'].includes(data.scope) &&
+const asset = data => optional(data.linkedOnly, boolean) &&
+  optional(data.art, art => typeof data.mime === 'string' && data.mime.startsWith('image/') && validArt(art)) && MIME.includes(data.mime) && ['public', 'local'].includes(data.scope) &&
   (data.availability === 'pending' ? data.base64 === undefined :
     optional(data.availability, value => value === 'installed') &&
     typeof data.base64 === 'string' && data.base64.length >= 4 && data.base64.length <= 16 * 1024 * 1024 &&
@@ -114,6 +115,7 @@ function validPayload(type, data) {
     return record(w) && ['self', 'character', 'pair'].includes(w.target) && name(w.category) &&
       optional(w.character, identifier) && (w.target === 'self' || identifier(w.character)) &&
       optional(w.price, integer) && optional(w.paired, identifier) && optional(w.event, identifier) &&
+      optional(w.gameBase, boolean) && (!w.gameBase || w.target === 'self') &&
       list(w.images, image => record(image) && ['front', 'side', 'back'].includes(image.view) &&
         ['full', 'layer'].includes(image.method) && identifier(image.asset) &&
         optional(image.pose, text) && optional(image.expression, text) && optional(image.level, integer), 80);
@@ -166,7 +168,7 @@ export function validateLibrary(library) {
         throw new Error('素材形式が用途と一致しません。');
       }
     }
-    data.rewards?.forEach(id => checkRef(id, ['reward', 'item', 'outfit', 'accessory']));
+    data.rewards?.forEach(id => checkRef(id, ['reward', 'item', 'outfit', 'accessory', 'illustration']));
     checkCondition(data.participation);
   }
   const metadata = library.packageInfo ?? {};

@@ -37,6 +37,7 @@ export function validOperationsPayload(type, d) {
     optional(d.festival, identifier) && condition(d.purchase);
   if (type === 'festival') return validInstant(d.startAt) && validInstant(d.endAt) && range(d) &&
     ['real', 'fantasy'].includes(d.world) && condition(d.participation) && condition(d.permanent) &&
+    optional(d.birthday, flag) && (!d.birthday || d.afterPolicy === 'annual') &&
     optional(d.characters, listIds) && optional(d.links, listIds) && optional(d.original, identifier) &&
     optional(d.edition, v => editions.includes(v)) && optional(d.afterPolicy, v => afters.includes(v)) &&
     optional(d.returnAt, validInstant) && optional(d.ticket, identifier) &&

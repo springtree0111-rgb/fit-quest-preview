@@ -1,4 +1,5 @@
 import { positionImage } from './avatar-visual.mjs';
+import { commerce, commerceOf } from './commerce-state.mjs';
 import { progressOf } from './conditions.mjs';
 import { playable, presentation } from './content-game.mjs';
 import { button, createMedia, field, node, options } from './content-view.mjs';
@@ -77,7 +78,7 @@ export function mountHomeSocial(host, library, player, save, refresh) {
   return () => media.clear();
 }
 
-export function mountMemories(host, library, player, openStory) {
+export function mountMemories(host, library, player, openStory, save) {
   const media = createMedia(library);
   const { entries } = library;
   const filters = node('div', undefined, host);
@@ -86,6 +87,8 @@ export function mountMemories(host, library, player, openStory) {
   const type = field(filters, 'コンテンツ種別', 'select');
   const date = field(filters, '取得日');
   date.type = 'date';
+  const favorites = field(filters, 'お気に入りのみ');
+  favorites.type = 'checkbox';
   const result = node('div', undefined, host);
   const labels = { dialogue: '特別な会話', scenario: 'シナリオ', illustration: 'イラスト', seasonal: '記念イベント' };
   const allow = entry => publicContent(entries, entry, player());
@@ -100,12 +103,40 @@ export function mountMemories(host, library, player, openStory) {
     media.clear();
     result.replaceChildren();
     for (const entry of visible) {
-      const remembered = socialOf(player()).memories[entry.id];
+      const state = player();
+      const remembered = socialOf(state).memories[entry.id];
+      const favorite = commerceOf(state).favorites.includes(entry.id);
       if ((character.value && character.value !== remembered.character) ||
           (type.value && type.value !== entry.type) || (date.value && date.value !== remembered.date)) continue;
+      if (favorites.checked && !favorite) continue;
       const card = node('article', undefined, result);
       node('h3', entry.name, card);
       if (remembered.date) node('small', remembered.date, card);
+      if (entry.type === 'scenario' || entry.type === 'illustration') {
+        button(card, favorite ? 'お気に入り解除' : 'お気に入り登録', async () => {
+          if (await save(draft => {
+            if (!publicContent(entries, entry, draft) || !Object.hasOwn(socialOf(draft).memories, entry.id)) return false;
+            const saved = commerce(draft).favorites;
+            if (favorite && saved.includes(entry.id)) saved.splice(saved.indexOf(entry.id), 1);
+            else if (!favorite && !saved.includes(entry.id)) saved.push(entry.id);
+            else return false;
+            return true;
+          })) draw();
+        });
+      }
+      if (entry.type === 'illustration') {
+        const selected = socialOf(state).home === 'illustration' && socialOf(state).homeIllustration === entry.id;
+        const setHome = button(card, selected ? 'ホームに表示中' : 'ホームに設定', async () => {
+          if (await save(draft => {
+            if (!publicContent(entries, entry, draft) || !Object.hasOwn(socialOf(draft).memories, entry.id)) return false;
+            const social = writableSocial(draft);
+            social.home = 'illustration';
+            social.homeIllustration = entry.id;
+            return true;
+          })) draw();
+        });
+        setHome.disabled = selected;
+      }
       if (entry.type === 'scenario') button(card, '読み返す', () => openStory(entry));
       else button(card, '思い出を見る', () => {
         if (card.querySelector('.memory-details')) return;
@@ -117,7 +148,7 @@ export function mountMemories(host, library, player, openStory) {
     }
     if (!result.children.length) node('p', '表示できる思い出はありません。', result);
   }
-  for (const filter of [character, type, date]) filter.addEventListener('change', draw);
+  for (const filter of [character, type, date, favorites]) filter.addEventListener('change', draw);
   draw();
   return () => media.clear();
 }

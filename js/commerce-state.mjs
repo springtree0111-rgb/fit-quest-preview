@@ -1,4 +1,4 @@
-import { identifier, integer, record } from './conditions.mjs';
+import { day, identifier, integer, record } from './conditions.mjs';
 import { rarities } from './rpg-stats.mjs';
 
 export const commerceOf = state => state.commerce ?? {
@@ -10,6 +10,7 @@ const str = (value, limit = 160) => typeof value === 'string' && value.length <=
 const list = (value, fn, max = 5000) => Array.isArray(value) && value.length <= max && value.every(fn);
 const map = (value, fn) => record(value) && Object.entries(value).every(([id, item]) => str(id, 180) && fn(item));
 const timestamp = integer;
+export const validBirthday = value => typeof value === 'string' && /^\d{2}-\d{2}$/.test(value) && day('2000-' + value);
 const prize = value => record(value) && integer(value.pt) && integer(value.xp) &&
   list(value.items, item => record(item) && identifier(item.id) && str(item.name) && str(item.type), 260);
 const effects = value => record(value) && ['glow', 'instant'].includes(value.effect) &&
@@ -33,6 +34,7 @@ export function validCommerce(value) {
     list(value.read, identifier) && list(value.favorites, identifier) &&
     map(value.acquired, item => record(item) && timestamp(item.at) && (item.event === null || identifier(item.event))) &&
     record(value.settings) && ['sound', 'simple', 'dashboard'].every(key => typeof value.settings[key] === 'boolean') &&
+    (value.settings.birthday === undefined || validBirthday(value.settings.birthday)) &&
     (value.settings.dashboardParts === undefined || record(value.settings.dashboardParts) &&
       Object.entries(value.settings.dashboardParts).every(([key, part]) => ['boxes', 'news', 'events', 'quests'].includes(key) && typeof part === 'boolean')) &&
     ['standard', 'forest', 'dusk'].includes(value.settings.theme);

@@ -116,7 +116,7 @@ function collection(state) {
   const shop = outfits.map(({ name, cost }, id) => `<p>${name} — ${state.owned.includes(id) ?
     '購入済み' : cost + ' PT ' + button('購入', 'buy', id)}</p>`).join('');
   return `<section><h2>収集とイベント</h2>${button('ショップ・宝箱・イベント', 'go', '運営メニュー')}</section><section><h2>未確認報酬</h2>${rewards || '報酬なし'}</section>
-    <section><h2>旧版ショップ</h2>${shop}<small>衣装画像・着せ替えは未実装</small></section>
+    <section><h2>旧版ショップ</h2>${shop}<small>公式衣装は身体とアバターの着せ替えにあります。</small></section>
     <section><h2>クエスト</h2><p>初回筋トレ：${Math.min(state.visits, 1)}/1</p>
     <p>累計5回：${Math.min(state.visits, 5)}/5</p>${button('冒険者ギルドのクエスト', 'go', '冒険')}</section>${socialOf(state).privacy ? '' : '<section id="content-host"></section>'}`;
 }

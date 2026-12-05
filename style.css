@@ -209,6 +209,7 @@ body::before {
 .art-preview { background: repeating-conic-gradient(#b1b7c3 0% 25%, #e4e8ee 0% 50%) 50% / 18px 18px; }
 .art-preview[hidden] { display: none; }
 .guild img { max-width: 100%; max-height: 48vh; object-fit: contain; }
+.expedition-highlight { padding: .45rem .7rem; color: #ffe4a7; background: #37404b; border-inline-start: .2rem solid #e1b660; }
 .guild { background: linear-gradient(150deg, #182641, #151c31); border-color: #9d8353; }
 .guild [aria-pressed=true] { background: #e7ca8a; color: #1b2437; }
 #encounter-art:has(img) { border-inline-start: 3px solid #78a9ae; padding-inline-start: .75rem; margin-block: .75rem; }

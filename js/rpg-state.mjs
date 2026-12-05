@@ -31,6 +31,7 @@ const choice = value => record(value) && identifier(value.id) && str(value.name)
 const resolved = value => record(value) && identifier(value.id) && identifier(value.area) && str(value.name) &&
   idOrNull(value.companion) && day(value.date) && (value.finishedAt === undefined || time(value.finishedAt)) && typeof value.won === 'boolean' &&
   typeof value.first === 'boolean' && typeof value.event === 'boolean' && checkedDate(value.claimed) &&
+  (value.boss === undefined || identifier(value.boss)) &&
   (value.rarity === null || rarities.includes(value.rarity)) && prize(value.prize) &&
   pool(value.logs, line, 24) && idOrNull(value.eventId) && integer(value.bondCap) && integer(value.affinity) &&
   integer(value.bondStep) && value.bondStep > 0;

@@ -9,7 +9,7 @@ import { buildBasePackage, readBasePackage } from './avatar-base-files.mjs';
 import { dayStart } from './game-clock.mjs';
 import { muscles } from './catalog.mjs';
 import { avatarExperience, growthProgress, growthThresholds, levelsFor, todayKey } from './avatar-growth.mjs';
-import { allReadings, approveImage, assetBlob, daysFrom, displayedImage, fixedFields, generationRequest, latestImage, modes, restoreImage,
+import { allReadings, approvedGarmentAsset, approveImage, assetBlob, daysFrom, displayedImage, fixedFields, generationRequest, latestImage, modes, restoreImage,
   updateStatus, validThresholds, views } from './avatar-model.mjs';
 import { downloadBlob, exportStudio, imageAsset, importStudio } from './avatar-files.mjs';
 import { clearUnused } from './avatar-store.mjs';
@@ -91,6 +91,8 @@ export function mountAvatarHome(host, studio, state, library) {
     const variant = homeVariant(studio);
     const official = studio.visuals?.variant === 'official';
     const id = official ? undefined : variant || asset;
+    const tailored = mode === 'game' && !studio.visuals?.variant && outfit?.data.wardrobe?.gameBase &&
+      approvedGarmentAsset(studio, view, outfit.id);
     const level = Math.max(...Object.values(levelsFor(state, studio.thresholds ?? undefined)));
     const shown = homeGarmentImage(outfit, studio.style, { mode, customImage: id, level });
     const compatible = outfit?.data.wardrobe?.gameBase || !official;
@@ -98,7 +100,8 @@ export function mountAvatarHome(host, studio, state, library) {
     figure.className = 'avatar-figure home-own-picture';
     stage.querySelector('.avatar')?.remove();
     const clothing = compatible && selected === 'avatar' && shown?.method === 'full' && media.show(figure, shown.asset, allow);
-    place(clothing || painter.paint(figure, id, modes[mode] + 'アバター ' + views[view], view), clothing ? shown.asset : id ?? view);
+    place(clothing || painter.paint(figure, tailored || id, modes[mode] + 'アバター ' + views[view], view),
+      clothing ? shown.asset : tailored || id || view);
     if (compatible && selected === 'avatar' && shown?.method === 'layer') {
       const layer = media.show(figure, shown.asset, allow);
       place(layer, id ?? view);
@@ -107,8 +110,10 @@ export function mountAvatarHome(host, studio, state, library) {
     if (selected !== 'avatar') return;
     if (studio.visuals?.variant && !official && !variant) node('small', 'この視点に登録済みの差分はありません。', host);
     if (!official && !variant && styleFallback) node('small', '選択したポーズ・表情・背景の画像がないため、同じ視点の最新画像を表示しています。', host);
-    if (outfit && !combination) node('small', '選択した衣装の対応画像はありません。', host);
-    if (combination && !shown) node('small', 'この衣装は公式のゲーム型基準画像用です。衣装は着せ替えでプレビューできます。', host);
+    if (outfit?.data.wardrobe?.gameBase) {
+      const stateLabel = tailored || clothing ? '着用中' : 'プレビューのみ · ホームは身体画像を表示中';
+      node('small', outfit.name + ' · ' + stateLabel, host);
+    } else if (outfit && !combination) node('small', '選択した衣装の対応画像はありません。', host);
     if (mode === 'game' && shown?.level !== undefined && level > shown.level) {
       node('small', '衣装画像の更新が可能です。現在の画像を表示しています。', host);
     }
@@ -173,6 +178,7 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
   };
   const media = createMedia(library);
   const tabs = node('div', undefined, host);
+  tabs.className = 'studio-tabs';
   const status = node('p', '読み込み中…', host);
   status.setAttribute('role', 'status');
   const panel = node('div', undefined, host);
@@ -430,6 +436,7 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
       }, '背景と画角を保存しました。');
     }));
     const list = node('div', undefined, panel);
+    list.className = 'wardrobe-items';
     function saveStyle() {
       return commit(draft => Object.assign(draft.style, {
         subject: subject.value, view: angle.value, pose: pose.value, expression: expression.value, background: background.value,
@@ -448,15 +455,37 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
         const card = node('article', undefined, list);
         node('h4', entry.name, card);
         if (entry.data.wardrobe) node('p', entry.data.wardrobe.category, card);
-        const combination = garmentImage(entry, { view: angle.value, pose: pose.value, expression: expression.value });
+        const style = { view: angle.value, pose: pose.value, expression: expression.value, background: background.value };
+        const combination = garmentImage(entry, style);
+        const level = Math.max(...Object.values(levelsFor(state, studio.thresholds ?? undefined)));
+        const imageForMode = displayedImage(studio, state.mode, style.view, true).asset;
+        const exact = state.mode === 'game' && !studio.visuals?.variant && approvedGarmentAsset(studio, style.view, entry.id, style);
+        const fitting = !entry.data.wardrobe?.gameBase || exact || homeGarmentImage(entry, style, {
+          mode: state.mode, customImage: studio.visuals?.variant === 'official' ? null : homeVariant(studio) || imageForMode, level,
+        });
         if (combination) {
-          media.show(card, combination.asset);
-          const level = Math.max(...Object.values(levelsFor(state, studio.thresholds ?? undefined)));
-          if (combination.level !== undefined && level > combination.level) node('p', '衣装画像の更新が可能です。現在の画像を表示しています。', card);
-        } else node('p', 'このポーズ・視点の対応画像はありません。', card);
+          const preview = exact ? painter.paint(card, exact, entry.name) : media.show(card, combination.asset);
+          if (preview) preview.loading = 'lazy';
+        } else if (exact) painter.paint(card, exact, entry.name);
+        else node('p', 'このポーズ・視点の対応画像はありません。', card);
+        if (!fitting) node('p', 'プレビューのみ · この身体画像・視点に対応する衣装差分が必要です。', card);
         if (ownedGarment(entry, state)) {
-          if (studio.wardrobe[subject.value] === entry.id) node('p', '着用中', card);
-          else button(card, '着用する', () => run(() => commit(draft => dress(draft, entry, getPlayer(), subject.value), '衣装を変更しました。')));
+          if (studio.wardrobe[subject.value] === entry.id) node('p', fitting ? '着用中' : '衣装選択済み · ホームには未適用', card);
+          else button(card, fitting ? '着用する' : 'プレビュー用に選ぶ', () => run(() => commit(draft =>
+            dress(draft, entry, getPlayer(), subject.value), fitting ? '衣装を変更しました。' : 'プレビュー用の衣装を選択しました。')));
+          if (!fitting && state.mode === 'game' && entry.data.wardrobe?.gameBase) {
+            button(card, '成長画像用の衣装差分を依頼', () => run(() => commit(draft => {
+              dress(draft, entry, getPlayer(), 'self');
+              Object.assign(draft.style, style);
+              const request = generationRequest(draft, getPlayer(), 'game', style.view,
+                currentDay(), crypto.randomUUID(), true, timestamp(), entry.name);
+              draft.requests.push(request);
+              selectedRequest = request.id;
+              mode = 'game';
+              view = style.view;
+              tab = '成長・画像更新';
+            }, '差分の依頼を保存しました。画像の取り込みと承認後にホームで使えます。')));
+          }
         } else if (entry.data.wardrobe?.price !== undefined) {
           button(card, entry.data.wardrobe.price + ' PTで購入', () => run(async () => {
             if (!await savePlayer(draft => purchaseGarment(entry, draft), { reason: '衣装購入', ref: entry.id })) throw new Error('購入できません。条件とポイントを確認してください。');

@@ -99,6 +99,19 @@ export function displayedImage(studio, mode, view, preferStyle = false) {
   return { asset: entry?.asset ?? baseAsset(studio, view), styleFallback: Boolean(entry && preferStyle && !matched) };
 }
 
+export function approvedGarmentAsset(studio, view, outfit, style = studio.style) {
+  if (!outfit) return undefined;
+  const replacement = extraAsset(studio, view);
+  const current = studio.images.filter(image => image.mode === 'game' && image.view === view && forDesign(studio, image) &&
+    (!replacement || image.displayBase === replacement));
+  const latest = current.at(-1);
+  if (!latest) return undefined;
+  return current.findLast(image => image.outfit === outfit && image.pose === style.pose &&
+    image.expression === style.expression && image.background === style.background &&
+    muscles.every(part => image.levels[part] === latest.levels[part] &&
+      (image.xp == null && latest.xp == null || image.xp?.[part] === latest.xp?.[part])))?.asset;
+}
+
 function progressPercent(xp, thresholds) {
   const { level, nextXp } = growthProgress(xp, thresholds);
   return nextXp ? Math.floor(100 * (xp - thresholds[level]) / (thresholds[level + 1] - thresholds[level])) : 100;
@@ -125,7 +138,7 @@ export function updateStatus(studio, state, view, date = todayKey(), timestamp =
   return { due: elapsed >= studio.interval && changed, daysLeft: Math.max(0, studio.interval - elapsed), changed, levels, changedParts };
 }
 
-export function generationRequest(studio, state, mode, view, date = todayKey(), id = crypto.randomUUID(), manual = false, timestamp = Date.now()) {
+export function generationRequest(studio, state, mode, view, date = todayKey(), id = crypto.randomUUID(), manual = false, timestamp = Date.now(), clothingName) {
   if (!modeKey(mode) || !avatarView(view) || !day(date) || !identifier(id)) throw new Error('生成対象を確認してください。');
   const previous = latestImage(studio, mode, view);
   if (studio.requests.some(r => r.mode === mode && r.view === view && r.date === date)) {
@@ -159,7 +172,7 @@ export function generationRequest(studio, state, mode, view, date = todayKey(), 
   const prompt = [
     '同じ成人男性の2D全身イラストを1枚描いてください。', invariants, growthDirection,
     `基準: ${baseAsset(studio, view) ?? studio.reference ?? '初期ダミー'}、前回: ${previous?.asset ?? baseAsset(studio, view) ?? '初期ダミー'}。`,
-    `視点は${views[view]}、ポーズは${pose}、表情は${expression}、背景は${background}、衣装は${outfit ?? (studio.base ? '基準の青い下着' : 'ボクサーブリーフ')}。`,
+    `視点は${views[view]}、ポーズは${pose}、表情は${expression}、背景は${background}、衣装は${clothingName ?? outfit ?? (studio.base ? '基準の青い下着' : 'ボクサーブリーフ')}。`,
     '固定設定: ' + Object.entries(studio.fixed).filter(([, value]) => value).map(([key, value]) => fixedFields[key] + ' ' + value).join('、') + '。',
     ...(game ? [
       '変更する部位: ' + (changedParts.map(part => part + '＝' + regionGrowth[part]).join('、') || 'なし') + '。それ以外の部位の筋肉は維持。',

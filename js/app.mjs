@@ -38,7 +38,9 @@ import { addExercise, recordSet, removeExercise, startWorkout } from './workout.
 const $ = id => document.getElementById(id);
 const today = () => gameDay().split('-').map(Number).join('/');
 const guide = createGuide((label, phase) => {
-  if ($('clock').textContent !== label) $('clock').textContent = label;
+  const clock = $('clock');
+  if (clock.textContent !== label) clock.textContent = label;
+  clock.classList.toggle('is-counting', label.startsWith('休憩 ') || Boolean(phase));
   const progress = $('guide-progress');
   progress.hidden = !phase;
   if (phase) {
@@ -62,6 +64,23 @@ let unmountGuild;
 let unmountOperations;
 let questStudio;
 let studioReady;
+const workoutInputs = new Map();
+document.addEventListener('input', event => {
+  const field = event.target;
+  if (field.matches('.workout-set input')) workoutInputs.set(field.id, field.value);
+});
+const visual = window.visualViewport;
+function adjustForKeyboard() {
+  const target = document.activeElement;
+  const editing = visual && visual.scale === 1 && innerHeight - visual.height > 100 &&
+    target?.matches('#view input:not([type=file]), #view textarea');
+  document.body.toggleAttribute('data-keyboard', Boolean(editing));
+  if (editing && target.getBoundingClientRect().bottom + 16 > visual.offsetTop + visual.height) {
+    target.scrollIntoView({ block: 'center' });
+  }
+}
+visual?.addEventListener('resize', adjustForKeyboard);
+document.addEventListener('focusout', () => requestAnimationFrame(adjustForKeyboard));
 const avatarStore = () => studioReady ??= openAvatarStore(window.indexedDB).catch(() => {
   studioReady = undefined;
   return null;
@@ -73,8 +92,8 @@ async function loadPackage(file) {
   if (!response.ok) throw new Error('初期コンテンツを取得できません。');
   return parsePackage(await response.text());
 }
-const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('demo-v05.json'), loadPackage('demo-v06.json'), loadPackage('demo-v07.json'), loadPackage('demo-v08.json'), loadPackage('trainer-art.json'), loadPackage('trainer-expressions.json'), loadPackage('official-backgrounds.json'), loadPackage('official-cast.json'), loadPackage('official-relationships.json'), loadPackage('official-expeditions.json'), loadPackage('official-collection.json')])
-  .then(async ([base, social, avatar, guild, operations, art, expressions, backgrounds, cast, relationships, expeditions, collection]) => {
+const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('demo-v05.json'), loadPackage('demo-v06.json'), loadPackage('demo-v07.json'), loadPackage('demo-v08.json'), loadPackage('trainer-art.json'), loadPackage('trainer-expressions.json'), loadPackage('official-backgrounds.json'), loadPackage('official-cast.json'), loadPackage('official-relationships.json'), loadPackage('official-expeditions.json'), loadPackage('official-collection.json'), loadPackage('official-usability.json')])
+  .then(async ([base, social, avatar, guild, operations, art, expressions, backgrounds, cast, relationships, expeditions, collection, usability]) => {
     const store = await openContentStore(window.indexedDB, planImport(emptyLibrary(), base).next);
     await store.seed(social);
     await store.seed(avatar);
@@ -86,7 +105,8 @@ const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('dem
     await store.seed(cast, { checkpoint: false, replaceStock: [...base.entries, ...social.entries, ...guild.entries, ...art.entries] });
     await store.seed(relationships, { checkpoint: false });
     await store.seed(expeditions, { checkpoint: false });
-    contentLibrary = await store.seed(collection, { checkpoint: false, replaceStock: expeditions.entries });
+    await store.seed(collection, { checkpoint: false, replaceStock: expeditions.entries });
+    contentLibrary = await store.seed(usability, { checkpoint: false, replaceStock: collection.entries });
     return store;
   }).catch(() => null);
 const startupIndex = Promise.resolve().then(() =>
@@ -130,6 +150,14 @@ function show(preserveDetails = false) {
   unmountOperations = undefined;
   const revision = ++viewRevision;
   render(snapshot.state, tab, notice, preserveDetails, contentLibrary.entries, workoutHistoryLimit);
+  if (!snapshot.state?.session) workoutInputs.clear();
+  else if (tab === '筋トレ') {
+    for (const [id, value] of workoutInputs) {
+      const field = $(id);
+      if (field) field.value = value;
+    }
+  }
+  adjustForKeyboard();
   const encounterArt = $('encounter-art');
   if (encounterArt) {
     const state = projectedPlayer();
@@ -418,6 +446,8 @@ async function update(action, id) {
         return false;
       });
       if (!recorded) return;
+      workoutInputs.delete('w' + id);
+      workoutInputs.delete('r' + id);
       if (!stale && stopCount === stopsBeforeSave) guide.rest(60, snapshot.state.voiceRate);
       break;
     }
@@ -426,6 +456,8 @@ async function update(action, id) {
       if (state.session.sets.some(set => set.i === id)) choice = await askRemoval();
       if (choice === 'cancel') return;
       if (!await save(draft => removeExercise(draft, id, choice === 'keep'))) return;
+      workoutInputs.delete('w' + id);
+      workoutInputs.delete('r' + id);
       break;
     }
     case 'add': {
@@ -561,9 +593,15 @@ document.addEventListener('click', async event => {
   }
   if (actionPending) return;
   actionPending = true;
+  const anchor = action === 'record' ? button.closest('.workout-exercise') : null;
+  const anchorTop = anchor?.getBoundingClientRect().top;
   try {
     const name = action === 'go' || action === 'start' ? id : Number(id);
     await update(action, name);
+    if (anchor && !anchor.isConnected) {
+      const next = $(anchor.id);
+      if (next) window.scrollBy(0, next.getBoundingClientRect().top - anchorTop);
+    }
   } finally {
     actionPending = false;
   }

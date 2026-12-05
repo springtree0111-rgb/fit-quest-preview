@@ -93,7 +93,7 @@ export function createMedia(library) {
       }
       const kind = mime.split('/')[0];
       const element = node({ image: 'img', video: 'video', audio: 'audio' }[kind], undefined, parent);
-      if (kind === 'image') element.alt = entry.name;
+      if (kind === 'image') { element.alt = entry.name; element.decoding = 'async'; }
       else { element.controls = true; element.preload = 'none'; }
       const unavailable = () => {
         if (element.isConnected && allow(entry) && allow(asset) && onUnavailable) onUnavailable(element);

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { commerce } from '../js/commerce-state.mjs';
+import { approvedGarmentAsset, emptyStudio } from '../js/avatar-model.mjs';
+import { muscles } from '../js/catalog.mjs';
 import { emptyLibrary, parsePackage, planImport } from '../js/content-schema.mjs';
 import { dayStart } from '../js/game-clock.mjs';
 import { claimStage, enterFestival, festivalPhase, festivalWindow, sealFestivals, visibility } from '../js/operations.mjs';
@@ -11,7 +13,7 @@ import { decode, fresh, validateState } from '../js/storage.mjs';
 import { homeGarmentImage, purchaseGarment } from '../js/wardrobe.mjs';
 
 const files = ['demo-v04', 'demo-v05', 'demo-v06', 'demo-v07', 'demo-v08', 'trainer-art', 'trainer-expressions',
-  'official-backgrounds', 'official-cast', 'official-relationships', 'official-expeditions', 'official-collection'];
+  'official-backgrounds', 'official-cast', 'official-relationships', 'official-expeditions', 'official-collection', 'official-usability'];
 const { entries } = files.reduce((lib, name) => planImport(lib,
   parsePackage(readFileSync(new URL('../content/' + name + '.json', import.meta.url), 'utf8'))).next, emptyLibrary());
 const get = id => entries.find(entry => entry.id === id);
@@ -44,10 +46,24 @@ test('official artwork never replaces uploaded, real-mode or grown game avatars'
   assert.equal(purchaseGarment(outfit, player), true);
   assert.equal(purchaseGarment(outfit, player), false);
   assert.ok(homeGarmentImage(outfit, { view: 'front' }, { mode: 'game', level: 0 }));
-  assert.equal(homeGarmentImage(outfit, { view: 'side' }, { mode: 'game', level: 0 }), undefined);
+  assert.ok(homeGarmentImage(outfit, { view: 'side' }, { mode: 'game', level: 0 }));
+  assert.ok(homeGarmentImage(outfit, { view: 'back' }, { mode: 'game', level: 0 }));
   assert.equal(homeGarmentImage(outfit, { view: 'front' }, { mode: 'real', level: 0 }), undefined);
   assert.equal(homeGarmentImage(outfit, { view: 'front' }, { mode: 'game', level: 1 }), undefined);
   assert.equal(homeGarmentImage(outfit, { view: 'front' }, { mode: 'game', customImage: 'local', level: 0 }), undefined);
+});
+
+test('approved outfit variants follow the same body progress and respect design and view', () => {
+  const studio = emptyStudio('2026-12-05');
+  const progress = Object.fromEntries(muscles.map(key => [key, 1]));
+  const xp = Object.fromEntries(muscles.map(key => [key, 100]));
+  const base = { mode: 'game', view: 'front', levels: progress, xp, design: null, ...studio.style };
+  studio.images.push({ ...base, asset: 'tailored', outfit: 'collection-self-gym' },
+    { ...base, asset: 'newest', outfit: null });
+  assert.equal(approvedGarmentAsset(studio, 'front', 'collection-self-gym'), 'tailored');
+  assert.equal(approvedGarmentAsset(studio, 'side', 'collection-self-gym'), undefined);
+  studio.images.push({ ...base, asset: 'later', xp: { ...xp, 腕: 101 } });
+  assert.equal(approvedGarmentAsset(studio, 'front', 'collection-self-gym'), undefined);
 });
 
 test('a recalled seasonal story grants its illustration once and stories protect undiscovered cast', () => {

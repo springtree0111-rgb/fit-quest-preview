@@ -17,7 +17,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[2]
 CONTENT_FILES = ('demo-v04.json', 'demo-v05.json', 'demo-v06.json', 'demo-v07.json', 'demo-v08.json',
                  'trainer-art.json', 'trainer-expressions.json', 'official-backgrounds.json', 'official-cast.json',
-                 'official-relationships.json', 'official-expeditions.json', 'official-collection.json')
+                 'official-relationships.json', 'official-expeditions.json', 'official-collection.json', 'official-usability.json')
 CONTENT = {entry['id']: entry for file in CONTENT_FILES
            for entry in json.loads((ROOT / 'content' / file).read_text(encoding='utf-8'))['entries']}
 CONTENT_COUNT = len(CONTENT)
@@ -454,6 +454,21 @@ class BrowserTests(unittest.TestCase):
                     expect(page.get_by_role("heading", name="RPG装備")).to_be_visible()
                 finally:
                     context.close()
+
+    def test_workout_draft_survives_recording_another_exercise(self):
+        self.start()
+        self.page.locator('#w1').fill('17.5')
+        self.page.locator('#r1').fill('13')
+        self.record('12', '8', 1)
+        expect(self.page.locator('#w1')).to_have_value('17.5')
+        expect(self.page.locator('#r1')).to_have_value('13')
+        self.navigate('ホーム')
+        self.navigate('筋トレ')
+        expect(self.page.locator('#w1')).to_have_value('17.5')
+        expect(self.page.locator('#r1')).to_have_value('13')
+        self.action('record', 1).press('Enter')
+        expect(self.page.locator('#exercise-1')).to_contain_text('1 / 3')
+        self.assertEqual(self.save()['session']['sets'][-1], {'i': 1, 'w': 17.5, 'r': 13})
 
     def test_previous_sets_1rm_and_extra_sets(self):
         self.start()

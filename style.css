@@ -246,7 +246,7 @@ dialog { width: min(28rem, 100% - 2rem); padding: 1.25rem; }
 dialog button[value="delete"] { color: #ffd0d0; border-color: #aa6d73; }
 header h1 { margin-block: .55rem; letter-spacing: .06em; }
 .preview-banner { font-size: .78rem; padding: .36rem .55rem; margin-block: .4rem; border-color: #7f6947; }
-#offline-status { font-size: .8rem; color: var(--muted); }
+#offline-status { min-height: 1.25rem; font-size: .8rem; color: var(--muted); }
 nav { background: #1a2230; border-top: 1px solid var(--line); }
 nav button.active { color: var(--signal); }
 [data-keyboard] nav { visibility: hidden; }

@@ -770,6 +770,26 @@ class BrowserTests(unittest.TestCase):
 
     def test_offline_form_audio_draft_and_rest_survive_navigation(self):
         self.page.add_init_script("""window.voicePlayback = [];
+          window.voiceEvents = [];
+          const Audio = window.AudioContext ?? window.webkitAudioContext;
+          const resume = Audio.prototype.resume;
+          const decode = Audio.prototype.decodeAudioData;
+          Audio.prototype.resume = async function () {
+            voiceEvents.push('resume:' + this.state);
+            await resume.call(this);
+            voiceEvents.push('resumed:' + this.state);
+          };
+          Audio.prototype.decodeAudioData = async function (bytes) {
+            voiceEvents.push('decode:' + bytes.byteLength);
+            try {
+              const result = await decode.call(this, bytes);
+              voiceEvents.push('decoded:' + result.duration);
+              return result;
+            } catch (error) {
+              voiceEvents.push('decode error:' + error.message);
+              throw error;
+            }
+          };
           const voiceStart = AudioBufferSourceNode.prototype.start;
           const voiceStop = AudioBufferSourceNode.prototype.stop;
           AudioBufferSourceNode.prototype.start = function (_when, offset, duration) {
@@ -789,8 +809,14 @@ class BrowserTests(unittest.TestCase):
         self.page.locator("#voice-rate").fill("1.2")
         self.action("voiceRate").click()
         self.page.wait_for_function("(key) => JSON.parse(localStorage.getItem(key))?.voiceRate === 1.2", arg=SAVE_KEY)
+        expect(self.page.locator("#voice-rate")).to_have_value("1.2")
         self.action("voiceSample").click()
-        self.page.wait_for_function("voicePlayback.some(call => call[0] === 'start' && call[3] > 1.19)")
+        try:
+            self.page.wait_for_function("voicePlayback.some(call => call[0] === 'start' && call[3] > 1.19)", timeout=8000)
+        except Exception as error:
+            state = self.page.evaluate("""() => ({events: voiceEvents, calls: voicePlayback,
+              state: document.querySelector('#notice').textContent, rate: document.querySelector('#voice-rate').value})""")
+            raise AssertionError(f"Offline narration did not start: {state}") from error
         self.action("stopPreview").click()
         self.page.wait_for_function("voicePlayback.some(call => call[0] === 'stop')")
         self.navigate("筋トレ")

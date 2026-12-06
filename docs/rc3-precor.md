@@ -4,17 +4,17 @@
 
 | 種目 | 判定と候補 | 照合した構造 | 銘板のほかに必要な実機写真 |
 | --- | --- | --- | --- |
-| チェストプレス | 有力候補 · Experience Strength C-Line Chest Press C404EC | 下部フレームから立つ水平プレスのレバー。C404ECの説明書にフットアシストの操作あり | 座った人から見た足元のアシストペダルとレバー連結部、座面調整部 |
-| ラットプルダウン | 有力候補 · S-Line／Vitality Pulldown C002ES | ケーブルと長いバー、長い座面、左右の太ももパッド。Discovery DSL0304も同じ運動分類 | バーと上側滑車の接続、パッド支持部の側面。固定式か可動式かを確認 |
-| シーテッドロウ | 有力候補 · C-Line Seated Row C310EC | 胸当て、床側で回るレバー、上下を選べる握り。Discovery DSL0310も比較対象 | 胸当て・座面の調整部、レバーの支点と握り |
-| シーテッドレッグカール | 有力候補 · C-Line Seated Leg Curl C619EC。Vitality C007ESとDiscovery DSL0619も候補 | 背もたれ、上の大腿固定パッド、下腿後面に当たる可動ローラー | 真横の膝軸、ローラー、開始角度のピン、背もたれのロック |
-| レッグエクステンション | 未特定 · C-Line Leg Extension C605EC、Vitality C005ES、Discovery DSL0605 | 下腿前面のローラーと膝付近で回るアーム。角度調整部が写るが、写真からシリーズの差を確定できない | 真横の回転軸、ローラー支持部、開始角度と背もたれの調整部 |
-| アブドミナル | 未特定 · C-Line Abdominal C712EC、Discovery Abdominal 712／DSL0714 | 上部ハンドル、パッド、足支持。実機表示に従って身体とパッドの接点を決める | 横から見たパッドと身体の接点を示す運動図、ハンドルと可動アーム、足支持 |
-| レッグプレス | 有力候補 · C-Line Leg Press C602EC。Discovery DSL0602も候補 | 固定足台とレール上を動く座席。C-Line、Discoveryの両方で同系統の構造 | 真横の足台の固定部、座席の下のレール、開始位置の解除・ロックレバー |
-| ショルダープレス | 有力候補 · C-Line Shoulder Press C500EC | 背もたれ上部の左右レバーで頭上に押す構造。Discovery DSL0500とVitality C012ESも比較 | 座面調整部と、ハンドル・支点が同時に写る側面 |
-| ヒップ機 A・B | 未特定 · C-Line Inner Thigh C620EC（内転）／Outer Thigh C621EC（外転）。Discovery DSL0620／DSL0621も候補 | 外観が共通。パッドの接触面と荷重をかける動作方向で区別する | それぞれの種目名・運動図、パッドの身体側、開始位置でのパッドと足支持の位置 |
+| チェストプレス | 有力候補 · Discovery DSL0404。C404ECは類似機 | 掲載写真の独立したヘッドパッド、低い位置から立つプレスレバー、足元の補助部が近い | 足元のアシストペダルとレバー連結部、座面調整部 |
+| ラットプルダウン | 有力候補 · Vitality Pulldown / Seated Row C026ES | 長いバーの上部滑車、長いベンチ、低い位置の足支持が兼用機の掲載写真と一致。単機能C002ESは短い座面 | 上下のケーブル接続部、足支持、太ももパッド |
+| シーテッドロウ | 有力候補 · Discovery DSL0310。C310ECは類似機 | 胸当て、二つの握り位置、床側支点の弧を描くレバーが近い | 胸当て・座面の調整部、レバーの支点と握り |
+| シーテッドレッグカール | 有力候補 · Discovery DSL0619。C619ECは類似機 | 上の大腿固定パッド、下腿後面の可動ローラー、背もたれと下部フレームが近い | 真横の膝軸、ローラー、開始角度のピン、背もたれのロック |
+| レッグエクステンション | 有力候補 · Vitality Leg Extension / Leg Curl C027ES | 二本のローラーと大きな切り替え部が兼用機の掲載写真と一致。単機能C005ESやC605ECとは構造が異なる | 運動切り替えの表示、真横の回転軸とローラー、開始角度の調整部 |
+| アブドミナル | 有力候補 · Vitality Abdominal C014ES | 頭上付近の縦型ハンドル二本、パッド、横棒の足支持が一致。Discovery DSL0714はハンドルと支持部が異なる | 運動図、身体とパッドの接点、ハンドルと可動アーム |
+| レッグプレス | 有力候補 · Discovery DSL0602。C602ECは類似機 | 固定足台、傾いた背もたれ、座席キャリッジと下部フレームが近い | 真横の足台固定部、座席下のレール、開始位置の解除・ロックレバー |
+| ショルダープレス | 有力候補 · Discovery DSL0500。C500ECは類似機 | ヘッドパッドの両脇を通るレバーと補強フレームが近い | 座面調整部と、ハンドル・支点が同時に写る側面 |
+| ヒップ機 A・B | 機種はともに有力候補 · Vitality Inner / Outer Thigh C008ES。A/Bの運動モードは未特定 | 両方が同じ兼用機の製品写真によく一致する。内転と外転は同じ機体で切り替えられるため、外観だけでは割り当てられない | A/Bそれぞれの種目図、モード切り替え表示、パッドを内側・外側のどちらから押すか分かる写真 |
 
-[Precor 日本語カタログ](https://static.precor.com/catalog/Precor-2020-Catalog-JPN.pdf#page=3) · [Precor Discovery Selectorized・上半身と下半身](https://static.precor.com/catalog/Precor-2019-Catalog-ENG.pdf#page=38) · [Precor Vitality単機能機種](https://precor-static.s3.amazonaws.com/catalog/Precor-2017-COM-catalog-EN-GB-AU022017-WEB.pdf#page=51)
+[Precor 日本語カタログ](https://static.precor.com/catalog/Precor-2020-Catalog-JPN.pdf#page=3) · [Precor Discovery Selectorized・上半身と下半身](https://static.precor.com/catalog/Precor-2019-Catalog-ENG.pdf#page=38) · [Precor Vitality単機能機種](https://precor-static.s3.amazonaws.com/catalog/Precor-2017-COM-catalog-EN-GB-AU022017-WEB.pdf#page=51) · [Precor Vitality兼用機](https://precor-static.s3.amazonaws.com/catalog/Precor-2017-COM-catalog-EN-GB-AU022017-WEB.pdf#page=52)
 
 [Precor Chest Pressユーザーガイド](https://s3.amazonaws.com/cdn2.gymstore.com/manuals/upload/Precor/precor_c_line_chest_press_om.pdf#page=1) · [Precor Seated Rowユーザーガイド](https://s3.amazonaws.com/cdn2.gymstore.com/manuals/upload/Precor/precor_c_line_seated_row_om.pdf#page=1) · [Precor Seated Leg Curlユーザーガイド](https://www.finspor.com.tr/profesyonel/images/stories/dokumanlar/precor/kas_gelistirme/c_line/c619ec_kullanici_klavuzu.pdf#page=1) · [Precor Leg Extensionユーザーガイド](https://s3.amazonaws.com/cdn2.gymstore.com/manuals/upload/Precor/precor_c_line_leg_extension_om.pdf#page=1) · [Precor Shoulder Pressユーザーガイド](https://s3.amazonaws.com/cdn2.gymstore.com/manuals/upload/Precor/precor_c_line_shoulder_press_om.pdf#page=1) · [Precor Inner Thigh部品図](https://www.gympart.com/TSB/Precor/C-Line/C620EC_Inner_Thigh/S/C620EC_Inner_Thigh_Exploded%20Diagram%20and%20Parts%20List.pdf)
 

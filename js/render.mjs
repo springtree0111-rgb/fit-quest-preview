@@ -251,7 +251,7 @@ const navIcon = path => `<svg aria-hidden="true" focusable="false" viewBox="0 0 
 const $ = id => document.getElementById(id);
 
 function formPage(id, active) {
-  const { sections, source, cue } = formGuides[id];
+  const { sections, source, matchingCatalog, cue } = formGuides[id];
   const illustration = formIllustrations[id]?.map(([asset, label]) => {
     const [kind, name] = asset.split(':');
     const url = name ? './content/exercise-icons/' + name : './content/forms/' + kind;
@@ -260,7 +260,7 @@ function formPage(id, active) {
   }).join('');
   const detail = formSections.map((title, index) => `<section aria-labelledby="form-section-${index}"><h3 id="form-section-${index}">${title}</h3>
     <p>${escape(sections[index])}</p>${index === 2 && illustration ? '<small>器具と姿勢の一般例</small><div class="form-illustrations">' + illustration + '</div>' : ''}</section>`).join('');
-  const sources = [...new Set([source, 'safety'])].map(key => {
+  const sources = [matchingCatalog, source, 'safety'].filter(Boolean).map(key => {
     const [label, url] = formSources[key];
     return `<li><a href="${url}" target="_blank" rel="noopener noreferrer">${escape(label)}</a></li>`;
   }).join('');

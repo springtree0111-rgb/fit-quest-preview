@@ -66,10 +66,13 @@ function updateGuideControls() {
   bar.hidden = !bar.hasAttribute('data-available') || !rest && !guide.running() &&
     !['停止', 'ガイド終了・実績を記録'].includes($('clock').textContent);
   pause.hidden = guide.running() !== 'tempo';
-  pause.textContent = guide.paused() ? '再開' : '一時停止';
+  const pauseLabel = guide.paused() ? '再開' : '一時停止';
+  if (pause.textContent !== pauseLabel) pause.textContent = pauseLabel;
   $('guide-skip').hidden = !['preparation', 'announcement'].includes(guide.stage());
-  sound.textContent = playing ? '音声オン' : '音声オフ';
-  sound.setAttribute('aria-pressed', String(playing));
+  const soundLabel = playing ? '音声オン' : '音声オフ';
+  if (sound.textContent !== soundLabel) sound.textContent = soundLabel;
+  const pressed = String(playing);
+  if (sound.getAttribute('aria-pressed') !== pressed) sound.setAttribute('aria-pressed', pressed);
 }
 const conflictMessage = '別のタブで保存データが変更されました。上書きを防ぐため、ページを再読み込みしてください。';
 let store;
@@ -815,6 +818,10 @@ document.addEventListener('click', async event => {
   const { action, id } = button.dataset;
   if (action === 'stop') {
     guide.stop('停止');
+    return;
+  }
+  if (['pauseGuide', 'skipGuide', 'toggleGuideSound'].includes(action)) {
+    await update(action);
     return;
   }
   if (actionPending) return;

@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
 const avatarDir = 'content/avatar/official';
 const avatars = readdirSync(avatarDir).filter(name => /^official-self-[a-z]+(?:-cutout)?\.webp$/.test(name))
   .map(name => './' + avatarDir + '/' + name);
-const art = ['backgrounds', 'trainer', 'cast', 'expedition', 'collection', 'forms'].flatMap(folder => readdirSync('content/' + folder)
+const art = ['backgrounds', 'trainer', 'cast', 'expedition', 'collection', 'forms', 'exercise-icons']
+  .filter(folder => existsSync('content/' + folder)).flatMap(folder => readdirSync('content/' + folder)
   .filter(name => name.endsWith('.webp')).map(name => './content/' + folder + '/' + name));
 const voice = readdirSync('content/voice').filter(name => /^rc21-(trainer|exercise-[0-9]+)\.mp3$/.test(name))
   .map(name => './content/voice/' + name);

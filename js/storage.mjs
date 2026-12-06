@@ -42,7 +42,8 @@ const set = value => object(value) && finite(value.w) && reps(value.r) &&
 const performed = value => set(value) && id(value.i);
 
 export function validTempo(value) {
-  return array(value, part => finite(part, TEMPO_MIN, TEMPO_MAX)) && value.length === 4;
+  return Array.isArray(value) && value.length === 4 &&
+    value.every((part, index) => finite(part, TEMPO_MIN, TEMPO_MAX) || index % 2 === 1 && part === 0);
 }
 
 export function validRate(value) {
@@ -62,6 +63,7 @@ export function validateState(state) {
       !byExercise(state.tempo, validTempo) || !validRate(state.voiceRate)) return false;
 
   if (state.lineage !== undefined && !validLineage(state.lineage)) return false;
+  if (state.restTimer !== undefined && !boolean(state.restTimer)) return false;
   if (state.weightSteps !== undefined && !byExercise(state.weightSteps, value => finite(value, 0.01, 100))) return false;
   if (state.commerce !== undefined && !validCommerce(state.commerce)) return false;
   if (state.gameClock !== undefined && !validGameClock(state.gameClock)) return false;

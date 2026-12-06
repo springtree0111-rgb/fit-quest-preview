@@ -7,6 +7,8 @@ export function registerOffline(status, getState) {
   let message = '';
   let runningBuild;
   let checking = false;
+  let applyRequested = false;
+  let applying = false;
   let checked;
   try { checked = JSON.parse(localStorage.getItem(preference) ?? 'null'); } catch {}
   const version = document.getElementById('app-release').textContent;
@@ -31,14 +33,13 @@ export function registerOffline(status, getState) {
       return [term, detail];
     }));
     panel.querySelector('#app-update-message').textContent = message;
-    panel.querySelector('#app-update-check').disabled = checking;
-    const apply = panel.querySelector('#app-update-apply');
-    apply.hidden = !registration?.waiting;
+    panel.querySelector('#app-update-check').disabled = checking || applying;
   }
 
   function applyUpdate(event) {
     const waiting = registration?.waiting;
-    if (!waiting) return;
+    if (!waiting || applying) return;
+    applyRequested = false;
     if (getState()?.session) {
       message = '筋トレ終了後に更新してください。';
       status.textContent = message;
@@ -46,7 +47,8 @@ export function registerOffline(status, getState) {
       setTimeout(refresh, 3500);
       return;
     }
-    event.currentTarget.disabled = true;
+    applying = true;
+    if (event?.currentTarget) event.currentTarget.disabled = true;
     workers.addEventListener('controllerchange', () => location.reload(), { once: true });
     waiting.postMessage('activate-preview-update');
   }
@@ -73,6 +75,7 @@ export function registerOffline(status, getState) {
       };
       workers.controller.postMessage('get-preview-build', [channel.port2]);
     }
+    if (applyRequested && registration?.waiting && !checking) applyUpdate();
     updatePanel();
   }
 
@@ -82,6 +85,7 @@ export function registerOffline(status, getState) {
     message = '確認中…';
     updatePanel();
     try {
+      if (!navigator.onLine) throw new Error('offline');
       const url = new URL('../app-release.json', import.meta.url);
       url.searchParams.set('check', Date.now());
       const response = await fetch(url, { cache: 'no-store' });
@@ -91,10 +95,15 @@ export function registerOffline(status, getState) {
       checked = { version: latest.version, build: latest.build, at: Date.now() };
       try { localStorage.setItem(preference, JSON.stringify(checked)); } catch {}
       await registration?.update();
-      message = registration?.waiting || runningBuild && checked.build !== runningBuild ?
-        '更新が見つかりました。筋トレ終了後に適用できます。' : '最新公開情報を確認しました。';
+      const newer = registration?.waiting || registration?.installing || runningBuild && checked.build !== runningBuild;
+      if (newer && getState()?.session) message = '筋トレ終了後に更新してください。';
+      else if (newer) {
+        applyRequested = Boolean(registration?.installing || registration?.waiting);
+        message = applyRequested ? '更新を準備しています。' : '更新の準備ができませんでした。時間をおいて再確認してください。';
+      } else message = '最新版です。';
     } catch {
-      message = '最新版を確認できませんでした。接続後にもう一度お試しください。';
+      message = navigator.onLine ? '最新版の確認・準備に失敗しました。接続を確認して再試行してください。' :
+        'オフラインです。接続後に最新版を確認してください。';
     } finally {
       checking = false;
       refresh();
@@ -118,7 +127,6 @@ export function registerOffline(status, getState) {
   return host => {
     panel = host;
     host.querySelector('#app-update-check').onclick = check;
-    host.querySelector('#app-update-apply').onclick = applyUpdate;
     updatePanel();
   };
 }

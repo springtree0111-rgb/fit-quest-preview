@@ -459,8 +459,12 @@ class BrowserTests(unittest.TestCase):
                     self.navigate("筋トレ", page)
                     self.action("start", "上半身", page).click()
                     self.enter_workout(page)
-                    expect(page.locator("#timerbar")).to_be_visible()
+                    expect(page.locator("#timerbar")).to_be_hidden()
                     self.assert_no_horizontal_overflow(page, "筋トレ実施中")
+                    self.navigate("設定", page)
+                    page.locator("#rest-enabled").check()
+                    page.wait_for_function("(key) => JSON.parse(localStorage.getItem(key))?.restTimer", arg=SAVE_KEY)
+                    self.navigate("筋トレ", page)
                     self.action("rest", 60, page).tap()
                     expect(page.locator("#clock")).to_contain_text("休憩")
                     self.navigate("交流", page)
@@ -495,7 +499,7 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.locator('#w1')).to_have_value('17.5')
         expect(self.page.locator('#r1')).to_have_value('13')
         self.action('record', 1).press('Enter')
-        expect(self.page.locator('#exercise-1')).to_contain_text('1 / 3')
+        expect(self.page.locator('[data-sets="1"] summary')).to_contain_text("17.5 kg × 13回")
         self.assertEqual(self.save()['session']['sets'][-1], {'i': 1, 'w': 17.5, 'r': 13})
 
     def test_previous_sets_1rm_and_extra_sets(self):
@@ -533,9 +537,10 @@ class BrowserTests(unittest.TestCase):
         self.navigate("筋トレ")
         expect(self.page.locator("#w1")).to_have_value("32")
         expect(self.page.locator("#w0")).to_have_value("52.5")
-        sets = self.page.locator('[data-detail="sets-0"]')
-        sets.locator("summary").first.click()
+        sets = self.page.locator('[data-sets="0"]')
         expect(sets).to_contain_text("第2セット · 52.5 kg × 8回")
+        expect(sets.get_by_text("第2セット · 52.5 kg × 8回", exact=False)).to_be_visible()
+        expect(self.page.locator("#timerbar")).to_be_hidden()
         sets.locator('[data-detail="set-0"] summary').click()
         self.page.locator("#edit-w-0").fill("51")
         self.action("editSet", 0).click()
@@ -603,8 +608,11 @@ class BrowserTests(unittest.TestCase):
 
     def test_rest_navigation_finish_and_rewards(self):
         self.page.clock.install()
+        self.enable_manual_rest()
         self.start()
         self.record("10", "10", 1)
+        expect(self.page.locator("#clock")).to_have_text("ガイド・休憩タイマー")
+        self.action("rest", 60).click()
         self.navigate("交流")
         expect(self.page.locator("#timerbar")).to_be_hidden()
         self.page.clock.fast_forward(12000)
@@ -629,7 +637,9 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(self.save()["pt"], after)
 
     def test_stop_during_pending_set_save(self):
+        self.enable_manual_rest()
         self.start()
+        self.action("rest", 60).click()
         self.page.evaluate(
             """key => navigator.locks.request(key, () => new Promise(resolve => {
                 window.releaseSaveLock = resolve;
@@ -643,6 +653,11 @@ class BrowserTests(unittest.TestCase):
         self.page.evaluate("releaseSaveLock()")
         expect(self.page.get_by_text("合計 1セット", exact=True)).to_be_visible()
         expect(self.page.locator("#clock")).to_have_text("停止")
+
+    def enable_manual_rest(self):
+        self.navigate("設定")
+        self.page.locator("#rest-enabled").check()
+        self.page.wait_for_function("(key) => JSON.parse(localStorage.getItem(key))?.restTimer", arg=SAVE_KEY)
 
     def test_backup_restore_and_production_isolation(self):
         originals = self.page.evaluate("""async keys => {
@@ -873,8 +888,7 @@ class BrowserTests(unittest.TestCase):
         self.page.locator("#w0").fill("14.5")
         self.page.locator("#r0").fill("11")
         self.action("exerciseGuide", 0).click()
-        expect(self.page.locator("#clock")).to_contain_text("休憩")
-        expect(self.page.locator("#clock")).to_contain_text("休憩")
+        expect(self.page.locator("#timerbar")).to_be_hidden()
         self.action("backExercise").first.click()
         expect(self.page.locator("#w0")).to_have_value("14.5")
         expect(self.page.locator("#r0")).to_have_value("11")
@@ -957,13 +971,86 @@ class BrowserTests(unittest.TestCase):
     def test_rc21_public_release_information(self):
         self.page.wait_for_function("navigator.serviceWorker.controller !== null")
         self.navigate("設定")
+        self.page.get_by_role("button", name="最新版に更新する").click()
         self.page.locator('[data-detail="app-info"] summary').click()
-        self.page.get_by_role("button", name="最新版を確認する").click()
         info = self.page.locator("#app-update-info")
-        expect(info).to_contain_text("v1.0 RC2.1")
+        expect(info).to_contain_text("v1.0 RC3")
         expect(info).to_contain_text("最新版です")
         expect(info).to_contain_text("準備済み")
         expect(info).not_to_contain_text("未確認")
+
+    def test_rc3_avatar_angles_and_guild_use_transparent_stock(self):
+        stage = self.page.locator(".hero")
+        body = stage.get_by_role("button", name="身体の三面図")
+        expect(body).to_be_visible()
+        body.click()
+        gallery = stage.locator(".avatar-angle-grid")
+        gallery.get_by_alt_text("ゲーム・三面図 正面", exact=True).wait_for()
+        self.assertGreaterEqual(gallery.locator("img").count(), 1)
+        stage.get_by_role("button", name="3方向を並べる", exact=True).click()
+        expect(gallery.locator("img")).to_have_count(3)
+        for view in ("front", "side", "back"):
+            expect(gallery.locator(f'[data-angle="{view}"] img')).to_have_attribute("src", re.compile(f"{view}-cutout.webp$"))
+        self.page.set_viewport_size({"width": 320, "height": 568})
+        stage.get_by_role("button", name="背面", exact=True).click()
+        expect(gallery.locator("img")).to_have_count(1)
+        expect(gallery.locator("img")).to_have_attribute("src", re.compile("back-cutout.webp$"))
+        self.navigate("冒険")
+        expect(self.page.get_by_alt_text("自分のアバター", exact=True)).to_have_attribute("src", re.compile("front-cutout.webp$"))
+
+    def test_rc3_tempo_recommendation_zero_holds_and_no_automatic_rest(self):
+        self.start()
+        self.page.locator('[data-detail="tempo-0"] summary').click()
+        expect(self.page.locator("#tempo-0-1")).to_have_value("2")
+        self.action("recommendTempo", 0).click()
+        expect(self.page.locator("#tempo-0-1")).to_have_value("0")
+        self.assertEqual(self.save()["tempo"]["0"], [2, 0, 3, 0])
+        self.assertNotIn("1", self.save()["tempo"])
+        self.record("40", "8", 1)
+        expect(self.page.locator('[data-sets="0"] summary').first).to_contain_text("40 kg × 8回")
+        expect(self.page.locator("#timerbar")).to_be_hidden()
+        expect(self.page.locator("#w0")).to_have_value("40")
+
+    def test_rc3_offline_exercise_cards_and_start_from_selected_exercise(self):
+        self.page.wait_for_function("navigator.serviceWorker.controller !== null")
+        self.page.set_viewport_size({"width": 320, "height": 568})
+        StaticHandler.unavailable = True
+        self.addCleanup(setattr, StaticHandler, "unavailable", False)
+        self.navigate("筋トレ")
+        for program, count in (("上半身", 9), ("下半身", 7)):
+            panel = self.page.locator(f'[data-detail="program-{program}"]')
+            panel.locator("summary").click()
+            expect(panel.locator(".exercise-choice img")).to_have_count(count)
+            panel.locator(".exercise-choice img").evaluate_all(
+                """async images => await Promise.all(images.map(image => { image.loading = 'eager'; return image.decode(); }))""")
+        edge = self.page.locator(".exercise-choice-actions button").evaluate_all(
+            """buttons => Math.max(...buttons.map(button => button.getBoundingClientRect().right))"""
+        )
+        self.assertLessEqual(edge, 320)
+        self.action("startWith", 3).click()
+        self.enter_workout(self.page)
+        self.assertEqual(self.save()["session"]["ids"][:3], [3, 0, 1])
+        expect(self.page.locator(".workout-exercise").first).to_have_attribute("id", "exercise-3")
+
+    def test_rc3_update_button_preserves_player_and_defers_active_workout(self):
+        self.page.wait_for_function("navigator.serviceWorker.controller !== null")
+        self.start()
+        self.record("31", "8", 1)
+        self.navigate("設定")
+        StaticHandler.update_worker = True
+        self.addCleanup(setattr, StaticHandler, "update_worker", False)
+        update = self.page.get_by_role("button", name="最新版に更新する")
+        update.click()
+        expect(self.page.locator("#app-update-message")).to_contain_text("筋トレ終了後に更新してください")
+        self.navigate("筋トレ")
+        expect(self.page.locator("#w0")).to_have_value("31")
+        self.finish()
+        saved = self.save()
+        self.navigate("設定")
+        with self.page.expect_navigation():
+            update.click()
+        expect(self.page.locator("#app-release")).to_have_text("v1.0 RC3")
+        self.assertEqual(self.save(), saved)
 
     def test_real_avatar_cutout_preserves_private_original_and_history(self):
         fixture = self.page.evaluate("""async () => {
@@ -1457,13 +1544,13 @@ class BrowserTests(unittest.TestCase):
 
     def test_v10b1_public_initial_avatar_offline_and_privacy(self):
         sprite = self.page.get_by_alt_text("ゲームアバター 正面", exact=True)
-        expect(sprite).to_have_attribute("src", re.compile(r"/official-self-front\.webp$"))
+        expect(sprite).to_have_attribute("src", re.compile(r"/official-self-front-cutout\.webp$"))
         self.assertEqual(sprite.evaluate("async img => { await img.decode(); return img.naturalWidth; }"), 400)
         host = self.studio()
         for view in ("side", "back"):
             host.get_by_label("アバターの視点").select_option(view)
             expect(host.get_by_alt_text("ゲームの最新画像")).to_have_attribute(
-                "src", re.compile(rf"/official-self-{view}\.webp$"))
+                "src", re.compile(rf"/official-self-{view}-cutout\.webp$"))
         host.get_by_role("button", name="設定・バックアップ").click()
         host.get_by_text("顔アイコンと表情", exact=True).click()
         expect(host.get_by_alt_text("笑顔", exact=True)).to_have_attribute(

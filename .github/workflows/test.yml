@@ -18,6 +18,11 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==12.3.0
+      - run: python -B tests/asset-manager-test.py
       - run: node scripts/build-offline.mjs && git diff --exit-code -- sw.js app-release.json
       - run: node scripts/validate-package.mjs content/templates/authoring-sample.json
       - run: node --test tests/*.test.mjs

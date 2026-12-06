@@ -1035,7 +1035,7 @@ class BrowserTests(unittest.TestCase):
         self.page.get_by_role("button", name="最新版に更新する").click()
         self.page.locator('[data-detail="app-info"] summary').click()
         info = self.page.locator("#app-update-info")
-        expect(info).to_contain_text("v1.0 RC5.1")
+        expect(info).to_contain_text("v1.0 RC5.2")
         expect(info).to_contain_text("最新版です")
         expect(info).to_contain_text("準備済み")
         expect(info).not_to_contain_text("未確認")
@@ -1100,12 +1100,20 @@ class BrowserTests(unittest.TestCase):
         self.page.set_viewport_size({"width": 320, "height": 568})
         self.navigate('筋トレ')
         paired = {0, 2, 3, 4, 8, 10, 11, 12, 13, 15, 16, 17}
+        rc52_illustrated = {
+            0: 'chest-press', 2: 'lat-pulldown', 3: 'seated-row', 8: 'abdominal',
+            10: 'horizontal-leg-press', 12: 'seated-leg-curl', 15: 'leg-extension', 16: 'shoulder-press',
+        }
         for group, ids in (('program-上半身', range(9)), ('program-下半身', range(9, 16)),
                            ('supplemental-machines', range(16, 18))):
             panel = self.page.locator(f'[data-detail="{group}"]')
             for exercise_id in ids:
                 if panel.get_attribute("open") is None:
                     panel.locator('summary').click()
+                if exercise_id in rc52_illustrated:
+                    card = self.action('exerciseGuide', exercise_id).locator('xpath=ancestor::li')
+                    slug = rc52_illustrated[exercise_id]
+                    expect(card.locator('img')).to_have_attribute('src', f'./content/forms/rc52-{slug}-end.webp')
                 self.action('exerciseGuide', exercise_id).press('Enter')
                 form = self.page.locator(f'.form-page[data-exercise-id="{exercise_id}"]')
                 expect(form.get_by_role('heading', name='正しいフォーム')).to_be_visible()
@@ -1114,12 +1122,23 @@ class BrowserTests(unittest.TestCase):
                 if exercise_id in paired:
                     for phase in ('start', 'end'):
                         picture = form.locator(f'[data-form-asset="rc51-{exercise_id}-{phase}"] img')
+                        if exercise_id in rc52_illustrated:
+                            expect(picture).to_have_attribute('src', f'./content/forms/rc52-{slug}-{phase}.webp')
                         picture.evaluate("img => { img.loading = 'eager'; return img.decode(); }")
                 self.assert_no_horizontal_overflow(self.page, f'フォーム {exercise_id}')
                 self.action('backExercise').first.press('Enter')
         self.page.goto(self.url + 'forms.html')
         expect(self.page.locator('#review-guides .form-page')).to_have_count(18)
         form = self.page.locator('.form-page[data-exercise-id="10"]')
+        poses = form.locator('.form-illustrations img')
+        for i, phase in enumerate(('start', 'end')):
+            expect(poses.nth(i)).to_have_attribute('src', f'./content/forms/rc52-horizontal-leg-press-{phase}.webp')
+            poses.nth(i).evaluate("img => { img.loading = 'eager'; return img.decode(); }")
+        form.locator('.form-mechanics summary').click()
+        schematics = form.locator('.form-mechanics img')
+        expect(schematics).to_have_count(2)
+        for diagram in schematics.all():
+            diagram.evaluate("img => { img.loading = 'eager'; return img.decode(); }")
         form.get_by_role('button', name='レッグプレスの開始姿勢を拡大').click()
         dialog = self.page.get_by_role('dialog')
         expect(dialog).to_be_visible()
@@ -1128,6 +1147,24 @@ class BrowserTests(unittest.TestCase):
         expect(dialog).to_be_hidden()
         form.get_by_text('対象筋肉の図解', exact=True).click()
         expect(form.locator('[data-form-asset="rc51-10-muscles"] img')).to_be_visible()
+
+    def test_rc52_workout_illustration_zoom_keeps_draft_and_sets(self):
+        self.start()
+        self.record('45', '8', 1, 4)
+        self.page.locator('#w4').fill('47.5')
+        self.page.locator('#r4').fill('9')
+        exercise = self.page.locator('#exercise-4')
+        exercise.get_by_text('姿勢イラストを見る', exact=True).click()
+        pictures = exercise.locator('.workout-form-preview img')
+        expect(pictures).to_have_count(2)
+        exercise.get_by_role('button', name='サイドレイズの開始姿勢を拡大').click()
+        dialog = self.page.get_by_role('dialog')
+        expect(dialog).to_be_visible()
+        dialog.locator('img').evaluate('img => img.decode()')
+        dialog.get_by_role('button', name='閉じる').click()
+        expect(self.page.locator('#w4')).to_have_value('47.5')
+        expect(self.page.locator('#r4')).to_have_value('9')
+        self.assertEqual(self.save()['session']['sets'], [{'i': 4, 'w': 45, 'r': 8}])
 
     def test_rc3_service_shots_reward_gallery_and_privacy(self):
         self.page.wait_for_function("navigator.serviceWorker.controller !== null")
@@ -1227,7 +1264,7 @@ class BrowserTests(unittest.TestCase):
         self.navigate("設定")
         with self.page.expect_navigation():
             update.click()
-        expect(self.page.locator("#app-release")).to_have_text("v1.0 RC5.1")
+        expect(self.page.locator("#app-release")).to_have_text("v1.0 RC5.2")
         self.assertEqual(self.save(), saved)
 
     def test_real_avatar_cutout_preserves_private_original_and_history(self):

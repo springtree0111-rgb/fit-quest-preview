@@ -631,3 +631,13 @@ button, input:not([type=checkbox],[type=radio],[type=range]), select { min-heigh
   .form-tempo { grid-template-columns: repeat(4,minmax(0,1fr)); }
   main:has(.form-page) { max-width: 65rem; }
 }
+
+.form-art-status { color: var(--fit-gold); }
+.form-diagrams, .workout-form-preview .form-illustrations { display: grid; gap: .6rem; margin-block: .55rem; }
+.form-mechanics { margin-block-start: .65rem; }
+.workout-form-preview summary, .form-mechanics summary { padding-block: .45rem; min-height: 44px; }
+.workout-form-preview figure { margin: 0; }
+.workout-form-preview .form-zoom { display: block; width: 100%; padding: 0; margin: 0; overflow: hidden; }
+@media (min-width: 680px) {
+  .form-diagrams { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}

@@ -101,109 +101,109 @@ export const voiceTimings = {
   "exercise-0": {
     "preparation": [
       0,
-      10.6453
+      7.6053
     ]
   },
   "exercise-1": {
     "preparation": [
       0,
-      10.144
+      7.0933
     ]
   },
   "exercise-2": {
     "preparation": [
       0,
-      9.2053
+      7.264
     ]
   },
   "exercise-3": {
     "preparation": [
       0,
-      9.3227
+      10.2613
     ]
   },
   "exercise-4": {
     "preparation": [
       0,
-      8.288
+      6.5067
     ]
   },
   "exercise-5": {
     "preparation": [
       0,
-      8.4373
+      8.8
     ]
   },
   "exercise-6": {
     "preparation": [
       0,
-      9.9947
+      5.2053
     ]
   },
   "exercise-7": {
     "preparation": [
       0,
-      8.768
+      9.792
     ]
   },
   "exercise-8": {
     "preparation": [
       0,
-      9.6533
+      8.1707
     ]
   },
   "exercise-9": {
     "preparation": [
       0,
-      9.2587
+      8.416
     ]
   },
   "exercise-10": {
     "preparation": [
       0,
-      9.504
+      8.4693
     ]
   },
   "exercise-11": {
     "preparation": [
       0,
-      9.7493
+      5.8987
     ]
   },
   "exercise-12": {
     "preparation": [
       0,
-      8.608
+      7.1787
     ]
   },
   "exercise-13": {
     "preparation": [
       0,
-      9.6853
+      8.32
     ]
   },
   "exercise-14": {
     "preparation": [
       0,
-      10.3787
+      7.9893
     ]
   },
   "exercise-15": {
     "preparation": [
       0,
-      9.4613
+      8.1493
     ]
   },
   "exercise-16": {
     "preparation": [
       0,
-      11.9787
+      8.8747
     ]
   },
   "exercise-17": {
     "preparation": [
       0,
-      10.9333
+      8.544
     ]
   }
 };

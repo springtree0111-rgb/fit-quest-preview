@@ -31,6 +31,7 @@ import { adventure, adventureBlock } from './adventure.mjs';
 import { createGuide } from './audio.mjs';
 import { createTrainerVoice } from './trainer-voice.mjs';
 import { formGuides } from './form-guides.mjs';
+import { installFormZoom } from './form-view.mjs';
 import { voiceLines } from './voice-lines.mjs';
 import { catalog, outfits, phases, programs, supplementalPrograms } from './catalog.mjs';
 import { buyOutfit, finishWorkout, openReward } from './progression.mjs';
@@ -919,5 +920,6 @@ try {
   tab = '設定';
   notice = 'ブラウザの保存領域を開けません。' + error.message;
 }
+installFormZoom();
 mountOfflineInfo = registerOffline($('offline-status'), () => snapshot.state);
 show();

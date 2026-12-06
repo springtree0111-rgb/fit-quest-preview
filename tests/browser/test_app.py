@@ -1035,7 +1035,7 @@ class BrowserTests(unittest.TestCase):
         self.page.get_by_role("button", name="最新版に更新する").click()
         self.page.locator('[data-detail="app-info"] summary').click()
         info = self.page.locator("#app-update-info")
-        expect(info).to_contain_text("v1.0 RC4.2")
+        expect(info).to_contain_text("v1.0 RC5.1")
         expect(info).to_contain_text("最新版です")
         expect(info).to_contain_text("準備済み")
         expect(info).not_to_contain_text("未確認")
@@ -1078,7 +1078,7 @@ class BrowserTests(unittest.TestCase):
         StaticHandler.unavailable = True
         self.addCleanup(setattr, StaticHandler, "unavailable", False)
         self.navigate("筋トレ")
-        for program, count in (("上半身", 9), ("下半身", 7)):
+        for program, count in (("上半身", 5), ("下半身", 5)):
             panel = self.page.locator(f'[data-detail="program-{program}"]')
             panel.locator("summary").click()
             expect(panel.locator(".exercise-choice img")).to_have_count(count)
@@ -1092,6 +1092,42 @@ class BrowserTests(unittest.TestCase):
         self.enter_workout(self.page)
         self.assertEqual(self.save()["session"]["ids"][:3], [3, 0, 1])
         expect(self.page.locator(".workout-exercise").first).to_have_attribute("id", "exercise-3")
+
+    def test_rc51_all_form_pages_review_and_zoom_offline(self):
+        self.page.wait_for_function("navigator.serviceWorker.controller !== null")
+        StaticHandler.unavailable = True
+        self.addCleanup(setattr, StaticHandler, "unavailable", False)
+        self.page.set_viewport_size({"width": 320, "height": 568})
+        self.navigate('筋トレ')
+        paired = {0, 2, 3, 4, 8, 10, 11, 12, 13, 15, 16, 17}
+        for group, ids in (('program-上半身', range(9)), ('program-下半身', range(9, 16)),
+                           ('supplemental-machines', range(16, 18))):
+            panel = self.page.locator(f'[data-detail="{group}"]')
+            for exercise_id in ids:
+                if panel.get_attribute("open") is None:
+                    panel.locator('summary').click()
+                self.action('exerciseGuide', exercise_id).press('Enter')
+                form = self.page.locator(f'.form-page[data-exercise-id="{exercise_id}"]')
+                expect(form.get_by_role('heading', name='正しいフォーム')).to_be_visible()
+                expect(form.get_by_role('heading', name='動作テンポ')).to_be_visible()
+                expect(form.locator('.form-illustrations img')).to_have_count(2 if exercise_id in paired else 0)
+                if exercise_id in paired:
+                    for phase in ('start', 'end'):
+                        picture = form.locator(f'[data-form-asset="rc51-{exercise_id}-{phase}"] img')
+                        picture.evaluate("img => { img.loading = 'eager'; return img.decode(); }")
+                self.assert_no_horizontal_overflow(self.page, f'フォーム {exercise_id}')
+                self.action('backExercise').first.press('Enter')
+        self.page.goto(self.url + 'forms.html')
+        expect(self.page.locator('#review-guides .form-page')).to_have_count(18)
+        form = self.page.locator('.form-page[data-exercise-id="10"]')
+        form.get_by_role('button', name='レッグプレスの開始姿勢を拡大').click()
+        dialog = self.page.get_by_role('dialog')
+        expect(dialog).to_be_visible()
+        dialog.locator('img').evaluate('img => img.decode()')
+        dialog.get_by_role('button', name='閉じる').click()
+        expect(dialog).to_be_hidden()
+        form.get_by_text('対象筋肉の図解', exact=True).click()
+        expect(form.locator('[data-form-asset="rc51-10-muscles"] img')).to_be_visible()
 
     def test_rc3_service_shots_reward_gallery_and_privacy(self):
         self.page.wait_for_function("navigator.serviceWorker.controller !== null")
@@ -1191,7 +1227,7 @@ class BrowserTests(unittest.TestCase):
         self.navigate("設定")
         with self.page.expect_navigation():
             update.click()
-        expect(self.page.locator("#app-release")).to_have_text("v1.0 RC4.2")
+        expect(self.page.locator("#app-release")).to_have_text("v1.0 RC5.1")
         self.assertEqual(self.save(), saved)
 
     def test_real_avatar_cutout_preserves_private_original_and_history(self):

@@ -7,8 +7,8 @@ import { catalog, outfits, phases, programs, supplementalPrograms } from './cata
 import { power, trainer } from './adventure.mjs';
 import { exerciseStats, loadOf, workoutDay } from './workout.mjs';
 import { RATE_MAX, RATE_MIN, TEMPO_MAX, TEMPO_MIN } from './storage.mjs';
-import { formGuides, formIllustrations, formSections, formSources } from './form-guides.mjs';
-import { exerciseThumbnails } from './exercise-art.mjs';
+import { formGuides } from './form-guides.mjs';
+import { formCardImage, renderFormGuide } from './form-view.mjs';
 
 const escape = value => String(value).replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -63,15 +63,15 @@ function workoutOverview(state, limit) {
     const { previous } = exerciseStats(state, id);
     const last = previous.at(-1);
     const count = day.done.filter(set => set.i === id).length;
-    const image = exerciseThumbnails[id];
-    return `<li class="exercise-choice">${allowArt && image ? `<img src="${image}" alt="" loading="lazy" decoding="async">` : ''}
+    const image = allowArt && formCardImage(id);
+    return `<li class="exercise-choice">${image ? `<img src="${escape(image)}" alt="" loading="lazy" decoding="async">` : ''}
       <div><strong>${catalog[id].name}</strong><small>${catalog[id].muscle} · 本日${count}セット</small>
       <small class="program-previous">前回 ${last ? last.w + ' kg × ' + last.r + '回' : '記録なし'}</small></div>
       <div class="exercise-choice-actions">${button('詳細・フォーム', 'exerciseGuide', id)}${button('この種目から開始', 'startWith', id)}</div></li>`;
   }).join('');
   const history = state.history.slice(-limit).reverse().map(entry =>
     `<p>${escape(entry.date)} ${escape(entry.program)} — ${entry.sets}セット</p>`).join('');
-  return `<section class="program-selector"><h2>プログラム選択</h2><p>鍛える部位を選ぶか、種目一覧から開始できます。</p>
+  return `<section class="program-selector"><h2>プログラム選択</h2><p>鍛える部位を選ぶか、種目一覧から開始できます。</p><a href="./forms.html" target="_blank" rel="noopener noreferrer">全種目のフォームを比較する（別タブ）</a>
     <div class="program-grid">${Object.entries(programs).map(([name, ids]) => `<div class="program-card" data-program="${name}">${button(name, 'start', name, 'primary')}<small>${ids.length}種目</small>
       <details data-detail="program-${name}"><summary>${name}の種目・フォーム</summary><ul class="program-exercises">${cards(ids)}</ul></details></div>`).join('')}</div>
     <details data-detail="supplemental-machines"><summary>追加マシンの種目・フォーム</summary>
@@ -294,31 +294,6 @@ const icons = [
 const navIcon = path => `<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
 const $ = id => document.getElementById(id);
 
-function formPage(id, active) {
-  const { sections, source, matchingCatalog, cue } = formGuides[id];
-  const illustration = formIllustrations[id]?.map(([asset, label]) => {
-    const [kind, name] = asset.split(':');
-    const url = name ? './content/exercise-icons/' + name : './content/forms/' + kind;
-    return `<figure><img loading="lazy" decoding="async" src="${url}.webp" alt="${escape(label)}">
-      <figcaption>${escape(label)}</figcaption></figure>`;
-  }).join('');
-  const detail = formSections.map((title, index) => `<section aria-labelledby="form-section-${index}"><h3 id="form-section-${index}">${title}</h3>
-    <p>${escape(sections[index])}</p>${index === 2 && illustration ? '<small>器具と姿勢の一般例</small><div class="form-illustrations">' + illustration + '</div>' : ''}</section>`).join('');
-  const sources = [matchingCatalog, source, 'safety'].filter(Boolean).map(key => {
-    const [label, url] = formSources[key];
-    return `<li><a href="${url}" target="_blank" rel="noopener noreferrer">${escape(label)}</a></li>`;
-  }).join('');
-  return `<article class="form-page"><section class="form-intro">
-    ${button(active ? '筋トレ記録に戻る' : '種目一覧に戻る', 'backExercise')}
-    <h2 id="form-heading" tabindex="-1">${catalog[id].name}の詳細・フォーム</h2>
-    <p class="form-cue">${escape(cue)}</p>
-    <p>${active ? 'セッションと入力中の値を保持しています。' : 'このページは筋トレ開始前にも確認できます。'}</p>
-    <p>テンポの目安 ${catalog[id].recommendedTempo.join(' / ')} 秒（動作・収縮保持・戻し・切り返し）。動きを制御するためのアプリの推奨例です。</p>
-    </section>${detail}<section><h3>参考資料</h3><p>器具の型式と調整機構はジムの本体表示を確認してください。</p>
-    <ul>${sources}<li><a href="https://doi.org/10.1249/MSS.0000000000003897" target="_blank" rel="noopener noreferrer">ACSM · 抵抗運動のポジションスタンド</a></li></ul>
-    ${button(active ? '筋トレ記録に戻る' : '種目一覧に戻る', 'backExercise')}</section></article>`;
-}
-
 export function render(state, tab, notice, preserveDetails = false, entries = [], historyLimit = 40, guideId, backTo, receipt) {
   const details = preserveDetails ?
     [...$('view').querySelectorAll('details[open][data-detail]')].map(element => element.dataset.detail) : [];
@@ -341,7 +316,8 @@ export function render(state, tab, notice, preserveDetails = false, entries = []
     ${root === name ? 'aria-current="page"' : ''}>${navIcon(icons[id])}<span>${name === 'コレクション' ? '報酬' : name}</span>
     ${name === 'コレクション' && pendingRewards ? '<span class="reward-dot"><span class="visually-hidden">未受取あり</span></span>' : ''}</button>`).join('') : '';
   if (tab === '種目解説' && formGuides[guideId]) {
-    $('view').innerHTML = formPage(guideId, Boolean(state?.session));
+    $('view').innerHTML = renderFormGuide(guideId, { active: Boolean(state?.session),
+      tempo: state?.tempo[guideId] ?? catalog[guideId].tempo, memo: state?.memos[guideId] });
     return;
   }
   if (tab === '本日の筋トレ' && state) {

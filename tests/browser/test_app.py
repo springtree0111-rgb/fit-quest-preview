@@ -184,6 +184,19 @@ class BrowserTests(unittest.TestCase):
         host.get_by_role('button', name='思い出', exact=True).click()
         expect(host.get_by_role('heading', name='思い出', exact=True)).to_be_visible()
 
+    def test_rc42_leaving_workout_stops_guide_and_preserves_draft(self):
+        self.mock_local_voice()
+        self.page.reload()
+        self.start()
+        self.page.locator('#w0').fill('42.5')
+        self.action('tempo', 0).click()
+        expect(self.page.locator('#guide-pause')).to_be_visible()
+        self.navigate('交流')
+        expect(self.page.locator('#clock')).to_have_text('ガイド・休憩タイマー')
+        self.navigate('筋トレ')
+        expect(self.page.locator('#guide-pause')).to_be_hidden()
+        expect(self.page.locator('#w0')).to_have_value('42.5')
+
     def test_v09_offline_launch_workout_and_preview_cache(self):
         page = self.page
         page.wait_for_function("navigator.serviceWorker.controller !== null")

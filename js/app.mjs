@@ -494,6 +494,8 @@ async function update(action, id) {
       } else if (tab !== id) returnScreen = undefined;
       if (tab !== '設定') lastScreen = tab;
       if (tab === id) return;
+      if (guide.running() === 'tempo' && !['筋トレ', '本日の筋トレ', '種目解説'].includes(id)) guide.stop();
+      else if (tab === '設定') voice.stop();
       if (id !== 'コレクション') workoutReceipt = undefined;
       tab = id;
       show();

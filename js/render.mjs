@@ -8,7 +8,7 @@ import { power, trainer } from './adventure.mjs';
 import { exerciseStats, loadOf, workoutDay } from './workout.mjs';
 import { RATE_MAX, RATE_MIN, TEMPO_MAX, TEMPO_MIN } from './storage.mjs';
 import { formGuides } from './form-guides.mjs';
-import { formCardImage, renderFormGuide } from './form-view.mjs';
+import { formCardImage, renderFormGuide, workoutFormIllustrations } from './form-view.mjs';
 
 const escape = value => String(value).replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -129,6 +129,7 @@ function workoutExercise(state, id) {
     <small>推定1RM最高：${best === null ? '記録なし' : best.toFixed(2) + ' kg'}</small>
     <div class="workout-tools">${button('音声ガイド開始', 'tempo', id, 'primary')}${button('詳細・フォーム', 'exerciseGuide', id)}
     ${nextId === undefined ? '' : button('次の種目へ', 'jumpExercise', nextId)}</div>
+    ${socialOf(state).privacy ? '' : workoutFormIllustrations(id)}
     <div class="set-adjust">
     ${button('重量 −', 'weightDown', id)}${button('重量 ＋', 'weightUp', id)}
     ${button('回数 −', 'repsDown', id)}${button('回数 ＋', 'repsUp', id)}</div>

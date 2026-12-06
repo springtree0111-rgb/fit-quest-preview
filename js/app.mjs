@@ -36,7 +36,7 @@ import { catalog, outfits, phases } from './catalog.mjs';
 import { buyOutfit, finishWorkout, openReward } from './progression.mjs';
 import { render } from './render.mjs';
 import { createStore, decode, fresh, SAVE_KEY, validRate, validTempo } from './storage.mjs';
-import { addExercise, recordSet, removeExercise, setPlannedSets, startWorkout } from './workout.mjs';
+import { addExercise, changeRecordedSet, recordSet, removeExercise, setPlannedSets, startWorkout } from './workout.mjs';
 import { MAX_TRANSFER_BYTES } from './transfer.mjs';
 
 const $ = id => document.getElementById(id);
@@ -52,7 +52,20 @@ const guide = createGuide((label, phase) => {
     progress.max = phase.duration;
     progress.value = phase.elapsed;
   }
+  updateGuideControls();
 }, voice);
+
+function updateGuideControls() {
+  const pause = $('guide-pause');
+  const sound = $('guide-sound');
+  const playing = voice.mode() !== 'off';
+  $('timerbar').toggleAttribute('data-guiding', guide.running() === 'tempo');
+  pause.hidden = guide.running() !== 'tempo';
+  pause.textContent = guide.paused() ? '再開' : '一時停止';
+  $('guide-skip').hidden = !['preparation', 'announcement'].includes(guide.stage());
+  sound.textContent = playing ? '音声オン' : '音声オフ';
+  sound.setAttribute('aria-pressed', String(playing));
+}
 const conflictMessage = '別のタブで保存データが変更されました。上書きを防ぐため、ページを再読み込みしてください。';
 let store;
 let snapshot = { state: null };
@@ -61,6 +74,7 @@ let tab = 'ホーム';
 let lastScreen = 'ホーム';
 let returnScreen;
 let exercisePage;
+let mountOfflineInfo;
 let stale = false;
 let actionPending = false;
 let stopCount = 0;
@@ -73,9 +87,37 @@ let unmountOperations;
 let questStudio;
 let studioReady;
 const workoutInputs = new Map();
+const inputStorage = 'fitquest-preview:workout-inputs';
+let inputSession;
+function writeWorkoutInputs() {
+  try {
+    if (inputSession && workoutInputs.size) localStorage.setItem(inputStorage,
+      JSON.stringify({ session: inputSession, inputs: Object.fromEntries(workoutInputs) }));
+    else localStorage.removeItem(inputStorage);
+  } catch {}
+}
+function syncWorkoutInputs(state) {
+  const session = state?.session;
+  const key = session && (session.key ?? state.history.length + ':' + session.program);
+  if (key === inputSession) return;
+  inputSession = key;
+  workoutInputs.clear();
+  try {
+    if (!key) { localStorage.removeItem(inputStorage); return; }
+    const saved = JSON.parse(localStorage.getItem(inputStorage) ?? '{}');
+    if (saved.session !== key) return;
+    for (const [id, value] of Object.entries(saved.inputs ?? {})) {
+      if (/^[wr]\d{1,2}$/.test(id) && session.ids.includes(Number(id.slice(1))) &&
+          typeof value === 'string' && value.length <= 80) workoutInputs.set(id, value);
+    }
+  } catch {}
+}
 document.addEventListener('input', event => {
   const field = event.target;
-  if (field.matches('.workout-set input')) workoutInputs.set(field.id, field.value);
+  if (field.matches('.workout-set input')) {
+    workoutInputs.set(field.id, field.value);
+    writeWorkoutInputs();
+  }
 });
 const visual = window.visualViewport;
 function adjustForKeyboard() {
@@ -154,15 +196,18 @@ function show(preserveDetails = false) {
   unmountOperations = undefined;
   const revision = ++viewRevision;
   render(snapshot.state, tab, notice, preserveDetails, contentLibrary.entries, workoutHistoryLimit, exercisePage?.id,
-    returnScreen, voice.mode() === 'off');
+    returnScreen);
+  updateGuideControls();
   const voiceSettings = $('voice-settings');
   if (voiceSettings) voice.mount(voiceSettings);
+  const info = $('app-update-info');
+  if (info) mountOfflineInfo?.(info.closest('details'));
   void voice.prepare('trainer');
   if (tab === '筋トレ') {
     for (const id of snapshot.state?.session?.ids ?? []) void voice.prepare('exercise-' + id);
-  } else if (tab === '種目解説' && exercisePage) void voice.prepare('exercise-' + exercisePage.id);
-  if (!snapshot.state?.session) workoutInputs.clear();
-  else if (tab === '筋トレ') {
+  }
+  syncWorkoutInputs(snapshot.state);
+  if (tab === '筋トレ') {
     for (const [id, value] of workoutInputs) {
       const field = $(id);
       if (field) field.value = value;
@@ -452,14 +497,22 @@ async function update(action, id) {
       window.scrollTo(0, scroll);
       return;
     }
-    case 'playSection': {
-      const exercise = exercisePage?.id;
-      const text = formGuides[exercise]?.sections[id];
-      if (!text || voice.mode() === 'off') return;
-      if (guide.running() === 'tempo') return notify('テンポガイドの停止後に説明を再生できます。');
-      voice.play('exercise-' + exercise, id, text, state.voiceRate);
+    case 'jumpExercise':
+      if (!state?.session?.ids.includes(id)) return;
+      if (tab !== '筋トレ') { tab = '筋トレ'; show(true); }
+      $('exercise-' + id)?.scrollIntoView({ block: 'start' });
       return;
-    }
+    case 'pauseGuide':
+      guide.togglePause();
+      updateGuideControls();
+      return;
+    case 'skipGuide':
+      guide.skip();
+      return;
+    case 'toggleGuideSound':
+      voice.toggle();
+      updateGuideControls();
+      return;
     case 'stopPreview':
       if (guide.running() !== 'tempo') voice.stop();
       return;
@@ -482,19 +535,18 @@ async function update(action, id) {
       void voice.unlock().catch(() => {});
       guide.rest(id, state.voiceRate);
       return;
-    case 'form':
-      if (!guide.form(id, formGuides[id].cue, state.voiceRate)) notify('テンポガイドの停止後にコツを再生できます。');
-      return;
     case 'tempo': {
       const reps = Number(value('r' + id));
       if (!Number.isInteger(reps) || reps < 1 || reps > 100) return alert('ガイドの回数は1〜100回で入力してください。');
-      guide.tempo(id, reps, state.tempo[id] ?? catalog[id].tempo, state.voiceRate, formGuides[id].cue);
+      const skip = voice.briefing() === 'never' || voice.briefing() === 'first' && state.session.sets.some(set => set.i === id);
+      const { preparation, cue } = formGuides[id];
+      guide.tempo(id, reps, state.tempo[id] ?? catalog[id].tempo, state.voiceRate, preparation, skip, cue);
       return;
     }
     case 'start':
       await contentReady;
       if (await save(draft => {
-        if (!startWorkout(draft, id)) return false;
+        if (!startWorkout(draft, id, crypto.randomUUID())) return false;
         chooseEncounter(contentLibrary.entries, draft);
         return true;
       })) guide.stop();
@@ -528,7 +580,38 @@ async function update(action, id) {
       if (!recorded) return;
       workoutInputs.delete('w' + id);
       workoutInputs.delete('r' + id);
+      writeWorkoutInputs();
       if (!stale && stopCount === stopsBeforeSave) guide.rest(60, snapshot.state.voiceRate);
+      break;
+    }
+    case 'editSet': {
+      const weight = value('edit-w-' + id);
+      const reps = value('edit-r-' + id);
+      if (!await save(draft => changeRecordedSet(draft, id, weight, reps))) {
+        if (!stale) notify('重量と回数を確認してください。');
+        return;
+      }
+      break;
+    }
+    case 'deleteSet':
+      if (!confirm('この記録済みセットを削除しますか？') || !await save(draft => changeRecordedSet(draft, id))) return;
+      break;
+    case 'weightUp':
+    case 'weightDown':
+    case 'repsUp':
+    case 'repsDown': {
+      const weight = action.startsWith('weight');
+      const input = $((weight ? 'w' : 'r') + id);
+      const step = weight ? state.weightSteps?.[id] ?? 2.5 : 1;
+      const direction = action.endsWith('Up') ? 1 : -1;
+      input.value = Math.max(weight ? 0 : 1, Math.round(((Number(input.value) || 0) + direction * step) * 1000000) / 1000000);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
+    case 'saveWeightStep': {
+      const step = Number(value('weight-step-' + id));
+      if (!Number.isFinite(step) || step < 0.01 || step > 100) return notify('増減幅は0.01〜100 kgで設定してください。');
+      if (!await save(draft => { (draft.weightSteps ??= {})[id] = step; return true; })) return;
       break;
     }
     case 'remove': {
@@ -538,6 +621,7 @@ async function update(action, id) {
       if (!await save(draft => removeExercise(draft, id, choice === 'keep'))) return;
       workoutInputs.delete('w' + id);
       workoutInputs.delete('r' + id);
+      writeWorkoutInputs();
       break;
     }
     case 'add': {
@@ -561,7 +645,8 @@ async function update(action, id) {
         draft.pt += (budget.available ? budget.pt : 0) - 100;
         if (!budget.available) draft.rewards.pop();
         recordRpgWorkout(rpg, session, rules, date);
-        Object.assign(draft.history.at(-1), { id: crypto.randomUUID(), rpgDate: date, finishedAt: now });
+        const plan = Object.fromEntries(session.ids.map(id => [id, session.planned?.[id] ?? catalog[id].plannedSets]));
+        Object.assign(draft.history.at(-1), { id: crypto.randomUUID(), rpgDate: date, finishedAt: now, plan });
         if (character) {
           improveRelationship(contentLibrary.entries, draft, character, 'train');
           const gained = improveRelationship(contentLibrary.entries, draft, character, 'finish');
@@ -686,7 +771,10 @@ document.addEventListener('click', async event => {
     await update(action, name);
     if (anchor && !anchor.isConnected) {
       const next = $(anchor.id);
-      if (next) window.scrollBy(0, next.getBoundingClientRect().top - anchorTop);
+      if (next) {
+        next.querySelector(`details[data-detail="sets-${id}"]`).open = true;
+        window.scrollBy(0, next.getBoundingClientRect().top - anchorTop);
+      }
     }
   } finally {
     actionPending = false;
@@ -764,6 +852,5 @@ try {
   tab = '設定';
   notice = 'ブラウザの保存領域を開けません。' + error.message;
 }
+mountOfflineInfo = registerOffline($('offline-status'), () => snapshot.state);
 show();
-
-registerOffline($('offline-status'), () => snapshot.state);

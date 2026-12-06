@@ -3,7 +3,7 @@ import { commerceOf } from './commerce-state.mjs';
 import { socialOf } from './social-state.mjs';
 import { catalog, outfits, phases, programs } from './catalog.mjs';
 import { power, trainer } from './adventure.mjs';
-import { exerciseStats } from './workout.mjs';
+import { exerciseStats, loadOf, workoutDay } from './workout.mjs';
 import { RATE_MAX, RATE_MIN, TEMPO_MAX, TEMPO_MIN } from './storage.mjs';
 import { formGuides, formIllustrations, formSections, formSources } from './form-guides.mjs';
 
@@ -60,7 +60,7 @@ function workoutOverview(state, limit) {
     <div class="program-grid">${Object.entries(programs).map(([name, ids]) => `<div>${button(name, 'start', name, 'primary')}<small>${ids.length}種目</small>
       <details data-detail="program-${name}"><summary>${name}の種目・フォーム</summary><ul class="program-exercises">${ids.map(id =>
         `<li><span>${catalog[id].name}</span>${button('詳細・フォーム', 'exerciseGuide', id)}</li>`).join('')}</ul></details></div>`).join('')}</div>
-    <div class="workout-links"><a href="#workout-history">実施履歴へ</a><a href="#workout-measurements">身体測定へ</a></div></section>
+    <div class="workout-links">${button('本日の全体一覧', 'go', '本日の筋トレ')}<a href="#workout-history">実施履歴へ</a><a href="#workout-measurements">身体測定へ</a></div></section>
     <section id="workout-history"><h2>実施履歴</h2>${history || '記録なし'}${state.history.length > limit ? button('さらに履歴を表示', 'historyMore') : ''}</section>
     <section id="workout-measurements"><h2>身体測定</h2>
     ${field('体重 kg', 'kg', '', 'step="0.1"')}
@@ -68,9 +68,36 @@ function workoutOverview(state, limit) {
     ${button('保存', 'measure')}${socialOf(state).privacy ? '' : button('詳しい身体管理', 'go', '身体とアバター')}</section>`;
 }
 
+const kilos = value => Number.isFinite(value) ? value.toLocaleString('ja-JP', { maximumFractionDigits: 2 }) : '—';
+const loadLabel = sets => sets.some(set => set.w > 0) ? '総負荷量 ' + kilos(loadOf(sets)) + ' kg' : '';
+const setRows = sets => sets.map(({ w, r }, i) => `<li>第${i + 1}セット · ${w} kg × ${r}回</li>`).join('');
+
+function workoutToday(state) {
+  const { day, sessions, done, current, best } = workoutDay(state);
+  const ids = [...new Set([...(state.session?.ids ?? []), ...current.map(set => set.i)])];
+  return `<section><h2>本日のトレーニング</h2><p>${day} · 合計 ${done.length + current.length}セット ${loadLabel([...done, ...current])}</p>
+    ${button(state.session ? '筋トレ記録に戻る' : 'メニュー選択に戻る', 'go', '筋トレ')}
+    <p>本日の自己ベスト　${[...best].map(([id, score]) => catalog[id].name + ' ' + kilos(score) + ' kg').join(' ／ ') || '更新なし'}${best.size ? '（推定1RM）' : ''}</p>
+    <h3>現在のセッション</h3>${ids.length ? ids.map(id => {
+      const { recorded, count, planned } = exerciseStats(state, id);
+      const included = state.session.ids.includes(id);
+      const status = !included || count >= planned ? '実施済み' : count ? '実施中' : '未実施';
+      return `<article class="today-exercise"><h4>${catalog[id].name} · ${status} · ${count} / ${planned} セット</h4>
+        ${recorded.length ? '<ol class="set-summary">' + setRows(recorded) + '</ol>' : ''}
+        ${included ? button('この種目の記録へ', 'jumpExercise', id) : ''}</article>`;
+    }).join('') : '<p>実施中のセッションはありません。</p>'}
+    <h3>本日完了したセッション</h3>${sessions.length ? sessions.map((row, i) => `<details><summary>${i + 1}. ${row.program} · ${row.sets}セット ${loadLabel(row.details)}</summary>
+    ${[...new Set(row.details.map(set => set.i))].map(id => {
+      const sets = row.details.filter(set => set.i === id);
+      return `<h4>${catalog[id].name} · ${sets.length}${row.plan?.[id] ? ' / ' + row.plan[id] : ''} セット</h4>
+      <ol class="set-summary">${setRows(sets)}</ol>`;
+    }).join('')}</details>`).join('') : '<p>完了したセッションはありません。</p>'}</section>`;
+}
+
 function workoutExercise(state, id) {
   const exercise = catalog[id];
-  const { count, planned, previous, next, best } = exerciseStats(state, id);
+  const nextId = state.session.ids[state.session.ids.indexOf(id) + 1];
+  const { count, planned, previous, next, best, recorded } = exerciseStats(state, id);
   const memo = escape(state.memos[id] ?? '');
   const tempo = state.tempo[id] ?? exercise.tempo;
   const tempoFields = phases.map((phase, index) => field(phase + '（秒）',
@@ -83,11 +110,24 @@ function workoutExercise(state, id) {
     ${field('回', 'r' + id, next.r, 'min="1" inputmode="numeric"')}
     ${button('セット記録', 'record', id, 'primary')}</div>
     <small>推定1RM最高：${best === null ? '記録なし' : best.toFixed(2) + ' kg'}</small>
-    <div class="workout-tools">${button('詳細・フォーム', 'exerciseGuide', id)}${button('音声テンポ', 'tempo', id)}${button('コツを聞く', 'form', id)}</div>
+    <div class="workout-tools">${button('音声ガイド開始', 'tempo', id, 'primary')}${button('詳細・フォーム', 'exerciseGuide', id)}
+    ${nextId === undefined ? '' : button('次の種目へ', 'jumpExercise', nextId)}</div>
+    <div class="set-adjust">
+    ${button('重量 −', 'weightDown', id)}${button('重量 ＋', 'weightUp', id)}
+    ${button('回数 −', 'repsDown', id)}${button('回数 ＋', 'repsUp', id)}</div>
+    <details data-detail="sets-${id}"><summary>記録済み ${count} / ${planned} セット ${loadLabel(recorded)}</summary>
+    ${recorded.length ? recorded.map(({ w, r, index }, number) => `<details data-detail="set-${index}">
+      <summary>第${number + 1}セット · ${w} kg × ${r}回 · 記録済み</summary>
+      ${field('重量 kg', 'edit-w-' + index, w, 'min="0" step="any" inputmode="decimal"')}
+      ${field('回数', 'edit-r-' + index, r, 'min="1" step="1" inputmode="numeric"')}
+      ${button('このセットを修正', 'editSet', index)}${button('このセットを削除', 'deleteSet', index)}</details>`).join('') : '<p>記録済みセットはありません。</p>'}
+    </details>
     <details data-detail="more-${id}"><summary>種目の変更</summary>${button('外す', 'remove', id)}</details>
-    <details data-detail="plan-${id}"><summary>予定セット数</summary>
+    <details data-detail="plan-${id}"><summary>予定セット数・重量刻み</summary>
     ${field('この回の予定セット数', 'planned-' + id, planned, 'min="1" max="30" step="1" inputmode="numeric"')}
-    ${button('予定を保存', 'savePlan', id)}</details>
+    ${button('予定を保存', 'savePlan', id)}
+    ${field('重量の増減幅 kg', 'weight-step-' + id, state.weightSteps?.[id] ?? 2.5, 'min="0.01" max="100" step="any" inputmode="decimal"')}
+    ${button('増減幅を保存', 'saveWeightStep', id)}</details>
     <details data-detail="tempo-${id}"><summary>テンポ設定</summary>${tempoFields}
     ${button('テンポを保存', 'saveTempo', id)}</details>
     <details data-detail="memo-${id}"><summary>固定メモ：${memo || '未登録'}</summary>
@@ -102,7 +142,7 @@ function workout(state, historyLimit) {
   const retained = session.sets.filter(set => !session.ids.includes(set.i)).length;
   return `<div class="workout-session"><section class="workout-session-head">
     <h2>${escape(session.program)} — 実施中</h2>
-    <a href="#workout-end">種目追加・終了へ</a></section>
+    ${button('本日の全体一覧', 'go', '本日の筋トレ')}<a href="#workout-end">種目追加・終了へ</a></section>
     ${session.ids.map(id => workoutExercise(state, id)).join('')}
     <section id="workout-end"><label>種目 <select id="add">${catalog.map(({ name }, id) =>
       `<option value="${id}">${name}</option>`).join('')}</select></label>
@@ -147,10 +187,17 @@ function collection(state) {
 function settings(state, backTo) {
   return `<section><h2>設定</h2>
     ${state && backTo ? button(backTo + 'に戻る', 'go', backTo) : ''}
+    <details data-detail="app-info"><summary>アプリ情報・更新</summary>
+    <dl id="app-update-info"></dl><p id="app-update-message" role="status"></p>
+    <button type="button" id="app-update-check">最新版を確認する</button>
+    <button type="button" id="app-update-apply" hidden>アプリ更新を適用</button></details>
     ${state ? `<section id="voice-settings"><h3>トレーナー音声</h3>
       <label class="field">使用する音声<select id="trainer-voice"></select></label>
       <p id="voice-choices-status"></p>
       ${field('読み上げ速度', 'voice-rate', state.voiceRate, `min="${RATE_MIN}" max="${RATE_MAX}" step="0.1"`)}
+      <label class="field">音量<input id="voice-volume" type="range" min="0" max="100" step="5"></label>
+      <label class="field">準備説明<select id="voice-briefing"><option value="first">種目の最初のセットのみ</option>
+      <option value="always">毎セット</option><option value="never">省略する</option></select></label>
       ${button('試聴', 'voiceSample')}${button('試聴を停止', 'stopPreview')}${button('速度を保存', 'voiceRate')}
       <small>VOICEVOX:玄野武宏 (CV:ガロ)</small></section>` : ''}
     ${state ? button(socialOf(state).privacy ? 'プライバシーモードを解除' : 'プライバシーモードを有効にする', 'privacy') : ''}
@@ -186,14 +233,13 @@ const icons = [
 const navIcon = path => `<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
 const $ = id => document.getElementById(id);
 
-function formPage(id, active, voiceOff) {
+function formPage(id, active) {
   const { sections, source, cue } = formGuides[id];
   const illustration = formIllustrations[id]?.map(([asset, label]) =>
     `<figure><img loading="lazy" decoding="async" src="./content/forms/${asset}.webp" alt="${escape(label)}">
       <figcaption>${escape(label)}</figcaption></figure>`).join('');
   const detail = formSections.map((title, index) => `<section aria-labelledby="form-section-${index}"><h3 id="form-section-${index}">${title}</h3>
-    <p>${escape(sections[index])}</p>${index === 2 && illustration ? '<div class="form-illustrations">' + illustration + '</div>' : ''}
-    ${button(title + 'を聞く', 'playSection', index)}</section>`).join('');
+    <p>${escape(sections[index])}</p>${index === 2 && illustration ? '<div class="form-illustrations">' + illustration + '</div>' : ''}</section>`).join('');
   const sources = [...new Set([source, 'safety'])].map(key => {
     const [label, url] = formSources[key];
     return `<li><a href="${url}" target="_blank" rel="noopener noreferrer">${escape(label)}</a></li>`;
@@ -203,13 +249,11 @@ function formPage(id, active, voiceOff) {
     <h2 id="form-heading" tabindex="-1">${catalog[id].name}の詳細・フォーム</h2>
     <p class="form-cue">${escape(cue)}</p>
     <p>${active ? 'セッションと休憩タイマーは継続中です。' : 'このページは筋トレ開始前にも確認できます。'}</p>
-    ${voiceOff ? '<p>音声はオフです。設定から変更できます。</p>' : ''}
-    ${button('読み上げを停止', 'stopPreview')}
     </section>${detail}<section><h3>参考資料</h3><p>器具の型式と調整機構はジムの本体表示を確認してください。</p>
     <ul>${sources}</ul>${button(active ? '筋トレ記録に戻る' : '種目一覧に戻る', 'backExercise')}</section></article>`;
 }
 
-export function render(state, tab, notice, preserveDetails = false, entries = [], historyLimit = 40, guideId, backTo, voiceOff) {
+export function render(state, tab, notice, preserveDetails = false, entries = [], historyLimit = 40, guideId, backTo) {
   const details = preserveDetails ?
     [...$('view').querySelectorAll('details[open][data-detail]')].map(element => element.dataset.detail) : [];
   $('notice').textContent = notice;
@@ -219,14 +263,18 @@ export function render(state, tab, notice, preserveDetails = false, entries = []
   const encounter = state?.session?.encounter;
   const privacy = state && socialOf(state).privacy;
   const meeting = tab === '筋トレ' && encounter?.pending && !privacy;
-  $('timerbar').hidden = !['筋トレ', '種目解説'].includes(tab) || !state?.session || Boolean(meeting);
+  $('timerbar').hidden = !['筋トレ', '種目解説', '本日の筋トレ'].includes(tab) || !state?.session || Boolean(meeting);
   $('balance').textContent = state ? state.pt + ' PT' : '';
-  const root = tab === '種目解説' ? '筋トレ' : tab === '運営メニュー' ? 'コレクション' : tab;
+  const root = ['種目解説', '本日の筋トレ'].includes(tab) ? '筋トレ' : tab === '運営メニュー' ? 'コレクション' : tab;
   $('nav').innerHTML = state ? Object.keys(pages).map((name, id) =>
     `<button type="button" class="${root === name ? 'active' : ''}" data-action="go" data-id="${name}"
     ${root === name ? 'aria-current="page"' : ''}>${navIcon(icons[id])}<span>${name === 'コレクション' ? '報酬' : name}</span></button>`).join('') : '';
   if (tab === '種目解説' && formGuides[guideId]) {
-    $('view').innerHTML = formPage(guideId, Boolean(state?.session), voiceOff);
+    $('view').innerHTML = formPage(guideId, Boolean(state?.session));
+    return;
+  }
+  if (tab === '本日の筋トレ' && state) {
+    $('view').innerHTML = workoutToday(state);
     return;
   }
   const back = fallback => button((backTo || fallback) + 'に戻る', 'go', backTo || fallback);

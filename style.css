@@ -356,3 +356,17 @@ main > header h1 { font-size: clamp(1rem, 4.4vw, 1.4rem); }
 @media (min-width: 820px) {
   .home-layout { grid-template-areas: "entry stage" "info stage"; grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); }
 }
+.set-adjust { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; margin: .5rem 0; }
+.set-adjust button { margin: 0; min-width: 0; padding-inline: .15rem; }
+.set-summary { padding-inline-start: 1.2rem; }
+.set-summary li { margin-block: .2rem; }
+.today-exercise { border-top: 1px solid var(--line); padding-top: .5rem; margin-top: .65rem; }
+.today-exercise h4 { margin: .3rem 0; }
+.workout-exercise { scroll-margin-top: 11rem; }
+.guide-actions { display: flex; flex-wrap: wrap; gap: .3rem; }
+.guide-actions button[hidden] { display: none; }
+#timerbar[data-guiding] button[data-action="rest"] { display: none; }
+#timerbar[data-guiding] #clock { flex-basis: 100%; max-width: 100%; }
+.cutout-canvas { display: block; width: 100%; height: auto; margin: .5rem 0; touch-action: none; }
+#app-update-info { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .35rem; }
+#app-update-info dd { margin: 0; overflow-wrap: anywhere; }

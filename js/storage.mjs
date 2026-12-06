@@ -62,6 +62,7 @@ export function validateState(state) {
       !byExercise(state.tempo, validTempo) || !validRate(state.voiceRate)) return false;
 
   if (state.lineage !== undefined && !validLineage(state.lineage)) return false;
+  if (state.weightSteps !== undefined && !byExercise(state.weightSteps, value => finite(value, 0.01, 100))) return false;
   if (state.commerce !== undefined && !validCommerce(state.commerce)) return false;
   if (state.gameClock !== undefined && !validGameClock(state.gameClock)) return false;
   if (state.rpg !== undefined && (!validRpg(state.rpg) || state.rpg.legacyClears > state.adventures)) return false;
@@ -79,9 +80,11 @@ export function validateState(state) {
     array(state.body, value => object(value) && string(value.date) &&
       finite(value.kg) && value.kg > 0 && finite(value.fat) && value.fat > 0 && value.fat < 100) &&
     array(state.history, value => object(value) && string(value.date) && program(value.program) &&
+      (value.plan === undefined || byExercise(value.plan, n => count(n) && n >= 1 && n <= 30)) &&
       string(value.note) && (value.archiveOnly === undefined || boolean(value.archiveOnly)) && (value.finishedAt === undefined || count(value.finishedAt)) && (value.rpgDate === undefined || /^\d{4}-\d{2}-\d{2}$/.test(value.rpgDate)) && array(value.details, performed) &&
       count(value.sets) && value.sets === value.details.length && value.sets > 0) &&
     (state.session === null || (object(state.session) && program(state.session.program) &&
+      (state.session.key === undefined || typeof state.session.key === 'string' && /^[a-f0-9-]{36}$/.test(state.session.key)) &&
       array(state.session.ids, id) && new Set(state.session.ids).size === state.session.ids.length &&
       (state.session.planned === undefined || byExercise(state.session.planned, n => count(n) && n >= 1 && n <= 30)) &&
       array(state.session.sets, performed) && string(state.session.note) &&

@@ -6,7 +6,7 @@ import { formGuides, formSections, formSources } from '../js/form-guides.mjs';
 import { maleJapaneseVoices } from '../js/trainer-voice.mjs';
 import { voiceTimings } from '../js/voice-timings.mjs';
 
-test('each existing exercise has its own six sourced explanations and matching offline voice clips', () => {
+test('each exercise has six sourced explanations and one separate offline preparation clip', () => {
   const ids = Object.values(programs).flat();
   assert.equal(formGuides.length, catalog.length);
   assert.equal(new Set(ids.map(id => formGuides[id].sections[2])).size, ids.length);
@@ -16,8 +16,8 @@ test('each existing exercise has its own six sourced explanations and matching o
     assert.ok(form.sections.every(line => line.length > 20));
     assert.match(formSources[form.source][1], /^https:\/\//);
     const pack = 'exercise-' + id;
-    assert.ok(readFileSync(new URL('../content/voice/' + pack + '.mp3', import.meta.url)).length > 1000);
-    assert.equal(Object.keys(voiceTimings[pack]).length, formSections.length + 1);
+    assert.ok(readFileSync(new URL('../content/voice/rc21-' + pack + '.mp3', import.meta.url)).length > 1000);
+    assert.deepEqual(Object.keys(voiceTimings[pack]), ['preparation']);
     assert.ok(Object.values(voiceTimings[pack]).every(([offset, duration]) => offset >= 0 && duration > 0));
   }
 });

@@ -516,8 +516,48 @@ class BrowserTests(unittest.TestCase):
         self.finish()
         self.start()
         self.record("20", "8", 1)
-        expect(self.page.locator("#w0")).to_have_value("25")
-        expect(self.page.locator("#r0")).to_have_value("4")
+        expect(self.page.locator("#w0")).to_have_value("20")
+        expect(self.page.locator("#r0")).to_have_value("8")
+        expect(exercise).to_contain_text("25kg×4")
+
+    def test_rc21_today_edit_delete_reload_and_next_set(self):
+        self.start()
+        self.record("50", "10", 1)
+        expect(self.page.locator("#w0")).to_have_value("50")
+        expect(self.page.locator("#r0")).to_have_value("10")
+        self.record("52.5", "8", 2)
+        expect(self.page.locator("#w0")).to_have_value("52.5")
+        expect(self.page.locator("#r0")).to_have_value("8")
+        self.page.locator("#w1").fill("32")
+        self.page.reload()
+        self.navigate("筋トレ")
+        expect(self.page.locator("#w1")).to_have_value("32")
+        expect(self.page.locator("#w0")).to_have_value("52.5")
+        sets = self.page.locator('[data-detail="sets-0"]')
+        sets.locator("summary").first.click()
+        expect(sets).to_contain_text("第2セット · 52.5 kg × 8回")
+        sets.locator('[data-detail="set-0"] summary').click()
+        self.page.locator("#edit-w-0").fill("51")
+        self.action("editSet", 0).click()
+        expect(sets).to_contain_text("51 kg × 10回")
+        expect(sets).to_contain_text("総負荷量 930 kg")
+        sets.locator('[data-detail="set-1"] summary').click()
+        self.page.once("dialog", lambda dialog: dialog.accept())
+        self.action("deleteSet", 1).click()
+        expect(sets).to_contain_text("総負荷量 510 kg")
+        self.assertEqual(self.save()["pt"], 0)
+        self.finish()
+        self.start()
+        self.record("55", "8", 1)
+        self.finish()
+        self.start()
+        self.navigate("本日の筋トレ")
+        expect(self.page.get_by_role("heading", name="本日のトレーニング")).to_be_visible()
+        expect(self.page.get_by_text("合計 2セット 総負荷量 950 kg", exact=False)).to_be_visible()
+        expect(self.page.get_by_text("1. 上半身 · 1セット", exact=False)).to_be_visible()
+        expect(self.page.get_by_text("2. 上半身 · 1セット", exact=False)).to_be_visible()
+        self.action("jumpExercise", 0).click()
+        expect(self.page.locator("#w0")).to_have_value("55")
 
     def test_record_validation_memo_and_reload(self):
         self.start()
@@ -712,13 +752,20 @@ class BrowserTests(unittest.TestCase):
         self.page.clock.run_for(3500)
         expect(clock).to_contain_text(tip)
         self.page.evaluate("lastUtterance.onend()")
+        self.action("pauseGuide").click()
+        self.page.clock.run_for(9000)
+        expect(clock).to_have_text("ガイド一時停止中")
+        self.action("pauseGuide").click()
+        self.page.clock.run_for(12000)
+        expect(clock).to_contain_text("それでは始めます")
+        self.page.evaluate("lastUtterance.onend()")
         expect(clock).to_have_text("開始まで 3 秒")
         self.page.clock.run_for(1000)
         expect(clock).to_have_text("開始まで 2 秒")
         self.page.clock.run_for(1000)
         expect(clock).to_have_text("開始まで 1 秒")
         self.page.clock.run_for(1040)
-        expect(clock).to_have_text("1 / 1 レップ · 動かす · 残り 3 秒")
+        expect(clock).to_have_text("1 / 1 レップ · 押して · 残り 3 秒")
         expect(progress).to_be_visible()
         expect(progress).to_have_attribute("max", "3000")
         self.page.clock.run_for(1100)
@@ -728,11 +775,12 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.locator("#clock")).to_contain_text("ガイド終了")
         expect(progress).to_be_hidden()
         calls = self.page.evaluate("speechLog")
-        self.assertEqual(
-            [cue for cue in calls if cue != "cancel"],
-            [tip, "さん", "に", "いち", "スタート", "に", "いち", "キープ", "いち",
-             "戻して", "さん", "に", "いち", "準備", "いち", "終了"],
-        )
+        cues = [cue for cue in calls if cue != "cancel"]
+        self.assertIn(tip, cues[0])
+        self.assertEqual(cues[1:6], ["これを意識してください。それでは始めます。", "さん", "に", "いち", "スタート"])
+        self.assertIn("止めて", cues)
+        self.assertIn("戻して", cues)
+        self.assertEqual(cues[-1], "お疲れさまでした。")
         self.assertTrue(all(calls[index - 1] == "cancel" for index, cue in enumerate(calls) if cue != "cancel"))
 
         self.page.locator('[data-detail="tempo-0"] summary').click()
@@ -741,7 +789,7 @@ class BrowserTests(unittest.TestCase):
         self.page.wait_for_function("(key) => JSON.parse(localStorage.getItem(key)).tempo[0]?.[0] === 2.5", arg=SAVE_KEY)
         self.page.locator("#r0").fill("2")
         self.action("tempo", 0).click()
-        self.page.evaluate("lastUtterance.onend()")
+        self.action("skipGuide").click()
         self.page.clock.run_for(3040)
         expect(progress).to_have_attribute("max", "2500")
         self.page.clock.run_for(11000)
@@ -816,7 +864,7 @@ class BrowserTests(unittest.TestCase):
         self.page.locator('[data-detail="program-下半身"] summary').click()
         self.action("exerciseGuide", 11).click()
         expect(self.page.locator("#form-heading")).to_contain_text("ブルガリアンスクワット")
-        expect(self.page.locator(".form-page [data-action=playSection]")).to_have_count(6)
+        expect(self.page.locator(".form-page [data-action=playSection]")).to_have_count(0)
         self.action("backExercise").first.click()
         expect(self.action("exerciseGuide", 11)).to_be_visible()
         self.action("start", "上半身").click()
@@ -826,14 +874,18 @@ class BrowserTests(unittest.TestCase):
         self.page.locator("#r0").fill("11")
         self.action("exerciseGuide", 0).click()
         expect(self.page.locator("#clock")).to_contain_text("休憩")
-        self.action("playSection", 2).click()
-        self.page.wait_for_function("""voicePlayback.some(([type, pack]) => type === 'playing' && pack === 'exercise-0')""")
-        self.action("stopPreview").click()
         expect(self.page.locator("#clock")).to_contain_text("休憩")
         self.action("backExercise").first.click()
         expect(self.page.locator("#w0")).to_have_value("14.5")
         expect(self.page.locator("#r0")).to_have_value("11")
         self.assertEqual(self.save()["session"]["sets"], [{"i": 0, "w": 10, "r": 8}])
+        self.action("tempo", 1).click()
+        self.page.wait_for_function("""voicePlayback.some(([type, pack]) => type === 'playing' && pack === 'exercise-1')""")
+        self.action("pauseGuide").click()
+        expect(self.page.locator("#clock")).to_have_text("ガイド一時停止中")
+        self.action("pauseGuide").click()
+        self.action("stop").click()
+        expect(self.page.locator("#clock")).to_have_text("停止")
 
     def test_official_real_avatar_alpha_all_views(self):
         results = self.page.evaluate("""async () => {
@@ -852,6 +904,66 @@ class BrowserTests(unittest.TestCase):
           }));
         }""")
         self.assertEqual(results, [[0, 255], [0, 255], [0, 255]])
+
+    def test_rc21_legacy_official_real_views_and_own_art_are_independent(self):
+        await_fixture = """async () => {
+          const { openAvatarStore } = await import('./js/avatar-store.mjs');
+          const { saveVisual } = await import('./js/avatar-visual.mjs');
+          const { imageAsset } = await import('./js/avatar-files.mjs');
+          const { officialAvatar } = await import('./js/official-avatar.mjs');
+          const store = await openAvatarStore(indexedDB);
+          const angles = ['front', 'side', 'back'];
+          const copies = await Promise.all(angles.map(angle => fetch(officialAvatar(angle))
+            .then(response => response.blob()).then(blob => imageAsset(blob))));
+          const canvas = document.createElement('canvas');
+          canvas.width = 400;
+          canvas.height = 1280;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = 'rgb(10, 20, 30)';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          const own = await imageAsset(await new Promise(resolve => canvas.toBlob(resolve)));
+          await store.commit((await store.read()).revision, studio => {
+            angles.forEach((angle, index) => saveVisual(studio, angle, copies[index], 'legacy-' + angle));
+            studio.assets['dummy-own-art'] = own;
+            return studio;
+          });
+        }"""
+        self.page.evaluate(await_fixture)
+        host = self.studio()
+        host.get_by_label("アバターモード").select_option("real")
+        for angle in ("front", "side", "back"):
+            host.get_by_label("アバターの視点").select_option(angle)
+            target = host.get_by_alt_text("リアルの最新画像", exact=True)
+            expect(target).to_have_attribute("src", re.compile(f"official-self-{angle}-cutout.webp$"))
+        self.page.evaluate("""async () => {
+          const { openAvatarStore } = await import('./js/avatar-store.mjs');
+          const store = await openAvatarStore(indexedDB);
+          await store.commit((await store.read()).revision, studio => {
+            studio.visuals.slots.side = 'dummy-own-art';
+            return studio;
+          });
+        }""")
+        self.page.reload()
+        host = self.studio()
+        host.get_by_label("アバターモード").select_option("real")
+        host.get_by_label("アバターの視点").select_option("side")
+        expect(host.get_by_alt_text("リアルの最新画像", exact=True)).to_have_attribute("src", re.compile("^blob:"))
+        self.assertEqual(self.page.evaluate("""async () => {
+          const { openAvatarStore } = await import('./js/avatar-store.mjs');
+          const studio = await (await openAvatarStore(indexedDB)).read();
+          return [studio.visuals.slots.side, studio.assets['legacy-side'].width, studio.images.length];
+        }"""), ["dummy-own-art", 400, 0])
+
+    def test_rc21_public_release_information(self):
+        self.page.wait_for_function("navigator.serviceWorker.controller !== null")
+        self.navigate("設定")
+        self.page.locator('[data-detail="app-info"] summary').click()
+        self.page.get_by_role("button", name="最新版を確認する").click()
+        info = self.page.locator("#app-update-info")
+        expect(info).to_contain_text("v1.0 RC2.1")
+        expect(info).to_contain_text("最新版です")
+        expect(info).to_contain_text("準備済み")
+        expect(info).not_to_contain_text("未確認")
 
     def test_real_avatar_cutout_preserves_private_original_and_history(self):
         fixture = self.page.evaluate("""async () => {
@@ -913,7 +1025,7 @@ class BrowserTests(unittest.TestCase):
         for during_countdown in (False, True):
             self.action("tempo", 0).click()
             if during_countdown:
-                self.page.evaluate("lastUtterance.onend()")
+                self.action("skipGuide").click()
                 expect(clock).to_have_text("開始まで 3 秒")
             self.action("stop").click()
             self.page.evaluate("lastUtterance.onend()")
@@ -929,7 +1041,7 @@ class BrowserTests(unittest.TestCase):
         self.action("tempo", 0).click()
         self.page.clock.run_for(4000)
         expect(self.page.locator("#clock")).to_contain_text("足と背中を支え")
-        self.page.clock.run_for(10000)
+        self.page.clock.run_for(22000)
         expect(self.page.locator("#guide-progress")).to_be_visible()
 
     def manager(self, page=None):

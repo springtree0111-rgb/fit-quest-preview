@@ -1,4 +1,4 @@
-import { officialAvatar } from './official-avatar.mjs';
+import { isLegacyOfficialAvatar, officialAvatar } from './official-avatar.mjs';
 import { assetEditor } from './avatar-image-editor.mjs';
 import { cutoutAsset, defaultPlacement, extraAsset, placementFor, positionImage, saveCutout, validPlacement, writableVisuals } from './avatar-visual.mjs';
 import { playable } from './content-game.mjs';
@@ -44,6 +44,12 @@ function images(studio) {
       img.decoding = 'async';
       img.alt = label;
       img.className = 'studio-image';
+      if (asset && transparent && asset.width === 400 && asset.height === 1280) {
+        const source = img.src;
+        void isLegacyOfficialAvatar(img, fallback).then(official => {
+          if (official && img.isConnected && img.src === source) img.src = officialAvatar(fallback, true);
+        });
+      }
       return img;
     },
   };
@@ -365,6 +371,60 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
     file.accept = 'image/png,image/webp';
     const preview = node('div', undefined, section);
     file.onchange = () => preview.replaceChildren();
+    const apply = candidate => commit(draft =>
+      saveCutout(draft, source, candidate), '現実型の透過差分を保存しました。');
+    button(section, '端末内で背景を消す', () => run(async () => {
+      preview.replaceChildren();
+      const asset = studio.assets[source];
+      const original = new Image();
+      original.src = trackedURL(assetBlob(asset));
+      await original.decode();
+      if (!preview.isConnected) return;
+      node('p', '消したい背景をなぞります。原本を表示してやり直すこともできます。', preview);
+      const brush = input(preview, '消しゴムの太さ', '24', 'range');
+      brush.min = '4';
+      brush.max = '90';
+      const canvas = node('canvas', undefined, preview);
+      canvas.className = 'alpha-preview cutout-canvas';
+      canvas.setAttribute('aria-label', '背景を消す画像');
+      canvas.width = asset.width;
+      canvas.height = asset.height;
+      canvas.style.maxWidth = `min(26rem, calc(60svh * ${asset.width / asset.height}))`;
+      const ctx = canvas.getContext('2d');
+      const reset = () => {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(original, 0, 0);
+      };
+      reset();
+      let start;
+      function erase(event) {
+        const rect = canvas.getBoundingClientRect();
+        const scale = canvas.width / rect.width;
+        const point = [(event.clientX - rect.left) * scale, (event.clientY - rect.top) * scale];
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.lineWidth = Number(brush.value) * scale;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(...(start ?? [point[0] - .1, point[1]]));
+        ctx.lineTo(...point);
+        ctx.stroke();
+        start = point;
+      }
+      canvas.onpointerdown = event => {
+        if (event.button !== 0 || start) return;
+        canvas.setPointerCapture(event.pointerId);
+        erase(event);
+      };
+      canvas.onpointermove = event => { if (start && canvas.hasPointerCapture(event.pointerId)) erase(event); };
+      canvas.onpointerup = canvas.onlostpointercapture = () => { start = undefined; };
+      button(preview, '原本からやり直す', reset);
+      button(preview, '表示中の透過差分を適用', () => run(async () => {
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        const candidate = await imageAsset(blob, { requireAlpha: true });
+        if (canvas.isConnected) await apply(candidate);
+      }));
+    }));
     button(section, '透過差分を確認', () => run(async () => {
       const selected = file.files[0];
       const candidate = await imageAsset(selected, { requireAlpha: true });
@@ -378,8 +438,7 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
       img.alt = '透過差分のプレビュー';
       img.src = trackedURL(assetBlob(candidate));
       img.className = 'studio-image alpha-preview';
-      button(preview, 'この透過差分を適用', () => run(() => commit(draft =>
-        saveCutout(draft, source, candidate), '現実型の透過差分を保存しました。')));
+      button(preview, 'この透過差分を適用', () => run(() => apply(candidate)));
     }));
     if (cutoutAsset(studio, source) !== source) {
       button(section, 'この方向の原本に戻す', () => run(() => commit(draft => {

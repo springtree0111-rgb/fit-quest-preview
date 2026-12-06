@@ -9,7 +9,7 @@ const art = ['backgrounds', 'trainer', 'cast', 'expedition', 'collection', 'form
   .filter(name => name.endsWith('.webp')).map(name => './content/' + folder + '/' + name));
 const voice = readdirSync('content/voice').filter(name => /^rc21-(trainer|exercise-[0-9]+)\.mp3$/.test(name))
   .map(name => './content/voice/' + name);
-const files = [...avatars, ...art, ...voice, './index.html', './style.css', './manifest.webmanifest', './icon-192.png', './icon-512.png', './content/trainer-art.json', './content/trainer-expressions.json', './content/official-backgrounds.json', './content/official-cast.json', './content/official-relationships.json', './content/official-expeditions.json',
+const files = [...avatars, ...art, ...voice, './index.html', './forms.html', './style.css', './manifest.webmanifest', './icon-192.png', './icon-512.png', './content/trainer-art.json', './content/trainer-expressions.json', './content/official-backgrounds.json', './content/official-cast.json', './content/official-relationships.json', './content/official-expeditions.json',
   './content/official-collection.json', './content/official-usability.json', './content/official-rc.json', './content/official-shots.json',
   ...readdirSync('js').filter(name => name.endsWith('.mjs')).map(name => './js/' + name),
   ...[4, 5, 6, 7, 8].map(n => './content/demo-v0' + n + '.json'),

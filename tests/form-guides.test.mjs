@@ -1,20 +1,24 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { catalog, programs } from '../js/catalog.mjs';
-import { formGuides, formSections, formSources } from '../js/form-guides.mjs';
+import { catalog, programs, supplementalPrograms } from '../js/catalog.mjs';
+import { formGuides, formSources } from '../js/form-guides.mjs';
 import { maleJapaneseVoices } from '../js/trainer-voice.mjs';
 import { voiceTimings } from '../js/voice-timings.mjs';
 
-test('each exercise has six sourced explanations and one separate offline preparation clip', () => {
-  const ids = Object.values(programs).flat();
+test('each normal and supplemental exercise has a sourced guide and one offline preparation clip', () => {
+  const ids = Object.values({ ...programs, extras: Object.values(supplementalPrograms).flat() }).flat();
   assert.equal(formGuides.length, catalog.length);
-  assert.equal(new Set(ids.map(id => formGuides[id].sections[2])).size, ids.length);
+  assert.equal(new Set(ids.map(id => formGuides[id].effort)).size, ids.length);
   for (const id of ids) {
     const form = formGuides[id];
-    assert.equal(form.sections.length, formSections.length);
-    assert.ok(form.sections.every(line => line.length > 20));
-    assert.match(formSources[form.source][1], /^https:\/\//);
+    assert.equal(form.id, id);
+    for (const field of ['setup', 'start', 'effort', 'end', 'returnMotion', 'breath', 'technique', 'errors', 'safety']) {
+      assert.ok(form[field].length > 12, catalog[id].name + ' ' + field);
+    }
+    for (const source of form.sources) assert.match(formSources[source][1], /^https:\/\//);
+    assert.deepEqual(form.tempo, catalog[id].recommendedTempo);
+    assert.ok(form.preparation.endsWith(form.cue));
     const pack = 'exercise-' + id;
     assert.ok(readFileSync(new URL('../content/voice/rc21-' + pack + '.mp3', import.meta.url)).length > 1000);
     assert.deepEqual(Object.keys(voiceTimings[pack]), ['preparation']);

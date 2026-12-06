@@ -597,3 +597,37 @@ button, input:not([type=checkbox],[type=radio],[type=range]), select { min-heigh
 .social-status:empty { display: none; }
 .social-cards { margin-block: .55rem; }
 .social-cards:empty { display: none; }
+
+.form-page { max-width: 61rem; }
+.form-page .form-intro { border-color: #9b815a; background: linear-gradient(150deg,#283449,#1c283b); }
+.form-status { color: var(--fit-gold); font-weight: 650; }
+.form-facts, .form-tempo { display: grid; gap: .5rem; margin: .6rem 0; }
+.form-facts > div, .form-tempo > div { padding: .45rem .6rem; border-radius: .45rem; background: #172334; }
+.form-facts dt, .form-tempo dt { color: var(--fit-gold); font-weight: 650; }
+.form-facts dd, .form-tempo dd { margin: 0; }
+.form-tempo { grid-template-columns: repeat(2,minmax(0,1fr)); font-variant-numeric: tabular-nums; }
+.form-illustrations { display: grid; grid-template-columns: minmax(0,1fr); gap: .75rem; }
+.form-illustrations > div { min-width: 0; }
+.form-illustrations h4 { margin-block: .4rem; }
+.form-page figure { margin: 0; }
+.form-page button.form-zoom { display: block; width: 100%; padding: 0; margin: 0; overflow: hidden; border-radius: .6rem; }
+.form-zoom img { display: block; width: 100%; aspect-ratio: 320/220; object-fit: contain; background: #edf2f8; }
+.form-muscles figure { max-width: 26rem; margin: .55rem auto; }
+.form-muscles summary { display: list-item; min-height: 44px; padding: .5rem 0; }
+.form-legend { display: flex; flex-wrap: wrap; gap: .75rem; }
+.form-legend span { display: inline-flex; align-items: center; gap: .35rem; }
+.form-legend span::before { content: ''; width: .85rem; height: .85rem; border-radius: 2px; border: 1px solid white; }
+.form-main::before { background: #00746b; }
+.form-support::before { background: #e6b863; }
+.form-image-dialog { width: min(94vw,65rem); max-height: 92dvh; }
+.form-image-dialog h2 { margin: 0 0 .4rem; font-size: 1rem; }
+.form-image-dialog img { display: block; width: 100%; max-height: 75dvh; object-fit: contain; }
+.form-review-links { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap: .2rem .8rem; padding-inline-start: 1.3rem; }
+.form-review-links a, .forms-review header a { display: inline-flex; align-items: center; min-height: 44px; color: #bdd9ff; }
+.forms-review { max-width: 65rem; }
+.forms-review article + article { margin-block-start: 1.75rem; }
+@media (min-width: 680px) {
+  .form-illustrations, .form-facts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .form-tempo { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  main:has(.form-page) { max-width: 65rem; }
+}

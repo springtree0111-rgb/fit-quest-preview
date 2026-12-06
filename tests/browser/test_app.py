@@ -499,7 +499,7 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.locator('#w1')).to_have_value('17.5')
         expect(self.page.locator('#r1')).to_have_value('13')
         self.action('record', 1).press('Enter')
-        expect(self.page.locator('#exercise-1')).to_contain_text('1 / 3')
+        expect(self.page.locator('[data-sets="1"] summary')).to_contain_text("17.5 kg × 13回")
         self.assertEqual(self.save()['session']['sets'][-1], {'i': 1, 'w': 17.5, 'r': 13})
 
     def test_previous_sets_1rm_and_extra_sets(self):

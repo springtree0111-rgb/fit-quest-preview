@@ -83,11 +83,28 @@ function homeVariant(studio) {
   return variant === 'base' ? baseAsset(studio, view) : view === 'front' && extraAsset(studio, variant);
 }
 
+export function mountHomePreview(host, studio, state) {
+  const view = studio.style.view;
+  if (!host || socialOf(state).privacy || socialOf(state).home !== 'avatar' ||
+      wearingForHome(studio, state, 'avatar') || studio.visuals?.variant && studio.visuals.variant !== 'official' ||
+      studio.visuals?.variant !== 'official' && displayedImage(studio, state.mode, view, true).asset) return;
+  const stage = host.querySelector('.home-stage');
+  const figure = node('div', undefined, stage);
+  figure.className = 'home-preview home-own-picture avatar-figure';
+  figure.setAttribute('aria-hidden', 'true');
+  const image = node('img', undefined, figure);
+  image.alt = '';
+  image.decoding = 'async';
+  image.fetchPriority = 'high';
+  image.src = officialAvatar(view, true);
+}
+
 export function mountAvatarHome(host, studio, state, library) {
   if (!host || socialOf(state).privacy) return () => {};
   const media = createMedia(library);
   const painter = images(() => studio);
   const stage = host.querySelector('.home-stage');
+  stage.querySelector('.home-preview')?.remove();
   host.dataset.sceneTheme = commerceOf(state).settings.theme;
   const selected = socialOf(state).home;
   const allow = item => publicContent(library.entries, item, state);

@@ -193,5 +193,17 @@ export const voiceTimings = {
       0,
       9.4613
     ]
+  },
+  "exercise-16": {
+    "preparation": [
+      0,
+      11.9787
+    ]
+  },
+  "exercise-17": {
+    "preparation": [
+      0,
+      10.9333
+    ]
   }
 };

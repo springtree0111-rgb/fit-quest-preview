@@ -86,6 +86,7 @@ function mountServiceShots(host, library, player, save) {
   const panel = node('details', undefined, host);
   node('summary', 'サービスショット', panel);
   const filters = node('div', undefined, panel);
+  filters.className = 'gallery-filters';
   const character = field(filters, 'ショットのキャラクター', 'select');
   const category = field(filters, 'シチュエーション', 'select');
   const favorites = field(filters, 'ショットのお気に入りのみ');
@@ -94,7 +95,13 @@ function mountServiceShots(host, library, player, save) {
   results.className = 'service-shots';
   const viewer = node('dialog', undefined, panel);
   viewer.setAttribute('aria-label', 'サービスショット拡大');
-  const close = button(viewer, '閉じる', () => viewer.close());
+  const controls = node('div', undefined, viewer);
+  controls.className = 'gallery-viewer-controls';
+  const close = button(controls, '閉じる', () => viewer.close());
+  const back = button(controls, '前の画像', () => enlargeAt(current - 1));
+  const next = button(controls, '次の画像', () => enlargeAt(current + 1));
+  const counter = node('small', '', controls);
+  counter.setAttribute('aria-live', 'polite');
   const full = node('div', undefined, viewer);
   const enlarged = createMedia(library);
   viewer.addEventListener('close', () => { enlarged.clear(); full.replaceChildren(); });
@@ -103,6 +110,32 @@ function mountServiceShots(host, library, player, save) {
   const collected = (entry, state) => publicContent(entries, entry, state) &&
     Object.hasOwn(socialOf(state).memories, entry.id);
   let owned = [];
+  let shown = [];
+  let current = -1;
+
+  function enlargeAt(index) {
+    const entry = shown[index];
+    if (!entry || !collected(entry, player())) return;
+    enlarged.clear();
+    full.replaceChildren();
+    if (!enlarged.show(full, entry.id, allow)) return;
+    current = index;
+    back.disabled = index === 0;
+    next.disabled = index === shown.length - 1;
+    counter.textContent = (index + 1) + ' / ' + shown.length;
+    if (!viewer.open) { viewer.showModal(); close.focus(); }
+    if (!commerceOf(player()).read.includes(entry.id)) void save(draft => {
+      if (!collected(entry, draft)) return false;
+      const read = commerce(draft).read;
+      if (read.includes(entry.id)) return false;
+      read.push(entry.id);
+      return true;
+    }).then(changed => {
+      const caption = results.querySelectorAll('article small')[index];
+      if (changed && caption && shown[index] === entry) caption.textContent =
+        [shotCategory(entry), socialOf(player()).memories[entry.id].date].filter(Boolean).join(' · ');
+    });
+  }
   function refreshFilters() {
     const previousOwner = character.value;
     const previousCategory = category.value;
@@ -139,6 +172,7 @@ function mountServiceShots(host, library, player, save) {
     const state = player();
     const saved = commerceOf(state);
     const ordered = [...owned].sort((a, b) => (saved.acquired[b.id]?.at ?? 0) - (saved.acquired[a.id]?.at ?? 0));
+    shown = [];
     for (const entry of ordered) {
       if (!collected(entry, state) || (character.value && character.value !== (entry.data.character ?? 'self')) ||
           (category.value && category.value !== shotCategory(entry))) continue;
@@ -150,24 +184,9 @@ function mountServiceShots(host, library, player, save) {
       node('small', [shotCategory(entry), socialOf(state).memories[entry.id].date, fresh ? '新規獲得' : ''].filter(Boolean).join(' · '), card);
       const thumb = media.show(card, entry.id, allow);
       if (thumb) thumb.loading = 'lazy';
-      const enlarge = button(card, '拡大する', () => {
-        if (!collected(entry, player())) return;
-        enlarged.clear();
-        full.replaceChildren();
-        if (!enlarged.show(full, entry.id, allow)) return;
-        viewer.showModal();
-        close.focus();
-        if (fresh) void save(draft => {
-          if (!collected(entry, draft)) return false;
-          const read = commerce(draft).read;
-          if (read.includes(entry.id)) return false;
-          read.push(entry.id);
-          return true;
-        }).then(changed => {
-          if (changed) card.querySelector('small').textContent =
-            [shotCategory(entry), socialOf(player()).memories[entry.id].date].filter(Boolean).join(' · ');
-        });
-      });
+      const index = shown.length;
+      shown.push(entry);
+      const enlarge = button(card, '拡大する', () => enlargeAt(index));
       if (!thumb) enlarge.disabled = true;
       button(card, favorite ? 'お気に入り解除' : 'お気に入り登録', async () => {
         if (await save(draft => {

@@ -1,3 +1,4 @@
+import { commerceOf } from './commerce-state.mjs';
 import { positionImage } from './avatar-visual.mjs';
 import { meets } from './conditions.mjs';
 import { finishScenario, scenarioAvailable } from './social.mjs';
@@ -59,10 +60,11 @@ export function mountNovel(host, library, entry, player, save, allow, close) {
     clearTimers();
     const hadFocus = panel.contains(document.activeElement) && document.activeElement.matches(':focus-visible');
     panel.replaceChildren();
+    const simple = commerceOf(player()).settings.simple || matchMedia('(prefers-reduced-motion: reduce)').matches;
     const scene = scenes[index];
     node('h3', entry.name, panel);
     const stage = node('div', undefined, panel);
-    stage.className = 'novel-stage' + (scene.transition === 'fade' ? ' novel-fade' : '');
+    stage.className = 'novel-stage' + (!simple && scene.transition === 'fade' ? ' novel-fade' : '');
     const background = media.show(stage, scene.background, allow);
     if (background) background.className = 'novel-background';
     if (scene.cast) {
@@ -100,18 +102,20 @@ export function mountNovel(host, library, entry, player, save, allow, close) {
     showTrack(effects, scene.sound);
     showTrack(effects, scene.voice);
     const speaker = media.resolve(scene.speaker);
-    const caption = node('div', undefined, panel);
+    const dialogue = node('div', undefined, panel);
+    dialogue.className = 'novel-dialogue';
+    const caption = node('div', undefined, dialogue);
     caption.className = 'novel-speaker';
     if (speaker && allow(speaker)) node('p', speaker.name, caption);
     node('small', `${index + 1} / ${scenes.length}`, caption);
-    const line = node('button', undefined, panel);
+    const line = node('button', undefined, dialogue);
     line.type = 'button';
     line.className = 'novel-line';
     line.setAttribute('aria-label', '台詞を進める');
     if (hadFocus) line.focus({ preventScroll: true });
     const chars = Array.from(scene.text);
     let shown = 0;
-    const delay = socialOf(player()).speed;
+    const delay = simple ? 0 : socialOf(player()).speed;
     fullText = delay === 0;
     function reveal() {
       clearInterval(textTimer);
@@ -124,8 +128,10 @@ export function mountNovel(host, library, entry, player, save, allow, close) {
       line.textContent = chars.slice(0, ++shown).join('');
       if (shown >= chars.length) reveal();
     }, delay);
-    line.addEventListener('click', () => fullText ? move(index + 1) : reveal());
-    const controls = node('div', undefined, panel);
+    const advance = () => fullText ? move(index + 1) : reveal();
+    line.addEventListener('click', advance);
+    stage.addEventListener('click', advance);
+    const controls = node('div', undefined, dialogue);
     controls.className = 'novel-controls';
     // 既存シナリオの分岐データは引き続き利用できる。
     for (const choice of scene.choices ?? []) {
@@ -168,6 +174,7 @@ export function mountNovel(host, library, entry, player, save, allow, close) {
     speed.addEventListener('change', () => persist(async () => {
       if (await save(draft => { writableSocial(draft).speed = Number(speed.value); return true; }) && !disposed) draw();
     }));
+    button(controls, '一覧へ戻る', () => close());
     const volume = field(panel, '音量');
     volume.type = 'range';
     volume.min = '0';
@@ -181,7 +188,6 @@ export function mountNovel(host, library, entry, player, save, allow, close) {
       writableSocial(draft).volume = Number(volume.value);
       return true;
     })));
-    button(panel, '一覧へ戻る', () => close());
   }
   draw();
   return () => {

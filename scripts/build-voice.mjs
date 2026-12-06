@@ -3,21 +3,27 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { formGuides } from '../js/form-guides.mjs';
+import { voiceTimings } from '../js/voice-timings.mjs';
 import { voiceLines } from '../js/voice-lines.mjs';
 
 const endpoint = 'http://127.0.0.1:50271';
 const speaker = 11; // VOICEVOX:玄野武宏（ノーマル）
-const temporary = mkdtempSync(join(tmpdir(), 'fitquest-voice-'));
 const output = resolve('content/voice');
 const packs = {
   trainer: voiceLines,
   ...Object.fromEntries(formGuides.map(({ preparation }, id) => ['exercise-' + id, { preparation }])),
 };
-const timings = {};
+const selected = process.argv.slice(2);
+for (const name of selected) {
+  if (!Object.hasOwn(packs, name)) throw new Error('Unknown voice pack ' + name);
+}
+const timings = selected.length ? { ...voiceTimings } : {};
+const temporary = mkdtempSync(join(tmpdir(), 'fitquest-voice-'));
 
 try {
   mkdirSync(output, { recursive: true });
   for (const [pack, lines] of Object.entries(packs)) {
+    if (selected.length && !selected.includes(pack)) continue;
     let offset = 0;
     const files = [];
     timings[pack] = {};

@@ -21,6 +21,7 @@ export function mountContentPlay(host, library, player, save) {
   let cleanNovel;
   let cleanMemories;
   let detail;
+  let section = '仲間';
   let message = '';
   const lastEvent = socialOf(player()).lastEvent;
   let dialogue = entries.find(entry => entry.id === lastEvent?.dialogue && publicContent(entries, entry, player()));
@@ -45,6 +46,7 @@ export function mountContentPlay(host, library, player, save) {
         cleanMemories = mountMemories(host, library, player, launch, save);
       } else show();
     });
+    host.querySelector('.novel-panel')?.scrollIntoView({ block: 'start' });
   }
   const buttonFor = (area, label, action) => button(area, label, async () => {
     if (busy) return;
@@ -54,20 +56,33 @@ export function mountContentPlay(host, library, player, save) {
   });
 
   function show() {
+    cleanMemories?.();
+    cleanMemories = undefined;
     media.clear();
     host.replaceChildren();
-    node('h2', 'コンテンツ', host);
+    host.classList.add('social-hall');
+    const lobby = node('header', undefined, host);
+    node('h2', '交流の広場', lobby);
+    const tabs = node('div', undefined, host);
+    tabs.className = 'game-tabs';
+    for (const name of ['仲間', 'エピソード', '思い出']) {
+      const tab = button(tabs, name, () => { section = name; show(); });
+      tab.setAttribute('aria-pressed', String(section === name));
+    }
     const status = node('p', message, host);
     status.setAttribute('role', 'status');
+    status.className = 'social-status';
+    const notices = node('details', undefined, host);
+    node('summary', 'お知らせ・解放確認', notices);
     const social = socialOf(player());
     if (social.notices.some(id => entries.some(entry => entry.id === id && active(entry)))) {
-      node('p', '新しいイベント・報酬があります。', host);
-      buttonFor(host, '通知を確認済みにする', async () => {
+      node('p', '新しいイベント・報酬があります。', notices);
+      buttonFor(notices, '通知を確認済みにする', async () => {
         await save(draft => { writableSocial(draft).notices = []; return true; });
         show();
       });
     }
-    buttonFor(host, '新しいコンテンツを探す', async () => {
+    const discover = buttonFor(host, '新しいコンテンツを探す', async () => {
       let count = 0;
       const saved = await save(draft => {
         const changed = drawTickets(entries, draft);
@@ -109,17 +124,29 @@ export function mountContentPlay(host, library, player, save) {
       dialogue = saved ? selected : undefined;
       message = dialogue ? '' : '現在読める会話はありません。';
       show();
+      host.querySelector('.social-dialogue')?.scrollIntoView({ block: 'nearest' });
     }
-    buttonFor(host, '会話する', () => talk());
-    if (dialogue) {
+    if (section === '思い出') {
+      cleanMemories = mountMemories(host, library, player, launch, save);
+      return;
+    }
+    if (section === '仲間') buttonFor(host, '会話する', () => talk());
+    const cast = node('div', undefined, host);
+    cast.className = 'social-cards';
+    host.insertBefore(cast, notices);
+    host.append(discover, notices);
+    if (dialogue && section === '仲間') {
+      const scene = node('div', undefined, host);
+      scene.className = 'social-dialogue';
       const speaker = media.resolve(dialogue.data.character);
-      if (speaker && active(speaker)) node('h3', speaker.name, host);
-      node('p', dialogue.data.text, host);
+      if (speaker && active(speaker)) node('h3', speaker.name, scene);
+      node('p', dialogue.data.text, scene);
       const { character, expression, pose, portrait, voice, outfit } = dialogue.data;
       const context = dialogueArtContext(dialogue.data.contexts?.[0]);
-      media.character(host, character, player(), context, active, [expression, pose, portrait],
+      media.character(scene, character, player(), context, active, [expression, pose, portrait],
         { outfit, expression, pose });
-      media.show(host, voice, active);
+      media.show(scene, voice, active);
+      host.insertBefore(scene, discover);
     }
     for (const entry of entries.filter(item => listed.has(item.type))) {
       const state = player();
@@ -133,10 +160,30 @@ export function mountContentPlay(host, library, player, save) {
         node('p', visible === 'hint' ? (entry.hint || 'ヒントはありません。') : '未解放コンテンツ', host);
         continue;
       }
-      const area = node('article', undefined, host);
+      if (section === 'エピソード' && !['scenario', 'seasonal'].includes(entry.type)) continue;
+      const area = node('article', undefined, entry.type === 'character' ? cast : host);
       node('h3', entry.name, area);
       if (entry.data.description) node('p', entry.data.description, area);
       if (entry.type === 'character' && active(entry)) {
+        area.className = 'social-card';
+        const stats = personOf(state, entry.id);
+        const stage = (characterRules(entries, entry.id)?.stages ?? []).filter(item => item.min <= stats.affinity)
+          .sort((a, b) => b.min - a.min)[0];
+        const selected = progressOf(state).partner === entry.id;
+        const portrait = node('div', undefined, area);
+        portrait.className = 'social-portrait';
+        const art = media.character(portrait, entry.id, state, detail === entry.id ? 'rest' : 'profile', active);
+        if (art) art.element.loading = 'lazy';
+        const badge = node('p', [stage?.label ?? '交流中', selected ? 'パートナー' : '',
+          social.notices.some(id => entries.some(item => item.id === id && item.data.character === entry.id && active(item)))
+            ? '新着エピソード' : ''].filter(Boolean).join(' · '), area);
+        badge.className = 'social-badge';
+        node('p', `親密度 ${stats.affinity} / 100`, area);
+        const affinity = node('progress', undefined, area);
+        affinity.value = stats.affinity;
+        affinity.max = 100;
+        affinity.setAttribute('aria-label', entry.name + 'との親密度');
+        if (detail === entry.id) area.classList.add('social-card-open');
         button(area, detail === entry.id ? '詳細を閉じる' : 'プロフィール・交流履歴', () => {
           detail = detail === entry.id ? undefined : entry.id;
           show();
@@ -182,9 +229,6 @@ export function mountContentPlay(host, library, player, save) {
               }
             });
           }
-          const stats = personOf(state, entry.id);
-          const stages = characterRules(entries, entry.id)?.stages ?? [];
-          const stage = stages.filter(item => item.min <= stats.affinity).sort((a, b) => b.min - a.min)[0];
           node('p', `親密度 ${stats.affinity} / 100 · 絆レベル ${stats.level} · 絆EXP ${stats.xp}`, area);
           if (stage) node('p', stage.label, area);
           for (const kind of stats.events.slice(-8).reverse()) {
@@ -201,9 +245,7 @@ export function mountContentPlay(host, library, player, save) {
             }
           }
         }
-        media.character(area, entry.id, state, 'profile', active);
         buttonFor(area, 'このキャラクターと話す', () => talk(entry.id));
-        const selected = progressOf(state).partner === entry.id;
         if (selected || partnerAllowed(entries, state, entry)) {
           buttonFor(area, selected ? 'パートナーを解除' : 'パートナーに選択', async () => {
             if (await save(draft => setPartner(entries, draft, selected ? null : entry.id))) {

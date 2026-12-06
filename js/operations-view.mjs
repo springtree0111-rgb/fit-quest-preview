@@ -35,8 +35,8 @@ export function dashboard(host, entries, player) {
   open.dataset.id = '運営メニュー';
 }
 
-export function mountOperations(host, entries, player, save, lab) {
-  let panel = '宝箱';
+export function mountOperations(host, entries, player, save, lab, initialPanel) {
+  let panel = panels.includes(initialPanel) ? initialPanel : '宝箱';
   let filters = {};
   let preview = null;
   let feedback = '';
@@ -118,15 +118,22 @@ export function mountOperations(host, entries, player, save, lab) {
     if (filters.sort === 'new') rows.sort((a, b) => offers ?
       Date.parse(b.data.releaseAt ?? b.data.startAt ?? '2000-01-01') - Date.parse(a.data.releaseAt ?? a.data.startAt ?? '2000-01-01') :
       (acquisition(data, b.id)?.at ?? 0) - (acquisition(data, a.id)?.at ?? 0));
-    if (!rows.length) node('p', '表示できる項目がありません。', body);
+    if (offers) node('p', '所持PT ' + state.pt + ' PT', body).className = 'shop-balance';
+    const shelf = node('div', undefined, body);
+    shelf.className = 'shop-shelf';
+    if (!rows.length) node('p', '表示できる項目がありません。', shelf);
     for (const entry of rows) {
       const item = target(entry);
-      const card = node('article', undefined, body);
-      card.className = 'ops-card';
+      const card = node('article', undefined, shelf);
+      card.className = 'ops-card rarity-' + stars(entry);
+      const image = entry.data.asset ?? item.data.asset ?? item.data.wardrobe?.images?.find(row => row.view === 'front')?.asset;
+      const thumbnail = !socialOf(state).privacy && media.show(card, image, safeMedia);
+      if (thumbnail) { thumbnail.loading = 'lazy'; thumbnail.classList.add('shop-thumb'); }
       node('h3', entry.name, card);
       const isOwned = ownsPrize(state, item.id, item.type);
+      const reason = offers ? offerBlock(entries, state, entry, now()) : '';
       node('p', [stars(entry), category(entry), offers ? entry.data.price + ' PT' : '', isOwned ? '所持済み' : '',
-        entry.data.festival ? 'イベント商品' : ''].filter(Boolean).join(' ・ '), card);
+        entry.data.festival ? 'イベント商品' : '', offers && !reason ? '入手可能' : ''].filter(Boolean).join(' ・ '), card);
       if (acquisition(data, item.id)) node('small', '取得 ' + dateLabel(acquisition(data, item.id).at), card);
       button(card, preview === entry.id ? 'プレビューを閉じる' : 'プレビュー', () => {
         preview = preview === entry.id ? null : entry.id; confirm = null; render();
@@ -137,10 +144,13 @@ export function mountOperations(host, entries, player, save, lab) {
         else favorites.push(entry.id);
         return true;
       }));
-      if (preview !== entry.id) continue;
+      if (preview !== entry.id) {
+        if (reason && !isOwned) node('small', reason, card);
+        continue;
+      }
       if (entry.data.description || item.data.description) node('p', entry.data.description ?? item.data.description, card);
-      const image = entry.data.asset ?? item.data.asset ?? item.data.wardrobe?.images?.find(row => row.view === 'front')?.asset;
-      if (!media.show(card, image, safeMedia)) node('p', 'この商品の素材は表示できません。', card);
+      if (thumbnail) thumbnail.classList.add('shop-thumb-expanded');
+      else if (!media.show(card, image, safeMedia)) node('p', 'この商品の素材は表示できません。', card);
       if (!offers) {
         const origin = lookup(entries, acquisition(data, item.id)?.event);
         const sources = collectOffers(entries, state, now()).filter(offer => offer.data.product === item.id &&
@@ -150,7 +160,6 @@ export function mountOperations(host, entries, player, save, lab) {
         else if (item.data.wardrobe?.price !== undefined) node('p', '入手方法 · アバター設定', card);
       }
       if (offers) {
-        const reason = offerBlock(entries, state, entry, now());
         if (reason) node('p', reason, card);
         else if (confirm === entry.id) {
           node('p', entry.data.price + ' PTを使用します。', card);
@@ -206,6 +215,7 @@ export function mountOperations(host, entries, player, save, lab) {
       const def = lookup(entries, row.definition);
       node('h3', visibility(entries, def, state, now()) === 'full' ? def.name : '獲得済み宝箱', card);
       if (visibility(entries, def, state, now()) === 'full') media.show(card, row.effects.asset, safeMedia);
+      card.classList.add('chest-card');
       button(card, '宝箱を開く', () => open([row.id]));
     }
     const results = data.chests.filter(row => opened.includes(row.id) && row.opened !== null);
@@ -216,11 +226,19 @@ export function mountOperations(host, entries, player, save, lab) {
       card.className = 'ops-card ops-result rarity-' + row.rarity +
         (!skip && !data.settings.simple && row.effects.effect === 'glow' ? ' ops-reveal' : '');
       node('h3', row.rarity + ' ・ 獲得報酬', card);
+      if (!socialOf(state).privacy) {
+        const image = media.show(card, row.effects.asset, safeMedia);
+        if (image) image.classList.add('chest-result-art');
+      }
       if (socialOf(state).privacy) node('p', '内容はプライバシーモード解除後に表示できます。', card);
       else for (const result of row.result) {
         const definition = lookup(entries, result.id);
         const allowed = !result.id || visibility(entries, definition, state, now()) === 'full';
-        node('p', (allowed ? result.label : '報酬') + ' ・ ' + (result.duplicate ? '重複' : '獲得'), card);
+        node('p', (allowed ? result.label : '報酬') + ' ・ ' + (result.duplicate ? '重複' : '新規獲得'), card);
+        if (allowed && !result.duplicate && ['outfit', 'illustration'].includes(definition?.type)) {
+          const art = media.show(card, definition.data.asset ?? definition.data.wardrobe?.images?.find(item => item.view === 'front')?.asset, safeMedia);
+          if (art) art.classList.add('chest-prize-art');
+        }
       }
       if (!skip && !data.settings.simple && !socialOf(state).privacy && data.settings.sound) {
         const refs = [row.effects.sound, row.effects.bgm].filter(Boolean);

@@ -177,9 +177,8 @@ ${escape(session.note)}</textarea></label>
 function exchange(state) {
   if (socialOf(state).privacy) return '<section><h2>交流</h2><p>プライバシーモードが有効です。</p></section>';
   const { bondXp, message } = trainer(state);
-  return `<section class="screen-intro"><h2>キャラクターと話す</h2>
-    <p>${state.visits || state.session ? '出会った相手との会話や、解放されたエピソードを選べます。' : 'トレーニングを始めると、キャラクターと出会えます。'}</p>
-    ${state.visits || state.session ? '' : button('筋トレメニューを選ぶ', 'go', '筋トレ')}</section>
+  return `<section class="screen-intro social-intro"><h2>キャラクターと話す</h2>
+    ${state.visits || state.session ? '' : '<p>トレーニングを始めると、キャラクターと出会えます。</p>' + button('筋トレメニューを選ぶ', 'go', '筋トレ')}</section>
     <section id="content-host"></section><details><summary>これまでのトレーナー記録</summary>
     <p>親密度 ${state.aff}/100</p><progress aria-label="親密度" max="100" value="${state.aff}"></progress>
     <p>絆 EXP ${bondXp}</p><p>「${message}」</p></details>`;
@@ -197,7 +196,16 @@ function workoutReceipt(state, info, entries) {
   if (!info) return '';
   const labels = ids => ids.map(id => entries.find(entry => entry.id === id &&
     visibility(entries, entry, state) === 'full')?.name).filter(Boolean).map(escape);
-  const gains = Object.entries(info.gains).map(([part, xp]) => `<li>${escape(part)} <strong>+${xp} EXP</strong></li>`).join('');
+  const totals = avatarExperience(state);
+  const gains = Object.entries(info.gains).map(([part, xp]) => {
+    const { level, nextXp } = growthProgress(totals[part]);
+    const previous = growthProgress(totals[part] - xp).level;
+    const max = nextXp ? growthThresholds[level + 1] - growthThresholds[level] : 1;
+    const value = nextXp ? totals[part] - growthThresholds[level] : 1;
+    return `<li>${escape(part)} <strong>+${xp} EXP</strong>
+      ${level > previous ? `<small>レベルアップ Lv. ${level}</small>` : ''}
+      <progress aria-label="${escape(part)}の成長進捗" max="${max}" value="${value}"></progress></li>`;
+  }).join('');
   const quests = labels(info.quests);
   const prizes = labels(info.prizes);
   const comment = !socialOf(state).privacy && entries.find(entry => entry.id === info.dialogue &&
@@ -224,7 +232,12 @@ function collection(state, receipt, entries) {
   const shop = outfits.map(({ name, cost }, id) => `<p>${name} — ${state.owned.includes(id) ?
     '購入済み' : cost + ' PT ' + button('購入', 'buy', id)}</p>`).join('');
   return `${workoutReceipt(state, receipt, entries)}<section class="screen-intro"><h2>報酬とコレクション</h2><p>手に入れた宝箱、ショップ、季節イベントを確認できます。</p>
-    ${button('ショップ・宝箱・イベント', 'go', '運営メニュー', 'primary')}${socialOf(state).privacy ? '' : button('衣装と着せ替え', 'go', '身体とアバター')}</section><section id="unclaimed-rewards"><h2>未確認報酬</h2>${rewards || '報酬なし'}</section>
+    <div class="reward-portal">
+      ${button('ショップ・宝箱・イベント', 'go', '運営メニュー', 'primary')}
+      ${['宝箱', 'ショップ', '所持品', 'イベント'].map(name => button(name, 'openOperations', name)).join('')}
+      ${button('クエスト報酬', 'go', 'クエスト')}${button('装備', 'openGuildGear')}
+      ${socialOf(state).privacy ? '' : button('衣装と着せ替え', 'go', '身体とアバター') + '<a href="#content-host">思い出・サービスショット</a>'}
+    </div></section><section id="unclaimed-rewards"><h2>未確認報酬</h2>${rewards || '報酬なし'}</section>
     <details><summary>旧版ショップ</summary>${shop}<small>公式衣装は身体とアバターの着せ替えにあります。</small></details>
     <section><h2>クエスト</h2><p>初回筋トレ：${Math.min(state.visits, 1)}/1</p>
     <p>累計5回：${Math.min(state.visits, 5)}/5</p>${button('冒険者ギルドのクエスト', 'go', '冒険')}</section>${socialOf(state).privacy ? '' : '<section id="content-host"></section>'}`;
@@ -318,10 +331,15 @@ export function render(state, tab, notice, preserveDetails = false, entries = []
   const meeting = tab === '筋トレ' && encounter?.pending && !privacy;
   $('timerbar').toggleAttribute('data-available', ['筋トレ', '種目解説', '本日の筋トレ'].includes(tab) && !!state?.session && !meeting);
   $('balance').textContent = state ? state.pt + ' PT' : '';
+  const pendingRewards = state && (state.rewards.some(reward => !reward.open) ||
+    commerceOf(state).chests.some(row => row.opened === null) ||
+    Object.values(state.rpg?.quests ?? {}).some(row => !row.claimed && (!privacy || !row.private)) ||
+    state.rpg?.history?.some(row => row.won && !row.claimed));
   const root = ['種目解説', '本日の筋トレ'].includes(tab) ? '筋トレ' : tab === '運営メニュー' ? 'コレクション' : tab === 'クエスト' ? '冒険' : tab;
   $('nav').innerHTML = state ? Object.keys(pages).map((name, id) =>
     `<button type="button" class="${root === name ? 'active' : ''}" data-action="go" data-id="${name}"
-    ${root === name ? 'aria-current="page"' : ''}>${navIcon(icons[id])}<span>${name === 'コレクション' ? '報酬' : name}</span></button>`).join('') : '';
+    ${root === name ? 'aria-current="page"' : ''}>${navIcon(icons[id])}<span>${name === 'コレクション' ? '報酬' : name}</span>
+    ${name === 'コレクション' && pendingRewards ? '<span class="reward-dot"><span class="visually-hidden">未受取あり</span></span>' : ''}</button>`).join('') : '';
   if (tab === '種目解説' && formGuides[guideId]) {
     $('view').innerHTML = formPage(guideId, Boolean(state?.session));
     return;

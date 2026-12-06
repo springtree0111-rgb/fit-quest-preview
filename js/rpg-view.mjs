@@ -1,8 +1,7 @@
-import { officialAvatar } from './official-avatar.mjs';
+import { avatarSprites } from './avatar-sprites.mjs';
 import { commerceOf } from './commerce-state.mjs';
 import { publicContent } from './social-view.mjs';
 import { dayStart } from './game-clock.mjs';
-import { displayedImage, assetBlob } from './avatar-model.mjs';
 import { choose, input } from './body-view.mjs';
 import { button, createMedia, node } from './content-view.mjs';
 import { progressOf } from './conditions.mjs';
@@ -16,7 +15,6 @@ import { adventureModes } from './rpg-schema.mjs';
 import { getKey, rpgOf, writableRpg } from './rpg-state.mjs';
 import { isEnabled, rarities, rulesFor, slots, statKeys } from './rpg-stats.mjs';
 
-const dummy = new URL('../content/avatar/front.png', import.meta.url).href;
 const tabs = ['探索', '装備・持ち物', 'クエスト', '冒険履歴'];
 const find = (entries, id, type) => entries.find(entry => entry.id === id && (!type || entry.type === type) && isEnabled(entry));
 
@@ -33,7 +31,7 @@ export function mountGuild(host, library, player, save, studio, lab) {
   let forced;
   let timer;
   let cleanupNovel;
-  let imageUrl;
+  const avatar = avatarSprites(() => studio);
   const media = createMedia(library);
   const root = node('section', undefined, host);
   root.className = 'guild';
@@ -77,8 +75,7 @@ export function mountGuild(host, library, player, save, studio, lab) {
     cleanupNovel?.();
     cleanupNovel = undefined;
     media.clear();
-    if (imageUrl) URL.revokeObjectURL(imageUrl);
-    imageUrl = undefined;
+    avatar.clear();
     panel.replaceChildren();
     const profile = player();
     const overview = statsFor(entries, profile, currentDay());
@@ -95,12 +92,7 @@ export function mountGuild(host, library, player, save, studio, lab) {
     if (!socialOf(profile).privacy) {
       const partner = find(entries, progressOf(profile).partner, 'character');
       if (partner && canMeet(entries, partner, profile)) node('p', '選択中のパートナー ' + partner.name, summary);
-      const art = studio && displayedImage(studio, profile.mode, studio.style.view);
-      const saved = art && Object.hasOwn(studio.assets, art.asset) ? studio.assets[art.asset] : null;
-      const img = node('img', undefined, banner);
-      if (saved) imageUrl = URL.createObjectURL(assetBlob(saved));
-      img.src = imageUrl || officialAvatar(studio?.style.view ?? 'front') || dummy;
-      img.alt = '自分のアバター';
+      avatar.body(banner, profile.mode, studio?.style.view ?? 'front', '自分のアバター');
     }
     const toggles = node('div', undefined, panel);
     for (const name of tabs) button(toggles, name, () => changeTab(name)).setAttribute('aria-pressed', String(tab === name));
@@ -445,7 +437,7 @@ export function mountGuild(host, library, player, save, studio, lab) {
   return () => {
     disposed = true;
     clearInterval(timer);
-    if (imageUrl) URL.revokeObjectURL(imageUrl);
+    avatar.clear();
     cleanupNovel?.();
     media.clear();
   };

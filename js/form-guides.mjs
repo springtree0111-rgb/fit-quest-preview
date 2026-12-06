@@ -125,9 +125,21 @@ const definitions = [
 
 export const formSections = ['概要', '器具の設定', '正しいフォーム', '意識するポイント', 'よくある間違い', '安全上の注意点'];
 export const formIllustrations = {
+  3: [
+    ['rc3-seated-row-start', '開始姿勢 · 足台を支えに腕を前へ伸ばし、腰を丸めない'],
+    ['icon:seated-row', '引いた姿勢 · 胴を安定させたまま握りを胴に近づける'],
+  ],
   4: [
     ['lateral-start', '開始姿勢 · 足裏を安定させ、肩をすくめず、肘を軽く曲げる'],
     ['lateral-top', '上げた位置 · 肘から持ち上げ、肩をすくめずに止める'],
+  ],
+  6: [
+    ['rc3-triceps-extension-start', '開始姿勢 · 肘を体側に置き、手首を中立に保つ'],
+    ['icon:triceps-extension', '伸ばした姿勢 · 上腕を固定し、肘の曲げ伸ばしで操作する'],
+  ],
+  9: [
+    ['rc3-hip-thrust-start', '開始姿勢 · 肩甲骨まわりを安定した台に当て、足裏を床につける'],
+    ['icon:hip-thrust', '上げた姿勢 · お尻を締め、腰を反らずに止める'],
   ],
   11: [
     ['split-start', '開始姿勢 · 前足全体を床につけ、後ろ足は低い台で軽く支える'],

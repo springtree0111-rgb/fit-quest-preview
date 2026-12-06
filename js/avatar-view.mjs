@@ -1,4 +1,5 @@
-import { isLegacyOfficialAvatar, officialAvatar } from './official-avatar.mjs';
+import { officialAvatar } from './official-avatar.mjs';
+import { avatarSprites as images } from './avatar-sprites.mjs';
 import { assetEditor } from './avatar-image-editor.mjs';
 import { cutoutAsset, defaultPlacement, extraAsset, placementFor, positionImage, saveCutout, validPlacement, writableVisuals } from './avatar-visual.mjs';
 import { playable } from './content-game.mjs';
@@ -24,35 +25,52 @@ const modeOptions = Object.entries(modes);
 const template = view => new URL('../content/avatar/' + view + '.png', import.meta.url).href;
 const BODY_CAPTION = '画像は端末内に保存します。PNG・JPEG・WebP、8 MiB以内、各辺4096px以下・1200万画素以下。';
 
-function images(studio) {
-  const urls = new Map();
-  return {
-    clear() {
-      urls.forEach(url => URL.revokeObjectURL(url));
-      urls.clear();
-    },
-    paint(parent, id, label, fallback, transparent = false) {
-      const assets = studio().assets;
-      const asset = Object.hasOwn(assets, id) ? assets[id] : undefined;
-      if (!asset && (id || !fallback)) {
-        node('p', '画像が端末にありません。', parent);
-        return undefined;
-      }
-      if (asset && !urls.has(id)) urls.set(id, URL.createObjectURL(assetBlob(asset)));
-      const img = node('img', undefined, parent);
-      img.src = asset ? urls.get(id) : officialAvatar(fallback, transparent) ?? template(fallback);
-      img.decoding = 'async';
-      img.alt = label;
-      img.className = 'studio-image';
-      if (asset && transparent && asset.width === 400 && asset.height === 1280) {
-        const source = img.src;
-        void isLegacyOfficialAvatar(img, fallback).then(official => {
-          if (official && img.isConnected && img.src === source) img.src = officialAvatar(fallback, true);
-        });
-      }
-      return img;
-    },
-  };
+function bodyAngles(host, single, painter, studio, mode, view) {
+  const controls = node('div', undefined, host);
+  controls.className = 'avatar-angle-controls';
+  const gallery = node('div', undefined, host);
+  gallery.className = 'avatar-angle-grid';
+  gallery.hidden = true;
+  const labels = [['side', '側面'], ['front', '正面'], ['back', '背面']];
+  let selected = view;
+  let triple = true;
+  function currentGrowth(direction) {
+    const id = displayedImage(studio, mode, direction, true).asset;
+    return studio.images.findLast(image => image.mode === mode && image.view === direction && image.asset === id);
+  }
+  const snapshot = currentGrowth(view);
+  function render() {
+    if (gallery.hidden) return;
+    gallery.replaceChildren();
+    gallery.classList.toggle('angle-single', !triple);
+    for (const [direction, label] of triple ? labels : labels.filter(([key]) => key === selected)) {
+      const figure = node('figure', undefined, gallery);
+      figure.dataset.angle = direction;
+      const candidate = currentGrowth(direction);
+      const sameStage = snapshot ? candidate && muscles.every(part => candidate.levels[part] === snapshot.levels[part] &&
+        (candidate.xp?.[part] ?? null) === (snapshot.xp?.[part] ?? null)) : !candidate;
+      if (sameStage || direction === view || studio.visuals?.variant === 'official') {
+        painter.body(figure, mode, direction, modes[mode] + '・三面図 ' + label);
+      } else node('p', 'この成長段階の画像は未登録です。', figure);
+      node('figcaption', label, figure);
+    }
+  }
+  const display = button(controls, '身体の三面図', () => {
+    gallery.hidden = !gallery.hidden;
+    for (const item of single) item.hidden = !gallery.hidden;
+    display.textContent = gallery.hidden ? '身体の三面図' : '通常表示に戻る';
+    directions.hidden = gallery.hidden;
+    if (!gallery.hidden) {
+      triple = matchMedia('(min-width: 690px)').matches;
+      render();
+    }
+  });
+  const directions = node('div', undefined, controls);
+  directions.hidden = true;
+  for (const [direction, label] of [labels[1], labels[0], labels[2]]) {
+    button(directions, label, () => { selected = direction; triple = false; render(); });
+  }
+  button(directions, '3方向を並べる', () => { triple = true; render(); });
 }
 
 function homeBackgrounds(entries, state) {
@@ -81,6 +99,9 @@ export function mountAvatarHome(host, studio, state, library) {
     scene = painter.paint(stage, background, '');
   } else if (sceneId && homeBackgrounds(library.entries, state).some(item => item.id === sceneId)) {
     scene = media.show(stage, sceneId, allow);
+  } else if (!sceneId && selected === 'avatar') {
+    const backdrop = state.mode === 'game' ? 'guild' : 'gym';
+    scene = media.show(stage, 'official-background-media-' + backdrop, allow);
   }
   if (scene) {
     stage.querySelectorAll('.partner-backdrop').forEach(item => item.remove());
@@ -106,8 +127,7 @@ export function mountAvatarHome(host, studio, state, library) {
     figure.className = 'avatar-figure home-own-picture';
     stage.querySelector('.avatar')?.remove();
     const clothing = compatible && selected === 'avatar' && shown?.method === 'full' && media.show(figure, shown.asset, allow);
-    const shownId = mode === 'real' ? cutoutAsset(studio, id) : tailored || id;
-    place(clothing || painter.paint(figure, shownId, modes[mode] + 'アバター ' + views[view], view, mode === 'real'),
+    place(clothing || painter.paint(figure, tailored || id, modes[mode] + 'アバター ' + views[view], view, true),
       clothing ? shown.asset : tailored || id || view);
     if (compatible && selected === 'avatar' && shown?.method === 'layer') {
       const layer = media.show(figure, shown.asset, allow);
@@ -127,7 +147,10 @@ export function mountAvatarHome(host, studio, state, library) {
     if (mode === 'game' && updateStatus(studio, state, view).due) node('p', '週間アバター更新を作成できます。', host);
   }
 
-  if (selected === 'avatar') ownPicture();
+  if (selected === 'avatar') {
+    ownPicture();
+    bodyAngles(host, [stage], painter, studio, state.mode, studio.style.view);
+  }
   else if (selected === 'partner' || selected === 'pair') {
     const partner = stage.querySelector('.home-social-picture');
     if (partner) {
@@ -269,9 +292,15 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
     const state = getPlayer();
     const previous = latestImage(studio, mode, view);
     const baseline = displayedImage(studio, mode, view).asset;
-    const displayed = mode === 'real' ? cutoutAsset(studio, baseline) : baseline;
-    const image = painter.paint(panel, displayed, modes[mode] + 'の最新画像', view, mode === 'real');
-    if (mode === 'real') image?.classList.add('alpha-preview');
+    const image = painter.paint(panel, baseline, modes[mode] + 'の最新画像', view, true);
+    if (image) {
+      image.classList.add('alpha-preview');
+      const source = node('small', undefined, panel);
+      const describe = () => { source.textContent = '表示素材 ' + image.dataset.avatarOrigin + (baseline ? ' · ' + baseline : ''); };
+      image.addEventListener('load', describe);
+      describe();
+      bodyAngles(panel, [image], painter, studio, mode, view);
+    }
     const pending = updateStatus(studio, state, view, currentDay(), timestamp());
     if (mode === 'game') {
       node('h3', 'ゲーム内の部位別成長', panel);
@@ -283,6 +312,7 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
         node('li', `${part} · ${xp} XP · Lv.${level}/${cap} · 次まで ${nextXp} XP · 前回 Lv.${last} · 差 ${level - last}`, list);
       }
       if (pending.due) button(panel, '週間リクエストを作成', () => create(false));
+      if (baseline) cutoutEditor(baseline);
     } else {
       node('p', 'リアル画像は手動で更新します。身体測定値で自動変形しません。', panel);
       if (baseline) cutoutEditor(baseline);
@@ -365,14 +395,15 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
 
   function cutoutEditor(source) {
     const section = node('details', undefined, panel);
-    node('summary', '現実型の透過差分', section);
+    const avatarLabel = mode === 'real' ? '現実型' : 'ゲーム型';
+    node('summary', avatarLabel + 'の透過差分', section);
     node('p', 'この方向の画像と同じ寸法の透過PNG・WebPを選びます。適用後も原本と成長履歴は残ります。', section);
     const file = input(section, '透過画像ファイル', '', 'file');
     file.accept = 'image/png,image/webp';
     const preview = node('div', undefined, section);
     file.onchange = () => preview.replaceChildren();
     const apply = candidate => commit(draft =>
-      saveCutout(draft, source, candidate), '現実型の透過差分を保存しました。');
+      saveCutout(draft, source, candidate), avatarLabel + 'の透過差分を保存しました。');
     button(section, '端末内で背景を消す', () => run(async () => {
       preview.replaceChildren();
       const asset = studio.assets[source];
@@ -443,7 +474,7 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
     if (cutoutAsset(studio, source) !== source) {
       button(section, 'この方向の原本に戻す', () => run(() => commit(draft => {
         delete draft.visuals.cutouts[source];
-      }, '現実型の表示を原本に戻しました。')));
+      }, avatarLabel + 'の表示を原本に戻しました。')));
     }
   }
 

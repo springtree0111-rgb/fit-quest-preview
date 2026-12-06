@@ -32,7 +32,7 @@ import { createGuide } from './audio.mjs';
 import { createTrainerVoice } from './trainer-voice.mjs';
 import { formGuides } from './form-guides.mjs';
 import { voiceLines } from './voice-lines.mjs';
-import { catalog, outfits, phases } from './catalog.mjs';
+import { catalog, outfits, phases, programs } from './catalog.mjs';
 import { buyOutfit, finishWorkout, openReward } from './progression.mjs';
 import { render } from './render.mjs';
 import { createStore, decode, fresh, SAVE_KEY, validRate, validTempo } from './storage.mjs';
@@ -59,7 +59,12 @@ function updateGuideControls() {
   const pause = $('guide-pause');
   const sound = $('guide-sound');
   const playing = voice.mode() !== 'off';
-  $('timerbar').toggleAttribute('data-guiding', guide.running() === 'tempo');
+  const bar = $('timerbar');
+  const rest = snapshot.state?.restTimer === true;
+  bar.toggleAttribute('data-guiding', guide.running() === 'tempo');
+  bar.toggleAttribute('data-show-rest', rest);
+  bar.hidden = !bar.hasAttribute('data-available') || !rest && !guide.running() &&
+    !['停止', 'ガイド終了・実績を記録'].includes($('clock').textContent);
   pause.hidden = guide.running() !== 'tempo';
   pause.textContent = guide.paused() ? '再開' : '一時停止';
   $('guide-skip').hidden = !['preparation', 'announcement'].includes(guide.stage());
@@ -77,7 +82,6 @@ let exercisePage;
 let mountOfflineInfo;
 let stale = false;
 let actionPending = false;
-let stopCount = 0;
 let writes = Promise.resolve();
 let contentLibrary = emptyLibrary();
 let unmountContent;
@@ -201,7 +205,7 @@ function show(preserveDetails = false) {
   const voiceSettings = $('voice-settings');
   if (voiceSettings) voice.mount(voiceSettings);
   const info = $('app-update-info');
-  if (info) mountOfflineInfo?.(info.closest('details'));
+  if (info) mountOfflineInfo?.($('app-update-panel'));
   void voice.prepare('trainer');
   if (tab === '筋トレ') {
     for (const id of snapshot.state?.session?.ids ?? []) void voice.prepare('exercise-' + id);
@@ -532,6 +536,7 @@ async function update(action, id) {
       backup();
       return;
     case 'rest':
+      if (!state?.restTimer) return;
       void voice.unlock().catch(() => {});
       guide.rest(id, state.voiceRate);
       return;
@@ -543,14 +548,20 @@ async function update(action, id) {
       guide.tempo(id, reps, state.tempo[id] ?? catalog[id].tempo, state.voiceRate, preparation, skip, cue);
       return;
     }
-    case 'start':
+    case 'startWith':
+    case 'start': {
+      const single = action === 'startWith';
+      const program = single ? Object.keys(programs).find(name => programs[name].includes(id)) : id;
+      if (!program) return;
       await contentReady;
       if (await save(draft => {
-        if (!startWorkout(draft, id, crypto.randomUUID())) return false;
+        if (!startWorkout(draft, program, crypto.randomUUID())) return false;
+        if (single) draft.session.ids = [id, ...draft.session.ids.filter(item => item !== id)];
         chooseEncounter(contentLibrary.entries, draft);
         return true;
       })) guide.stop();
       break;
+    }
     case 'continueWorkout':
       if (!await save(draft => {
         if (!draft.session?.encounter?.pending) return false;
@@ -568,8 +579,6 @@ async function update(action, id) {
       guide.stop();
       break;
     case 'record': {
-      void voice.unlock().catch(() => {});
-      const stopsBeforeSave = stopCount;
       const weight = value('w' + id);
       const reps = value('r' + id);
       const recorded = await save(draft => {
@@ -581,7 +590,7 @@ async function update(action, id) {
       workoutInputs.delete('w' + id);
       workoutInputs.delete('r' + id);
       writeWorkoutInputs();
-      if (!stale && stopCount === stopsBeforeSave) guide.rest(60, snapshot.state.voiceRate);
+      if (guide.running() || $('clock').textContent.startsWith('ガイド終了')) guide.stop();
       break;
     }
     case 'editSet': {
@@ -665,9 +674,14 @@ async function update(action, id) {
       if (!await save(draft => { draft.memos[id] = memo; return true; })) return;
       break;
     }
+    case 'recommendTempo':
     case 'saveTempo': {
-      const tempo = phases.map((_, phase) => Number(value(`tempo-${id}-${phase}`)));
-      if (!validTempo(tempo)) return alert('各段階を0.5〜30秒で入力してください。');
+      const tempo = action === 'recommendTempo' ? catalog[id].recommendedTempo :
+        phases.map((_, phase) => {
+          const input = value(`tempo-${id}-${phase}`);
+          return input === '' ? NaN : Number(input);
+        });
+      if (!validTempo(tempo)) return alert('動作と戻しは0.5〜30秒、保持は0秒または0.5〜30秒で入力してください。');
       if (!await save(draft => { draft.tempo[id] = tempo; return true; })) return;
       break;
     }
@@ -758,7 +772,6 @@ document.addEventListener('click', async event => {
   if (!button) return;
   const { action, id } = button.dataset;
   if (action === 'stop') {
-    stopCount++;
     guide.stop('停止');
     return;
   }
@@ -771,10 +784,7 @@ document.addEventListener('click', async event => {
     await update(action, name);
     if (anchor && !anchor.isConnected) {
       const next = $(anchor.id);
-      if (next) {
-        next.querySelector(`details[data-detail="sets-${id}"]`).open = true;
-        window.scrollBy(0, next.getBoundingClientRect().top - anchorTop);
-      }
+      if (next) window.scrollBy(0, next.getBoundingClientRect().top - anchorTop);
     }
   } finally {
     actionPending = false;
@@ -783,6 +793,14 @@ document.addEventListener('click', async event => {
 
 document.addEventListener('change', async event => {
   const input = event.target;
+  if (input.id === 'rest-enabled') {
+    const enabled = input.checked;
+    if (await save(draft => { draft.restTimer = enabled; return true; })) {
+      if (!enabled && guide.running() === 'rest') guide.stop();
+    } else input.checked = !enabled;
+    updateGuideControls();
+    return;
+  }
   if (input.id === 'daily') {
     const note = input.value;
     await save(draft => {

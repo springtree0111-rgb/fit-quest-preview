@@ -1,6 +1,13 @@
 export const muscles = ['胸', '背中', '肩', '腕', '腹', '臀部', '脚'];
 export const phases = ['動かす', '収縮保持', '戻す', '切り返し'];
 const defaultTempo = [3, 2, 4, 2];
+// Controlled example tempos: effort, optional contraction pause, return, optional reset.
+const recommendedTempos = [
+  [2, 0, 3, 0], [2, 1, 3, 0], [2, 1, 3, 0], [2, 1, 2, 0],
+  [2, 0, 3, 0], [2, 1, 2, 0], [2, 0, 3, 0], [2, 1, 3, 0],
+  [2, 1, 2, 0], [2, 2, 2, 0], [2, 0, 3, 0], [2, 0, 3, 0],
+  [2, 1, 3, 0], [2, 1, 2, 0], [2, 1, 3, 1], [2, 0, 3, 0],
+];
 const defaultForm = '反動を避け、痛みのない範囲で動かしましょう。';
 const exercises = [
   ['チェストプレス', '胸', '肩をすくめず、手首を自然な位置に保ちましょう。'],
@@ -29,7 +36,8 @@ const support = [
 
 // 配列の位置は保存済みの種目ID。追加は末尾に行う。
 export const catalog = exercises.map(([name, muscle, form = defaultForm, tempo = defaultTempo], id) => ({
-  name, muscle, form, tempo, growth: { [muscle]: 8, ...support[id] }, plannedSets: 3, initialWeight: 10, initialReps: 10,
+  name, muscle, form, tempo, recommendedTempo: recommendedTempos[id],
+  growth: { [muscle]: 8, ...support[id] }, plannedSets: 3, initialWeight: 10, initialReps: 10,
 }));
 export const programs = {
   上半身: [0, 1, 2, 3, 4, 5, 6, 7, 8],

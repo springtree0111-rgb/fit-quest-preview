@@ -4,6 +4,8 @@ import { progressOf } from './conditions.mjs';
 import { playable, presentation } from './content-game.mjs';
 import { button, createMedia, field, node, options } from './content-view.mjs';
 import { canMeet, characterRules, enabled, scenarioAvailable } from './social.mjs';
+import { shotCategory } from './shot-categories.mjs';
+import { sealRewards } from './operations.mjs';
 import { homeModes, socialOf, writableSocial } from './social-state.mjs';
 
 export const publicContent = (entries, entry, state) => {
@@ -78,11 +80,130 @@ export function mountHomeSocial(host, library, player, save, refresh) {
   return () => media.clear();
 }
 
+function mountServiceShots(host, library, player, save) {
+  const { entries } = library;
+  const media = createMedia(library);
+  const panel = node('details', undefined, host);
+  node('summary', 'サービスショット', panel);
+  const filters = node('div', undefined, panel);
+  const character = field(filters, 'ショットのキャラクター', 'select');
+  const category = field(filters, 'シチュエーション', 'select');
+  const favorites = field(filters, 'ショットのお気に入りのみ');
+  favorites.type = 'checkbox';
+  const results = node('div', undefined, panel);
+  results.className = 'service-shots';
+  const viewer = node('dialog', undefined, panel);
+  viewer.setAttribute('aria-label', 'サービスショット拡大');
+  const close = button(viewer, '閉じる', () => viewer.close());
+  const full = node('div', undefined, viewer);
+  const enlarged = createMedia(library);
+  viewer.addEventListener('close', () => { enlarged.clear(); full.replaceChildren(); });
+
+  const allow = entry => publicContent(entries, entry, player());
+  const collected = (entry, state) => publicContent(entries, entry, state) &&
+    Object.hasOwn(socialOf(state).memories, entry.id);
+  let owned = [];
+  function refreshFilters() {
+    const previousOwner = character.value;
+    const previousCategory = category.value;
+    owned = entries.filter(entry => shotCategory(entry) && collected(entry, player()));
+    const owners = new Set(owned.map(entry => entry.data.character ?? 'self'));
+    const categories = new Set(owned.map(shotCategory));
+    character.replaceChildren();
+    category.replaceChildren();
+    options(character, [['', 'すべて'], ...(owners.has('self') ? [['self', '主人公']] : []),
+      ...entries.filter(entry => entry.type === 'character' && owners.has(entry.id) && allow(entry))
+        .map(entry => [entry.id, entry.name])]);
+    options(category, [['', 'すべて'], ...Array.from(categories, key => [key, key])]);
+    if (owners.has(previousOwner)) character.value = previousOwner;
+    if (categories.has(previousCategory)) category.value = previousCategory;
+  }
+  const available = entries.filter(entry => entry.type !== 'rewardRule' || entry.id.startsWith('shot-reward-'));
+  const status = node('p', undefined, filters);
+  status.setAttribute('role', 'status');
+  const collect = button(filters, '達成済みのショットを受け取る', async () => {
+    collect.disabled = true;
+    try {
+      const changed = await save(draft => !socialOf(draft).privacy && sealRewards(available, draft));
+      status.textContent = changed ? 'サービスショットを獲得しました。' : '新しく受け取れるショットはありません。';
+      refreshFilters();
+      draw();
+    } finally {
+      collect.disabled = false;
+    }
+  });
+  refreshFilters();
+  function draw() {
+    media.clear();
+    results.replaceChildren();
+    const state = player();
+    const saved = commerceOf(state);
+    const ordered = [...owned].sort((a, b) => (saved.acquired[b.id]?.at ?? 0) - (saved.acquired[a.id]?.at ?? 0));
+    for (const entry of ordered) {
+      if (!collected(entry, state) || (character.value && character.value !== (entry.data.character ?? 'self')) ||
+          (category.value && category.value !== shotCategory(entry))) continue;
+      const favorite = saved.favorites.includes(entry.id);
+      if (favorites.checked && !favorite) continue;
+      const fresh = !saved.read.includes(entry.id);
+      const card = node('article', undefined, results);
+      node('h3', entry.name, card);
+      node('small', [shotCategory(entry), socialOf(state).memories[entry.id].date, fresh ? '新規獲得' : ''].filter(Boolean).join(' · '), card);
+      const thumb = media.show(card, entry.id, allow);
+      if (thumb) thumb.loading = 'lazy';
+      const enlarge = button(card, '拡大する', () => {
+        if (!collected(entry, player())) return;
+        enlarged.clear();
+        full.replaceChildren();
+        if (!enlarged.show(full, entry.id, allow)) return;
+        viewer.showModal();
+        close.focus();
+        if (fresh) void save(draft => {
+          if (!collected(entry, draft)) return false;
+          const read = commerce(draft).read;
+          if (read.includes(entry.id)) return false;
+          read.push(entry.id);
+          return true;
+        }).then(changed => {
+          if (changed) card.querySelector('small').textContent =
+            [shotCategory(entry), socialOf(player()).memories[entry.id].date].filter(Boolean).join(' · ');
+        });
+      });
+      if (!thumb) enlarge.disabled = true;
+      button(card, favorite ? 'お気に入り解除' : 'お気に入り登録', async () => {
+        if (await save(draft => {
+          if (!collected(entry, draft)) return false;
+          const list = commerce(draft).favorites;
+          const index = list.indexOf(entry.id);
+          if (index < 0) list.push(entry.id);
+          else list.splice(index, 1);
+          return true;
+        })) draw();
+      });
+      const isHome = socialOf(state).home === 'illustration' && socialOf(state).homeIllustration === entry.id;
+      const home = button(card, isHome ? 'ホームに表示中' : 'ホームに設定', async () => {
+        if (await save(draft => {
+          if (!collected(entry, draft)) return false;
+          const social = writableSocial(draft);
+          social.home = 'illustration';
+          social.homeIllustration = entry.id;
+          return true;
+        })) draw();
+      });
+      home.disabled = isHome;
+    }
+    if (!results.children.length) node('p', '閲覧できるサービスショットはありません。', results);
+  }
+  for (const filter of [character, category, favorites]) filter.addEventListener('change', draw);
+  panel.addEventListener('toggle', () => { if (panel.open) draw(); });
+  return () => { media.clear(); enlarged.clear(); };
+}
+
 export function mountMemories(host, library, player, openStory, save) {
   const media = createMedia(library);
   const { entries } = library;
   const filters = node('div', undefined, host);
   node('h2', '思い出', filters);
+  const cleanShots = socialOf(player()).privacy ? undefined : mountServiceShots(host, library, player, save);
   const character = field(filters, 'キャラクター', 'select');
   const type = field(filters, 'コンテンツ種別', 'select');
   const date = field(filters, '取得日');
@@ -92,7 +213,7 @@ export function mountMemories(host, library, player, openStory, save) {
   const result = node('div', undefined, host);
   const labels = { dialogue: '特別な会話', scenario: 'シナリオ', illustration: 'イラスト', seasonal: '記念イベント' };
   const allow = entry => publicContent(entries, entry, player());
-  const visible = entries.filter(entry => labels[entry.type] && allow(entry) &&
+  const visible = entries.filter(entry => labels[entry.type] && !entry.data.shotCategory && allow(entry) &&
     Object.hasOwn(socialOf(player()).memories, entry.id));
   options(character, [['', 'すべて'], ...entries.filter(entry =>
     entry.type === 'character' && allow(entry) &&
@@ -150,5 +271,5 @@ export function mountMemories(host, library, player, openStory, save) {
   }
   for (const filter of [character, type, date, favorites]) filter.addEventListener('change', draw);
   draw();
-  return () => media.clear();
+  return () => { media.clear(); cleanShots?.(); };
 }

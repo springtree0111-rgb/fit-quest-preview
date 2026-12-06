@@ -1,3 +1,4 @@
+import { shotCategories } from './shot-categories.mjs';
 import { artReferences, validArt } from './character-art.mjs';
 import { validPlacement } from './avatar-visual.mjs';
 import { validInstant } from './game-clock.mjs';
@@ -103,6 +104,7 @@ function validPayload(type, data) {
     ['bodyType', 'temperament', 'speechStyle', 'romanceStyle', 'occupation', 'fantasyRole']
       .every(key => optional(data[key], text));
   if (type === 'encouragement') return nameOrLong(data.text);
+  if (type === 'illustration') return identifier(data.asset) && optional(data.shotCategory, value => shotCategories.includes(value));
   if (visual.includes(type)) return identifier(data.asset);
   if (type === 'form') return integer(data.exercise) && data.exercise < catalog.length && nameOrLong(data.text);
   if (type === 'scenario') return optional(data.autoDiscover, boolean) && list(data.scenes, scene, 200) && data.scenes.length > 0 &&

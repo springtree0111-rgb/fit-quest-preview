@@ -1,0 +1,2158 @@
+{
+  "format": "fitquest-content",
+  "schemaVersion": 1,
+  "id": "official-shots",
+  "version": "1.0.0",
+  "app": {
+    "min": "1.0.0",
+    "max": "1.0.0"
+  },
+  "entries": [
+    {
+      "id": "shot-art-self-warmup",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-self-warmup",
+      "type": "illustration",
+      "name": "ひと息ついて",
+      "data": {
+        "asset": "shot-art-self-warmup",
+        "shotCategory": "トレーニング",
+        "linkedOnly": true,
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-self-warmup",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "trainingDays",
+          "min": 2
+        },
+        "base": {
+          "items": [
+            "shot-self-warmup"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-art-self-rest",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-self-rest",
+      "type": "illustration",
+      "name": "休憩時間",
+      "data": {
+        "asset": "shot-art-self-rest",
+        "shotCategory": "リラックス",
+        "linkedOnly": true,
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-self-rest",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "trainingDays",
+          "min": 3
+        },
+        "base": {
+          "items": [
+            "shot-self-rest"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-art-self-towel",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-self-towel",
+      "type": "illustration",
+      "name": "やり切ったあと",
+      "data": {
+        "asset": "shot-art-self-towel",
+        "shotCategory": "トレーニング",
+        "linkedOnly": true,
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-self-towel",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "best",
+          "min": 1
+        },
+        "base": {
+          "items": [
+            "shot-self-towel"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-art-self-standing",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-self-standing",
+      "type": "illustration",
+      "name": "今日のコンディション",
+      "data": {
+        "asset": "shot-art-self-standing",
+        "shotCategory": "身体の成長",
+        "linkedOnly": true,
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-self-standing",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "trainingDays",
+          "min": 5
+        },
+        "base": {
+          "items": [
+            "shot-self-standing"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-art-self-twist",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-self-twist",
+      "type": "illustration",
+      "name": "ゆっくりひねる",
+      "data": {
+        "asset": "shot-art-self-twist",
+        "shotCategory": "トレーニング",
+        "linkedOnly": true,
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-self-twist",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "trainingDays",
+          "min": 6
+        },
+        "base": {
+          "items": [
+            "shot-self-twist"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-art-self-balance",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-self-balance",
+      "type": "illustration",
+      "name": "静かにバランス",
+      "data": {
+        "asset": "shot-art-self-balance",
+        "shotCategory": "トレーニング",
+        "linkedOnly": true,
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-self-balance",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "trainingDays",
+          "min": 8
+        },
+        "base": {
+          "items": [
+            "shot-self-balance"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-art-self-stretch",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-self-stretch",
+      "type": "illustration",
+      "name": "自分のペースで",
+      "data": {
+        "asset": "shot-art-self-stretch",
+        "shotCategory": "身体の成長",
+        "linkedOnly": true,
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-self-stretch",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "trainingDays",
+          "min": 10
+        },
+        "base": {
+          "items": [
+            "shot-self-stretch"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-art-self-legs",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-self-legs",
+      "type": "illustration",
+      "name": "足元から整える",
+      "data": {
+        "asset": "shot-art-self-legs",
+        "shotCategory": "トレーニング",
+        "linkedOnly": true,
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-self-legs",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "trainingDays",
+          "min": 12
+        },
+        "base": {
+          "items": [
+            "shot-self-legs"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-art-self-side",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-self-side",
+      "type": "illustration",
+      "name": "横に伸びる",
+      "data": {
+        "asset": "shot-art-self-side",
+        "shotCategory": "身体の成長",
+        "linkedOnly": true,
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-self-side",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "trainingDays",
+          "min": 15
+        },
+        "base": {
+          "items": [
+            "shot-self-side"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-art-self",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-self",
+      "type": "illustration",
+      "name": "最初の達成",
+      "data": {
+        "asset": "shot-art-self",
+        "shotCategory": "トレーニング",
+        "linkedOnly": true,
+        "managed": true
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-self",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "trainingDays",
+          "min": 1
+        },
+        "base": {
+          "items": [
+            "shot-self"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-trainer-gym",
+      "type": "illustration",
+      "name": "トレーニングウェア",
+      "data": {
+        "asset": "collection-art-trainer-gym",
+        "shotCategory": "トレーニング",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "demo-character"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-trainer-gym",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "trainingDays",
+          "min": 2
+        },
+        "base": {
+          "items": [
+            "shot-trainer-gym"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "shot-trainer-encourage",
+      "type": "illustration",
+      "name": "背中を押す笑顔",
+      "data": {
+        "asset": "trainer-art-expression-encourage",
+        "shotCategory": "日常",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "demo-character"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-trainer-encourage",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "characterAffinity",
+          "min": 4,
+          "id": "demo-character"
+        },
+        "base": {
+          "items": [
+            "shot-trainer-encourage"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "shot-trainer-rpg",
+      "type": "illustration",
+      "name": "冒険への支度",
+      "data": {
+        "asset": "trainer-art-rpg",
+        "shotCategory": "冒険",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "demo-character"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-trainer-rpg",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "clears",
+          "min": 1
+        },
+        "base": {
+          "items": [
+            "shot-trainer-rpg"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "shot-trainer-victory",
+      "type": "illustration",
+      "name": "勝利の合図",
+      "data": {
+        "asset": "trainer-art-victory",
+        "shotCategory": "勝利",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "demo-character"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-trainer-victory",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "clears",
+          "min": 4
+        },
+        "base": {
+          "items": [
+            "shot-trainer-victory"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "shot-trainer-relax",
+      "type": "illustration",
+      "name": "肩の力を抜いて",
+      "data": {
+        "asset": "trainer-art-expression-relaxed",
+        "shotCategory": "リラックス",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "demo-character"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-trainer-relax",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "characterAffinity",
+          "min": 15,
+          "id": "demo-character"
+        },
+        "base": {
+          "items": [
+            "shot-trainer-relax"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "shot-trainer-smile",
+      "type": "illustration",
+      "name": "今日もいい笑顔",
+      "data": {
+        "asset": "trainer-art-expression-smile",
+        "shotCategory": "日常",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "demo-character"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-trainer-smile",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "characterAffinity",
+          "min": 25,
+          "id": "demo-character"
+        },
+        "base": {
+          "items": [
+            "shot-trainer-smile"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "shot-art-trainer",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true,
+        "character": "demo-character"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-trainer",
+      "type": "illustration",
+      "name": "休養日の散歩",
+      "data": {
+        "asset": "shot-art-trainer",
+        "shotCategory": "リラックス",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "demo-character"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-trainer",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "trainingDays",
+          "min": 3
+        },
+        "base": {
+          "items": [
+            "shot-trainer"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "demo-character"
+      }
+    },
+    {
+      "id": "shot-b-gesture",
+      "type": "illustration",
+      "name": "日常の表情",
+      "data": {
+        "asset": "cast-b-gesture",
+        "shotCategory": "日常",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-b"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-b-gesture",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "characterAffinity",
+          "min": 4,
+          "id": "sample-gym-b"
+        },
+        "base": {
+          "items": [
+            "shot-b-gesture"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "shot-b-adventure",
+      "type": "illustration",
+      "name": "冒険の支度",
+      "data": {
+        "asset": "cast-b-adventure",
+        "shotCategory": "冒険",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-b"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-b-adventure",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "characterAffinity",
+          "min": 8,
+          "id": "sample-gym-b"
+        },
+        "base": {
+          "items": [
+            "shot-b-adventure"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "shot-b-victory",
+      "type": "illustration",
+      "name": "旅の達成",
+      "data": {
+        "asset": "cast-b-victory",
+        "shotCategory": "勝利",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-b"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-b-victory",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "all",
+          "conditions": [
+            {
+              "op": "characterAffinity",
+              "min": 14,
+              "id": "sample-gym-b"
+            },
+            {
+              "op": "clears",
+              "min": 2
+            }
+          ]
+        },
+        "base": {
+          "items": [
+            "shot-b-victory"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "shot-art-b",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true,
+        "character": "sample-gym-b"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-b",
+      "type": "illustration",
+      "name": "静かなひととき",
+      "data": {
+        "asset": "shot-art-b",
+        "shotCategory": "リラックス",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-b"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-b",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "characterAffinity",
+          "min": 2,
+          "id": "sample-gym-b"
+        },
+        "base": {
+          "items": [
+            "shot-b"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "shot-art-b-gym",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true,
+        "character": "sample-gym-b"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-b-gym",
+      "type": "illustration",
+      "name": "体を動かしたあと",
+      "data": {
+        "asset": "shot-art-b-gym",
+        "shotCategory": "トレーニング",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-b"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-b-gym",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "characterAffinity",
+          "min": 6,
+          "id": "sample-gym-b"
+        },
+        "base": {
+          "items": [
+            "shot-b-gym"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "shot-art-b-shore",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true,
+        "character": "sample-gym-b"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-b-shore",
+      "type": "illustration",
+      "name": "水辺の休日",
+      "data": {
+        "asset": "shot-art-b-shore",
+        "shotCategory": "スポーツ・水辺",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-b"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-b-shore",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "characterAffinity",
+          "min": 10,
+          "id": "sample-gym-b"
+        },
+        "base": {
+          "items": [
+            "shot-b-shore"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "shot-art-b-date",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true,
+        "character": "sample-gym-b"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-b-date",
+      "type": "illustration",
+      "name": "季節の寄り道",
+      "data": {
+        "asset": "shot-art-b-date",
+        "shotCategory": "デート",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-b"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-b-date",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "characterAffinity",
+          "min": 19,
+          "id": "sample-gym-b"
+        },
+        "base": {
+          "items": [
+            "shot-b-date"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "shot-art-b-home",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true,
+        "character": "sample-gym-b"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-b-home",
+      "type": "illustration",
+      "name": "自分の時間",
+      "data": {
+        "asset": "shot-art-b-home",
+        "shotCategory": "リラックス",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-b"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-b-home",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "characterAffinity",
+          "min": 26,
+          "id": "sample-gym-b"
+        },
+        "base": {
+          "items": [
+            "shot-b-home"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "shot-art-b-quest",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true,
+        "character": "sample-gym-b"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-b-quest",
+      "type": "illustration",
+      "name": "旅の休息",
+      "data": {
+        "asset": "shot-art-b-quest",
+        "shotCategory": "冒険",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-b"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-b-quest",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "all",
+          "conditions": [
+            {
+              "op": "characterAffinity",
+              "min": 34,
+              "id": "sample-gym-b"
+            },
+            {
+              "op": "clears",
+              "min": 3
+            }
+          ]
+        },
+        "base": {
+          "items": [
+            "shot-b-quest"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-b"
+      }
+    },
+    {
+      "id": "shot-c-gesture",
+      "type": "illustration",
+      "name": "日常の表情",
+      "data": {
+        "asset": "cast-c-gesture",
+        "shotCategory": "日常",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-c"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-c-gesture",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "characterAffinity",
+          "min": 4,
+          "id": "sample-gym-c"
+        },
+        "base": {
+          "items": [
+            "shot-c-gesture"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "shot-c-adventure",
+      "type": "illustration",
+      "name": "冒険の支度",
+      "data": {
+        "asset": "cast-c-adventure",
+        "shotCategory": "冒険",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-c"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-c-adventure",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "characterAffinity",
+          "min": 8,
+          "id": "sample-gym-c"
+        },
+        "base": {
+          "items": [
+            "shot-c-adventure"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "shot-c-victory",
+      "type": "illustration",
+      "name": "旅の達成",
+      "data": {
+        "asset": "cast-c-victory",
+        "shotCategory": "勝利",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-c"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-c-victory",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "all",
+          "conditions": [
+            {
+              "op": "characterAffinity",
+              "min": 14,
+              "id": "sample-gym-c"
+            },
+            {
+              "op": "clears",
+              "min": 2
+            }
+          ]
+        },
+        "base": {
+          "items": [
+            "shot-c-victory"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "shot-art-c",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true,
+        "character": "sample-gym-c"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-c",
+      "type": "illustration",
+      "name": "静かなひととき",
+      "data": {
+        "asset": "shot-art-c",
+        "shotCategory": "リラックス",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-c"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-c",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "characterAffinity",
+          "min": 2,
+          "id": "sample-gym-c"
+        },
+        "base": {
+          "items": [
+            "shot-c"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "shot-art-c-gym",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true,
+        "character": "sample-gym-c"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-c-gym",
+      "type": "illustration",
+      "name": "体を動かしたあと",
+      "data": {
+        "asset": "shot-art-c-gym",
+        "shotCategory": "トレーニング",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-c"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-c-gym",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "characterAffinity",
+          "min": 6,
+          "id": "sample-gym-c"
+        },
+        "base": {
+          "items": [
+            "shot-c-gym"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "shot-art-c-shore",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true,
+        "character": "sample-gym-c"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-c-shore",
+      "type": "illustration",
+      "name": "水辺の休日",
+      "data": {
+        "asset": "shot-art-c-shore",
+        "shotCategory": "スポーツ・水辺",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-c"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-c-shore",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "characterAffinity",
+          "min": 10,
+          "id": "sample-gym-c"
+        },
+        "base": {
+          "items": [
+            "shot-c-shore"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "shot-art-c-date",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true,
+        "character": "sample-gym-c"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-c-date",
+      "type": "illustration",
+      "name": "季節の寄り道",
+      "data": {
+        "asset": "shot-art-c-date",
+        "shotCategory": "デート",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-c"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-c-date",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "characterAffinity",
+          "min": 19,
+          "id": "sample-gym-c"
+        },
+        "base": {
+          "items": [
+            "shot-c-date"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "shot-art-c-home",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true,
+        "character": "sample-gym-c"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-c-home",
+      "type": "illustration",
+      "name": "自分の時間",
+      "data": {
+        "asset": "shot-art-c-home",
+        "shotCategory": "リラックス",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-c"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-c-home",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "characterAffinity",
+          "min": 26,
+          "id": "sample-gym-c"
+        },
+        "base": {
+          "items": [
+            "shot-c-home"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "shot-art-c-quest",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true,
+        "character": "sample-gym-c"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-c-quest",
+      "type": "illustration",
+      "name": "旅の休息",
+      "data": {
+        "asset": "shot-art-c-quest",
+        "shotCategory": "冒険",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-c"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-c-quest",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "all",
+          "conditions": [
+            {
+              "op": "characterAffinity",
+              "min": 34,
+              "id": "sample-gym-c"
+            },
+            {
+              "op": "clears",
+              "min": 3
+            }
+          ]
+        },
+        "base": {
+          "items": [
+            "shot-c-quest"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-c"
+      }
+    },
+    {
+      "id": "shot-d-gesture",
+      "type": "illustration",
+      "name": "日常の表情",
+      "data": {
+        "asset": "cast-d-gesture",
+        "shotCategory": "日常",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-d"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-d-gesture",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "characterAffinity",
+          "min": 4,
+          "id": "sample-gym-d"
+        },
+        "base": {
+          "items": [
+            "shot-d-gesture"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "shot-d-adventure",
+      "type": "illustration",
+      "name": "冒険の支度",
+      "data": {
+        "asset": "cast-d-adventure",
+        "shotCategory": "冒険",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-d"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-d-adventure",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "characterAffinity",
+          "min": 8,
+          "id": "sample-gym-d"
+        },
+        "base": {
+          "items": [
+            "shot-d-adventure"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "shot-d-victory",
+      "type": "illustration",
+      "name": "旅の達成",
+      "data": {
+        "asset": "cast-d-victory",
+        "shotCategory": "勝利",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-d"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-d-victory",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "all",
+          "conditions": [
+            {
+              "op": "characterAffinity",
+              "min": 14,
+              "id": "sample-gym-d"
+            },
+            {
+              "op": "clears",
+              "min": 2
+            }
+          ]
+        },
+        "base": {
+          "items": [
+            "shot-d-victory"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "shot-art-d",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true,
+        "character": "sample-gym-d"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-d",
+      "type": "illustration",
+      "name": "静かなひととき",
+      "data": {
+        "asset": "shot-art-d",
+        "shotCategory": "リラックス",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-d"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-d",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "characterAffinity",
+          "min": 2,
+          "id": "sample-gym-d"
+        },
+        "base": {
+          "items": [
+            "shot-d"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "shot-art-d-gym",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true,
+        "character": "sample-gym-d"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-d-gym",
+      "type": "illustration",
+      "name": "体を動かしたあと",
+      "data": {
+        "asset": "shot-art-d-gym",
+        "shotCategory": "トレーニング",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-d"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-d-gym",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "characterAffinity",
+          "min": 6,
+          "id": "sample-gym-d"
+        },
+        "base": {
+          "items": [
+            "shot-d-gym"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "shot-art-d-shore",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true,
+        "character": "sample-gym-d"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-d-shore",
+      "type": "illustration",
+      "name": "水辺の休日",
+      "data": {
+        "asset": "shot-art-d-shore",
+        "shotCategory": "スポーツ・水辺",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-d"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-d-shore",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "characterAffinity",
+          "min": 10,
+          "id": "sample-gym-d"
+        },
+        "base": {
+          "items": [
+            "shot-d-shore"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "shot-art-d-date",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true,
+        "character": "sample-gym-d"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-d-date",
+      "type": "illustration",
+      "name": "季節の寄り道",
+      "data": {
+        "asset": "shot-art-d-date",
+        "shotCategory": "デート",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-d"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-d-date",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "characterAffinity",
+          "min": 19,
+          "id": "sample-gym-d"
+        },
+        "base": {
+          "items": [
+            "shot-d-date"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "shot-art-d-home",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true,
+        "character": "sample-gym-d"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-d-home",
+      "type": "illustration",
+      "name": "自分の時間",
+      "data": {
+        "asset": "shot-art-d-home",
+        "shotCategory": "リラックス",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-d"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-d-home",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "characterAffinity",
+          "min": 26,
+          "id": "sample-gym-d"
+        },
+        "base": {
+          "items": [
+            "shot-d-home"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    },
+    {
+      "id": "shot-art-d-quest",
+      "type": "media",
+      "name": "サービスショット画像",
+      "data": {
+        "scope": "public",
+        "mime": "image/webp",
+        "availability": "pending",
+        "linkedOnly": true,
+        "character": "sample-gym-d"
+      },
+      "visibility": "public",
+      "enabled": true
+    },
+    {
+      "id": "shot-d-quest",
+      "type": "illustration",
+      "name": "旅の休息",
+      "data": {
+        "asset": "shot-art-d-quest",
+        "shotCategory": "冒険",
+        "linkedOnly": true,
+        "managed": true,
+        "character": "sample-gym-d"
+      },
+      "visibility": "hidden",
+      "enabled": true
+    },
+    {
+      "id": "shot-reward-d-quest",
+      "type": "rewardRule",
+      "name": "サービスショット獲得",
+      "data": {
+        "source": "condition",
+        "pace": "once",
+        "goal": {
+          "op": "all",
+          "conditions": [
+            {
+              "op": "characterAffinity",
+              "min": 34,
+              "id": "sample-gym-d"
+            },
+            {
+              "op": "clears",
+              "min": 3
+            }
+          ]
+        },
+        "base": {
+          "items": [
+            "shot-d-quest"
+          ]
+        },
+        "limit": 1
+      },
+      "visibility": "hidden",
+      "enabled": true,
+      "unlock": {
+        "op": "met",
+        "id": "sample-gym-d"
+      }
+    }
+  ]
+}

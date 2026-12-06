@@ -218,5 +218,77 @@
     ],
     "patches": [],
     "confidence": "reviewed"
+  },
+  {
+    "id": "official-self-front-cutout",
+    "source": "69d93b122f6ccae527bcaccbc96f2225961c56cd5550b04adebcc128ca12cf5d",
+    "file": "official-self-front-cutout.webp",
+    "status": "adopted",
+    "size": [
+      640,
+      1280
+    ],
+    "bytes": 92066,
+    "alpha": true,
+    "category": "base",
+    "reference": "front",
+    "version": "2.0.0",
+    "sha256": "0fd6d2f7ad27761accd9bb073b717faa74754a0572dfd0ed63836727e5c49dd0",
+    "crop": [
+      290,
+      9,
+      727,
+      1529
+    ],
+    "patches": [],
+    "confidence": "reviewed"
+  },
+  {
+    "id": "official-self-side-cutout",
+    "source": "cf0e4f074be147a4c240fd17737c5b55662991cb8bb1f72b8962ae2f64ed06bf",
+    "file": "official-self-side-cutout.webp",
+    "status": "adopted",
+    "size": [
+      640,
+      1280
+    ],
+    "bytes": 54412,
+    "alpha": true,
+    "category": "base",
+    "reference": "side",
+    "version": "2.0.0",
+    "sha256": "c9efc019912bc404f55a62608c7576f82978db96f5dedd847699a7a7b361d8bf",
+    "crop": [
+      369,
+      5,
+      635,
+      1528
+    ],
+    "patches": [],
+    "confidence": "reviewed"
+  },
+  {
+    "id": "official-self-back-cutout",
+    "source": "71121c85459282beed8306e6a056c294aac5c1bbd2eb886c4517fc9cd35a6e09",
+    "file": "official-self-back-cutout.webp",
+    "status": "adopted",
+    "size": [
+      640,
+      1280
+    ],
+    "bytes": 81996,
+    "alpha": true,
+    "category": "base",
+    "reference": "back",
+    "version": "2.0.0",
+    "sha256": "dc4ed38c2d1089b71a3e997ac1971ca21e50a2b42445ffa535c658422396bb48",
+    "crop": [
+      288,
+      9,
+      735,
+      1532
+    ],
+    "patches": [],
+    "confidence": "reviewed"
   }
 ]

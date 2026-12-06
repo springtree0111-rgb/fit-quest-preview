@@ -404,3 +404,9 @@ main > header h1 { font-size: clamp(1rem, 4.4vw, 1.4rem); }
   .program-grid { grid-template-columns: minmax(0, 1fr); }
   .program-exercises .exercise-choice-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; }
 }
+
+.service-shots { display: grid; gap: .65rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.service-shots article { display: grid; gap: .35rem; align-content: start; }
+.service-shots img { width: 100%; height: clamp(160px, 32svh, 320px); object-fit: contain; background: var(--card); }
+dialog[aria-label="サービスショット拡大"] { width: min(90vw, 55rem); }
+dialog[aria-label="サービスショット拡大"] img { width: 100%; max-height: 75svh; object-fit: contain; }

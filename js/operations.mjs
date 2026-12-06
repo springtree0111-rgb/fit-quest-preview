@@ -72,14 +72,14 @@ export function sealRewards(entries, state, source, now = Date.now(), roll = Mat
   for (const entry of entries) {
     if (entry.type !== 'rewardRule' || !isEnabled(entry)) continue;
     const d = entry.data;
-    if ((d.source !== 'condition' && d.source !== source) || !inWindow(d, now) ||
-        !checkRpg(entries, entry.unlock, state, entry.id, date) ||
-        !questCheck(entries, { ...entry, data: { quest: { goal: d.goal, pace: 'permanent' } } }, state, date, studio)) continue;
+    if ((d.source !== 'condition' && d.source !== source) || !inWindow(d, now)) continue;
     const suffix = d.pace === 'daily' ? date : d.pace === 'weekly' ? weekStart(date) : 'once';
     const key = entry.id + ':' + suffix;
     const current = commerceOf(state).claims;
     const count = getKey(current, key, 0);
     if (count >= (d.limit ?? 1) || (d.source === 'condition' && count)) continue;
+    if (!checkRpg(entries, entry.unlock, state, entry.id, date) ||
+        !questCheck(entries, { ...entry, data: { quest: { goal: d.goal, pace: 'permanent' } } }, state, date, studio)) continue;
     applyPrize(state, freezePrize(d.base, entries, 0, now), date, { now, roll: roll(), rules: rulesFor(entries) });
     const table = lookup(entries, d.table);
     if (table && inWindow(table.data, now) && (d.probability === undefined || roll() < d.probability)) {

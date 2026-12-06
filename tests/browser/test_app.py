@@ -17,7 +17,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[2]
 CONTENT_FILES = ('demo-v04.json', 'demo-v05.json', 'demo-v06.json', 'demo-v07.json', 'demo-v08.json',
                  'trainer-art.json', 'trainer-expressions.json', 'official-backgrounds.json', 'official-cast.json',
-                 'official-relationships.json', 'official-expeditions.json', 'official-collection.json', 'official-usability.json', 'official-rc.json')
+                 'official-relationships.json', 'official-expeditions.json', 'official-collection.json', 'official-usability.json', 'official-rc.json', 'official-shots.json')
 CONTENT = {entry['id']: entry for file in CONTENT_FILES
            for entry in json.loads((ROOT / 'content' / file).read_text(encoding='utf-8'))['entries']}
 CONTENT_COUNT = len(CONTENT)
@@ -408,7 +408,7 @@ class BrowserTests(unittest.TestCase):
         card = collection.locator('article').filter(has=self.page.get_by_role('heading', name='春のお花見の風景', exact=True))
         card.get_by_role('button', name='お気に入り登録', exact=True).click()
         expect(card.get_by_role('button', name='お気に入り解除')).to_be_visible()
-        collection.get_by_label('お気に入りのみ').check()
+        collection.get_by_label('お気に入りのみ', exact=True).check()
         card.get_by_role('button', name='ホームに設定').click()
         expect(card.get_by_role('button', name='ホームに表示中')).to_be_disabled()
         self.navigate('ホーム')
@@ -927,8 +927,9 @@ class BrowserTests(unittest.TestCase):
           const { officialAvatar } = await import('./js/official-avatar.mjs');
           const store = await openAvatarStore(indexedDB);
           const angles = ['front', 'side', 'back'];
-          const copies = await Promise.all(angles.map(angle => fetch(officialAvatar(angle))
-            .then(response => response.blob()).then(blob => imageAsset(blob))));
+          const copies = await Promise.all(angles.map(angle => fetch(angle === 'side'
+            ? './content/avatar/official/official-self-side-legacy-cutout.webp' : officialAvatar(angle))
+            .then(response => response.blob()).then(blob => imageAsset(blob, { preserve: angle === 'side' }))));
           const canvas = document.createElement('canvas');
           canvas.width = 400;
           canvas.height = 1280;
@@ -1031,6 +1032,57 @@ class BrowserTests(unittest.TestCase):
         self.enter_workout(self.page)
         self.assertEqual(self.save()["session"]["ids"][:3], [3, 0, 1])
         expect(self.page.locator(".workout-exercise").first).to_have_attribute("id", "exercise-3")
+
+    def test_rc3_service_shots_reward_gallery_and_privacy(self):
+        self.page.wait_for_function("navigator.serviceWorker.controller !== null")
+        self.navigate("コレクション")
+        opening = self.page.get_by_text("サービスショット", exact=True)
+        opening.click()
+        gallery = self.page.locator(".service-shots")
+        expect(gallery).to_contain_text("閲覧できるサービスショットはありません。")
+        expect(self.page.get_by_label("ショットのキャラクター").locator("option")).to_have_count(1)
+        self.start()
+        self.record("20", "8", 1)
+        self.finish()
+        self.navigate("コレクション")
+        self.page.get_by_text("サービスショット", exact=True).click()
+        card = gallery.get_by_role("article").filter(has_text="最初の達成")
+        expect(card).to_contain_text("新規獲得")
+        self.assertEqual(self.save()["commerce"]["claims"]["shot-reward-self:once"], 1)
+        available = self.page.get_by_label("ショットのキャラクター").locator("option").evaluate_all(
+            "options => options.map(option => option.value)")
+        self.assertIn("self", available)
+        for owner in available:
+            if owner.startswith("sample-gym-"):
+                self.assertTrue(self.save()["social"]["people"][owner]["met"])
+        if self.url.startswith("http://127.0.0.1:"):
+            StaticHandler.unavailable = True
+            self.addCleanup(setattr, StaticHandler, "unavailable", False)
+        else:
+            self.context.set_offline(True)
+            self.addCleanup(self.context.set_offline, False)
+        card.get_by_role("button", name="拡大する").click()
+        dialog = self.page.get_by_role("dialog", name="サービスショット拡大")
+        expect(dialog.get_by_alt_text("最初の達成")).to_be_visible()
+        dialog.get_by_alt_text("最初の達成").evaluate("image => image.decode()")
+        dialog.get_by_role("button", name="閉じる").click()
+        expect(card).not_to_contain_text("新規獲得")
+        card.get_by_role("button", name="お気に入り登録").click()
+        self.page.get_by_label("ショットのお気に入りのみ").check()
+        expect(card).to_be_visible()
+        card.get_by_role("button", name="ホームに設定").click()
+        expect(card.get_by_role("button", name="ホームに表示中")).to_be_disabled()
+        self.navigate("ホーム")
+        image = self.page.locator(".home-event-picture img")
+        expect(image).to_have_attribute("src", re.compile(r"/shots/self\.webp$"))
+        self.navigate("設定")
+        self.action("privacy").click()
+        expect(self.page.get_by_role("button", name="プライバシーモードを解除")).to_be_visible()
+        self.navigate("コレクション")
+        expect(self.page.get_by_text("サービスショット", exact=True)).to_have_count(0)
+        self.navigate("ホーム")
+        expect(self.page.locator(".home-event-picture img")).to_have_count(0)
+        self.assertEqual(self.save()["commerce"]["claims"]["shot-reward-self:once"], 1)
 
     def test_precor_guides_and_supplemental_exercises_preserve_workout(self):
         self.page.wait_for_function("navigator.serviceWorker.controller !== null")
@@ -1575,7 +1627,7 @@ class BrowserTests(unittest.TestCase):
     def test_v10b1_public_initial_avatar_offline_and_privacy(self):
         sprite = self.page.get_by_alt_text("ゲームアバター 正面", exact=True)
         expect(sprite).to_have_attribute("src", re.compile(r"/official-self-front-cutout\.webp$"))
-        self.assertEqual(sprite.evaluate("async img => { await img.decode(); return img.naturalWidth; }"), 400)
+        self.assertEqual(sprite.evaluate("async img => { await img.decode(); return img.naturalWidth; }"), 640)
         host = self.studio()
         for view in ("side", "back"):
             host.get_by_label("アバターの視点").select_option(view)
@@ -1595,7 +1647,7 @@ class BrowserTests(unittest.TestCase):
         try:
             self.page.goto(self.url + "?public-avatar-offline=1")
             expect(sprite).to_be_visible()
-            self.assertEqual(sprite.evaluate("async img => { await img.decode(); return img.naturalWidth; }"), 400)
+            self.assertEqual(sprite.evaluate("async img => { await img.decode(); return img.naturalWidth; }"), 640)
         finally:
             StaticHandler.unavailable = False
         self.navigate("設定")

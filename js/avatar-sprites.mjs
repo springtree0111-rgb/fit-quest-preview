@@ -1,7 +1,7 @@
 import { node } from './content-view.mjs';
 import { displayedImage, assetBlob } from './avatar-model.mjs';
 import { cutoutAsset } from './avatar-visual.mjs';
-import { isLegacyOfficialAvatar, officialAvatar } from './official-avatar.mjs';
+import { isLegacyOfficialAvatar, officialAvatar, officialAvatarVersion, storedOfficialAvatar } from './official-avatar.mjs';
 
 export function avatarSprites(studio) {
   const urls = new Map();
@@ -25,13 +25,13 @@ export function avatarSprites(studio) {
     img.decoding = 'async';
     img.alt = label;
     img.className = 'studio-image';
-    img.dataset.avatarOrigin = asset ? chosen === id ? '端末内素材' : '端末内の透過差分' : '公式素材';
-    if (asset && sprite && asset.width === 400 && asset.height === 1280) {
+    img.dataset.avatarOrigin = asset ? chosen === id ? '端末内素材' : '端末内の透過差分' : '公式素材 v' + officialAvatarVersion;
+    if (asset && chosen === id && sprite && asset.height === 1280) {
       const source = img.src;
-      void isLegacyOfficialAvatar(img, view).then(match => {
+      void storedOfficialAvatar(asset, view).catch(() => false).then(known => known || isLegacyOfficialAvatar(img, view)).then(match => {
         if (match && img.isConnected && img.src === source) {
           img.src = officialAvatar(view, true);
-          img.dataset.avatarOrigin = '旧公式素材に対応する透過版';
+          img.dataset.avatarOrigin = '旧公式素材に対応する透過版 v' + officialAvatarVersion;
         }
       });
     }

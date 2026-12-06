@@ -146,8 +146,8 @@ async function loadPackage(file) {
   if (!response.ok) throw new Error('初期コンテンツを取得できません。');
   return parsePackage(await response.text());
 }
-const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('demo-v05.json'), loadPackage('demo-v06.json'), loadPackage('demo-v07.json'), loadPackage('demo-v08.json'), loadPackage('trainer-art.json'), loadPackage('trainer-expressions.json'), loadPackage('official-backgrounds.json'), loadPackage('official-cast.json'), loadPackage('official-relationships.json'), loadPackage('official-expeditions.json'), loadPackage('official-collection.json'), loadPackage('official-usability.json'), loadPackage('official-rc.json')])
-  .then(async ([base, social, avatar, guild, operations, art, expressions, backgrounds, cast, relationships, expeditions, collection, usability, rc]) => {
+const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('demo-v05.json'), loadPackage('demo-v06.json'), loadPackage('demo-v07.json'), loadPackage('demo-v08.json'), loadPackage('trainer-art.json'), loadPackage('trainer-expressions.json'), loadPackage('official-backgrounds.json'), loadPackage('official-cast.json'), loadPackage('official-relationships.json'), loadPackage('official-expeditions.json'), loadPackage('official-collection.json'), loadPackage('official-usability.json'), loadPackage('official-rc.json'), loadPackage('official-shots.json')])
+  .then(async ([base, social, avatar, guild, operations, art, expressions, backgrounds, cast, relationships, expeditions, collection, usability, rc, shots]) => {
     const store = await openContentStore(window.indexedDB, planImport(emptyLibrary(), base).next);
     await store.seed(social);
     await store.seed(avatar);
@@ -161,7 +161,8 @@ const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('dem
     await store.seed(expeditions, { checkpoint: false });
     await store.seed(collection, { checkpoint: false, replaceStock: expeditions.entries });
     await store.seed(usability, { checkpoint: false, replaceStock: collection.entries });
-    contentLibrary = await store.seed(rc, { checkpoint: false, replaceStock: collection.entries });
+    await store.seed(rc, { checkpoint: false, replaceStock: collection.entries });
+    contentLibrary = await store.seed(shots, { checkpoint: false });
     return store;
   }).catch(() => null);
 const startupIndex = Promise.resolve().then(() =>

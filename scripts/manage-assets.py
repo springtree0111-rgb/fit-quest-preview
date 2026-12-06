@@ -17,7 +17,7 @@ WORK = "90_加工済み・登録済み/加工候補"
 ROLLBACK = "90_加工済み・登録済み/復元用"
 MANAGEMENT = "99_管理台帳"
 INBOX = "00_未分類・新規素材"
-MEDIA = re.compile(r"content/(?:avatar/official|trainer|cast|backgrounds|forms|exercise-icons|expedition|collection)/[a-z0-9-]+\.(?:webp|png)")
+MEDIA = re.compile(r"content/(?:avatar/official|trainer|cast|backgrounds|forms|exercise-icons|expedition|collection|shots)/[a-z0-9-]+\.(?:webp|png)")
 EXT = {".png", ".jpg", ".jpeg", ".webp"}
 GROUPS = {
     "avatar": ("主人公", "主人公アバター", ["ホーム", "身体とアバター", "冒険"]),
@@ -26,6 +26,7 @@ GROUPS = {
     "backgrounds": ("", "背景", ["ホーム", "交流"]),
     "forms": ("主人公", "フォーム解説", ["詳細・フォーム"]),
     "exercise-icons": ("主人公", "種目カード", ["筋トレ"]),
+    "shots": ("", "サービスショット", ["サービスショット", "ホーム"]),
     "expedition": ("", "冒険イラスト", ["冒険", "戦闘", "報酬"]),
     "collection": ("", "コレクション", ["着せ替え", "報酬", "コレクション"]),
 }

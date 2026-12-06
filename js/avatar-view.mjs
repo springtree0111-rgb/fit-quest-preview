@@ -292,11 +292,16 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
     const state = getPlayer();
     const previous = latestImage(studio, mode, view);
     const baseline = displayedImage(studio, mode, view).asset;
-    const image = painter.paint(panel, baseline, modes[mode] + 'の最新画像', view, true);
+    const official = studio.visuals?.variant === 'official';
+    const displayBase = official ? undefined : baseline;
+    const image = painter.paint(panel, displayBase, modes[mode] + 'の最新画像', view, true);
+    button(panel, official ? '端末内の最新表示に戻す' : '公式の三面を使用', () => run(() => commit(draft => {
+      writableVisuals(draft).variant = official ? null : 'official';
+    }, '主人公の表示素材を切り替えました。')));
     if (image) {
       image.classList.add('alpha-preview');
       const source = node('small', undefined, panel);
-      const describe = () => { source.textContent = '表示素材 ' + image.dataset.avatarOrigin + (baseline ? ' · ' + baseline : ''); };
+      const describe = () => { source.textContent = '表示素材 ' + image.dataset.avatarOrigin + (displayBase ? ' · ' + displayBase : ''); };
       image.addEventListener('load', describe);
       describe();
       bodyAngles(panel, [image], painter, studio, mode, view);
@@ -349,7 +354,7 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
         if (!confirm('非公開画像の場合があります。画像を端末へ書き出しますか？')) return;
         const asset = Object.hasOwn(studio.assets, id) ? studio.assets[id] : undefined;
         if (id && !asset) throw new Error('参照画像がこの端末にありません。画像込みのバックアップを復元してください。');
-        const blob = asset ? assetBlob(asset) : await fetch(officialAvatar(request.view) ?? template(request.view)).then(response => response.blob());
+        const blob = asset ? assetBlob(asset) : await fetch(officialAvatar(request.view, true) ?? template(request.view)).then(response => response.blob());
         downloadBlob(filename + '.' + blob.type.split('/')[1], blob);
       }));
     }

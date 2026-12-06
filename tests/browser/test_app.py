@@ -1013,6 +1013,7 @@ class BrowserTests(unittest.TestCase):
 
     def test_rc3_offline_exercise_cards_and_start_from_selected_exercise(self):
         self.page.wait_for_function("navigator.serviceWorker.controller !== null")
+        self.page.set_viewport_size({"width": 320, "height": 568})
         StaticHandler.unavailable = True
         self.addCleanup(setattr, StaticHandler, "unavailable", False)
         self.navigate("筋トレ")
@@ -1022,6 +1023,10 @@ class BrowserTests(unittest.TestCase):
             expect(panel.locator(".exercise-choice img")).to_have_count(count)
             panel.locator(".exercise-choice img").evaluate_all(
                 """async images => await Promise.all(images.map(image => { image.loading = 'eager'; return image.decode(); }))""")
+        edge = self.page.locator(".exercise-choice-actions button").evaluate_all(
+            """buttons => Math.max(...buttons.map(button => button.getBoundingClientRect().right))"""
+        )
+        self.assertLessEqual(edge, 320)
         self.action("startWith", 3).click()
         self.enter_workout(self.page)
         self.assertEqual(self.save()["session"]["ids"][:3], [3, 0, 1])

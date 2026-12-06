@@ -20,6 +20,7 @@ export const voiceLines = {
 const patterns = [
   'press', 'move', 'pull', 'pull', 'raise', 'pull', 'press', 'raise',
   'move', 'raise', 'press', 'lower', 'pull', 'move', 'raise', 'raise',
+  'press', 'move',
 ];
 export const exerciseCues = id => {
   const effort = patterns[id] ?? 'move';

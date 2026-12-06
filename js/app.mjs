@@ -32,7 +32,7 @@ import { createGuide } from './audio.mjs';
 import { createTrainerVoice } from './trainer-voice.mjs';
 import { formGuides } from './form-guides.mjs';
 import { voiceLines } from './voice-lines.mjs';
-import { catalog, outfits, phases, programs } from './catalog.mjs';
+import { catalog, outfits, phases, programs, supplementalPrograms } from './catalog.mjs';
 import { buyOutfit, finishWorkout, openReward } from './progression.mjs';
 import { render } from './render.mjs';
 import { createStore, decode, fresh, SAVE_KEY, validRate, validTempo } from './storage.mjs';
@@ -551,7 +551,8 @@ async function update(action, id) {
     case 'startWith':
     case 'start': {
       const single = action === 'startWith';
-      const program = single ? Object.keys(programs).find(name => programs[name].includes(id)) : id;
+      const program = single ? Object.keys(programs).find(name =>
+        programs[name].includes(id) || supplementalPrograms[name].includes(id)) : id;
       if (!program) return;
       await contentReady;
       if (await save(draft => {

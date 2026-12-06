@@ -86,6 +86,7 @@ export function validateState(state) {
       string(value.note) && (value.archiveOnly === undefined || boolean(value.archiveOnly)) && (value.finishedAt === undefined || count(value.finishedAt)) && (value.rpgDate === undefined || /^\d{4}-\d{2}-\d{2}$/.test(value.rpgDate)) && array(value.details, performed) &&
       count(value.sets) && value.sets === value.details.length && value.sets > 0) &&
     (state.session === null || (object(state.session) && program(state.session.program) &&
+      (state.session.startedAt === undefined || count(state.session.startedAt)) &&
       (state.session.key === undefined || typeof state.session.key === 'string' && /^[a-f0-9-]{36}$/.test(state.session.key)) &&
       array(state.session.ids, id) && new Set(state.session.ids).size === state.session.ids.length &&
       (state.session.planned === undefined || byExercise(state.session.planned, n => count(n) && n >= 1 && n <= 30)) &&

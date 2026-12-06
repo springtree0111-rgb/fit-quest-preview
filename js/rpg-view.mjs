@@ -18,9 +18,9 @@ import { isEnabled, rarities, rulesFor, slots, statKeys } from './rpg-stats.mjs'
 const tabs = ['探索', '装備・持ち物', 'クエスト', '冒険履歴'];
 const find = (entries, id, type) => entries.find(entry => entry.id === id && (!type || entry.type === type) && isEnabled(entry));
 
-export function mountGuild(host, library, player, save, studio, lab) {
+export function mountGuild(host, library, player, save, studio, lab, initialTab = tabs[0]) {
   let entries = lab ? structuredClone(library.entries) : library.entries;
-  let tab = '探索';
+  let tab = initialTab;
   let areaId;
   let detail;
   let recent;
@@ -95,6 +95,7 @@ export function mountGuild(host, library, player, save, studio, lab) {
       avatar.body(banner, profile.mode, studio?.style.view ?? 'front', '自分のアバター');
     }
     const toggles = node('div', undefined, panel);
+    toggles.className = 'guild-tabs';
     for (const name of tabs) button(toggles, name, () => changeTab(name)).setAttribute('aria-pressed', String(tab === name));
     if (tab === 'クエスト') drawQuests(rpg);
     else if (tab === '装備・持ち物') drawGear(rpg, overview);
@@ -112,15 +113,21 @@ export function mountGuild(host, library, player, save, studio, lab) {
     if (areaId) return areaDetails(find(entries, areaId, 'area'), overview);
     node('h3', '冒険先', panel);
     button(panel, '新しいエリアを探す', () => run(draft => discoverAreas(entries, draft, currentDay()), '探索先を確認しました。', '新しいエリアはありません。'));
+    const grid = node('div', undefined, panel);
+    grid.className = 'area-grid';
     for (const area of entries.filter(entry => entry.type === 'area')) {
       const visibility = areaPresentation(area, entries, player(), currentDay());
       if (visibility === 'hidden') continue;
       if (visibility !== 'full') {
-        const article = node('article', undefined, panel);
+        const article = node('article', undefined, grid);
+        article.className = 'area-card area-locked';
         node('p', visibility === 'hint' ? area.hint || '未解放のエリア' : '未発見のエリア', article);
         continue;
       }
-      const card = node('article', undefined, panel);
+      const card = node('article', undefined, grid);
+      card.className = 'area-card';
+      const thumbnail = media.show(card, area.data.background, allowedMedia);
+      if (thumbnail) thumbnail.loading = 'lazy';
       node('h4', area.name, card);
       node('p', adventureModes[area.data.mode] + ' · 推奨戦力 ' + area.data.recommended, card);
       button(card, '詳細', () => { areaId = area.id; render(); });
@@ -167,15 +174,20 @@ export function mountGuild(host, library, player, save, studio, lab) {
     const stage = node('div', undefined, panel);
     stage.className = 'rpg-encounter';
     media.show(stage, runState.background, allowedMedia)?.classList.add('battle-background');
-    media.show(stage, runState.enemyAsset, allowedMedia);
+    media.show(stage, runState.enemyAsset, allowedMedia)?.classList.add('battle-enemy');
     const privateMode = socialOf(player()).privacy;
     if (!privateMode) {
+      avatar.body(stage, player().mode, studio?.style.view ?? 'front', '自分の戦闘アバター')?.classList.add('battle-avatar');
       const artwork = runState.companion && media.character(stage, runState.companion, player(), 'battle',
         allowedArt, [], {}, runState.portrait);
       if (!artwork) media.show(stage, runState.portrait, allowedMedia);
     }
     if (!stage.children.length) stage.hidden = true;
     const time = node('p', undefined, panel);
+    const progress = node('progress', undefined, panel);
+    progress.className = 'battle-progress';
+    progress.setAttribute('aria-label', '探索の時間進捗');
+    progress.max = Math.max(1, runState.ready - runState.started);
     const action = (label, choice) => button(panel, label, () => run(draft => {
       const ok = resolveAdventure(draft, runState.id, choice, now(), lab ? forced : undefined);
       if (ok) {
@@ -194,6 +206,7 @@ export function mountGuild(host, library, player, save, studio, lab) {
     for (const line of runState.logs) if (!line.private || !privateMode) node('p', line.text, panel);
     function tick() {
       const remaining = Math.max(0, Math.ceil((runState.ready - now()) / 1000));
+      progress.value = Math.min(progress.max, Math.max(0, progress.max - (runState.ready - now())));
       time.textContent = remaining ? 'あと ' + remaining + ' 秒' : '結果を確定できます。';
       for (const control of buttons) control.disabled = remaining > 0;
     }

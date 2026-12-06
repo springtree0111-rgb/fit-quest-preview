@@ -145,6 +145,29 @@ class BrowserTests(unittest.TestCase):
         })""")
         self.assertLessEqual(layout["scrollWidth"], layout["width"], f"{screen}: {layout}")
 
+    def test_rc4_home_quest_and_workout_receipt(self):
+        home = self.page.locator('.home-layout')
+        expect(home.get_by_label('最も成長した部位の進捗')).to_be_visible()
+        home.get_by_role('button', name='クエストを確認').click()
+        quests = self.page.locator('#guild-host')
+        expect(quests.get_by_role('button', name='クエスト', exact=True)).to_have_attribute('aria-pressed', 'true')
+        self.navigate('ホーム')
+        home.get_by_role('button', name='筋トレを始める').click()
+        self.action('start', '上半身').click()
+        self.enter_workout(self.page)
+        self.record('40', '10', 1)
+        self.finish()
+        receipt = self.page.locator('.workout-receipt')
+        expect(receipt.get_by_role('heading', name='トレーニング完了')).to_be_visible()
+        expect(receipt.locator('.receipt-metrics')).to_contain_text('1 セット')
+        expect(receipt).to_contain_text('所要時間')
+        expect(receipt).to_contain_text('身体EXP')
+        receipt.get_by_role('button', name='本日の記録を見る').click()
+        expect(self.page.get_by_role('heading', name='本日のトレーニング')).to_be_visible()
+        self.navigate('コレクション')
+        expect(receipt).to_have_count(0)
+        self.assertEqual(len(self.save()['history']), 1)
+
     def test_v09_offline_launch_workout_and_preview_cache(self):
         page = self.page
         page.wait_for_function("navigator.serviceWorker.controller !== null")
@@ -154,7 +177,7 @@ class BrowserTests(unittest.TestCase):
         StaticHandler.unavailable = True
         try:
             page.goto(self.url + "?offline-test=1")
-            expect(page.get_by_role("heading", name="部位別成長")).to_be_visible()
+            expect(page.get_by_role("heading", name="ゲーム型アバター")).to_be_visible()
             self.assertTrue(page.evaluate("""() => fetch('./distribution/index.json', { cache: 'no-store' })
                 .then(() => false, () => true)"""))
             self.start()
@@ -441,7 +464,7 @@ class BrowserTests(unittest.TestCase):
                     for tab, heading in (
                         ("筋トレ", "プログラム選択"), ("交流", "キャラクターと話す"),
                         ("冒険", "冒険に出る"), ("コレクション", "未確認報酬"),
-                        ("設定", "設定"), ("ホーム", "部位別成長"),
+                        ("設定", "設定"), ("ホーム", "ゲーム型アバター"),
                     ):
                         self.navigate(tab, page)
                         expect(page.get_by_role("heading", name=heading, exact=True)).to_be_visible()
@@ -975,7 +998,7 @@ class BrowserTests(unittest.TestCase):
         self.page.get_by_role("button", name="最新版に更新する").click()
         self.page.locator('[data-detail="app-info"] summary').click()
         info = self.page.locator("#app-update-info")
-        expect(info).to_contain_text("v1.0 RC3")
+        expect(info).to_contain_text("v1.0 RC4.1")
         expect(info).to_contain_text("最新版です")
         expect(info).to_contain_text("準備済み")
         expect(info).not_to_contain_text("未確認")
@@ -1131,7 +1154,7 @@ class BrowserTests(unittest.TestCase):
         self.navigate("設定")
         with self.page.expect_navigation():
             update.click()
-        expect(self.page.locator("#app-release")).to_have_text("v1.0 RC3")
+        expect(self.page.locator("#app-release")).to_have_text("v1.0 RC4.1")
         self.assertEqual(self.save(), saved)
 
     def test_real_avatar_cutout_preserves_private_original_and_history(self):

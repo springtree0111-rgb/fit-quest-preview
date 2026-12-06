@@ -14,7 +14,7 @@ import { rulesFor, recordRpgWorkout } from './rpg-stats.mjs';
 import { writableRpg } from './rpg-state.mjs';
 import { sealQuests } from './rpg-quests.mjs';
 import { openAvatarStore, makeLab } from './avatar-store.mjs';
-import { mountAvatarHome, mountStudio } from './avatar-view.mjs';
+import { mountAvatarHome, mountHomePreview, mountStudio } from './avatar-view.mjs';
 import { todayKey } from './avatar-growth.mjs';
 import { characterRules, chooseEncounter, discoverCharacterContent, improveRelationship, migrateSocial, selectSocialDialogue } from './social.mjs';
 import { socialOf, writableSocial } from './social-state.mjs';
@@ -66,10 +66,13 @@ function updateGuideControls() {
   bar.hidden = !bar.hasAttribute('data-available') || !rest && !guide.running() &&
     !['停止', 'ガイド終了・実績を記録'].includes($('clock').textContent);
   pause.hidden = guide.running() !== 'tempo';
-  pause.textContent = guide.paused() ? '再開' : '一時停止';
+  const pauseLabel = guide.paused() ? '再開' : '一時停止';
+  if (pause.textContent !== pauseLabel) pause.textContent = pauseLabel;
   $('guide-skip').hidden = !['preparation', 'announcement'].includes(guide.stage());
-  sound.textContent = playing ? '音声オン' : '音声オフ';
-  sound.setAttribute('aria-pressed', String(playing));
+  const soundLabel = playing ? '音声オン' : '音声オフ';
+  if (sound.textContent !== soundLabel) sound.textContent = soundLabel;
+  const pressed = String(playing);
+  if (sound.getAttribute('aria-pressed') !== pressed) sound.setAttribute('aria-pressed', pressed);
 }
 const conflictMessage = '別のタブで保存データが変更されました。上書きを防ぐため、ページを再読み込みしてください。';
 let store;
@@ -79,6 +82,8 @@ let tab = 'ホーム';
 let lastScreen = 'ホーム';
 let returnScreen;
 let workoutReceipt;
+let operationsPanel;
+let guildPanel;
 let exercisePage;
 let mountOfflineInfo;
 let stale = false;
@@ -208,10 +213,6 @@ function show(preserveDetails = false) {
   if (voiceSettings) voice.mount(voiceSettings);
   const info = $('app-update-info');
   if (info) mountOfflineInfo?.($('app-update-panel'));
-  void voice.prepare('trainer');
-  if (tab === '筋トレ') {
-    for (const id of snapshot.state?.session?.ids ?? []) void voice.prepare('exercise-' + id);
-  }
   syncWorkoutInputs(snapshot.state);
   if (tab === '筋トレ') {
     for (const [id, value] of workoutInputs) {
@@ -290,19 +291,24 @@ function show(preserveDetails = false) {
             const saved = await useSave(change, detail);
             if (saved && !lab) $('balance').textContent = snapshot.state.pt + ' PT';
             return saved;
-          }, studio, lab, tab === 'クエスト' ? 'クエスト' : undefined);
+          }, studio, lab, tab === 'クエスト' ? 'クエスト' : guildPanel);
       } catch {
         if (revision === viewRevision) guildHost.textContent = '冒険者ギルドを読み込めません。';
       }
     });
   }
+  const home = tab === 'ホーム' && snapshot.state && !socialOf(snapshot.state).privacy;
+  const homeStudio = home ? avatarStore().then(repo => repo?.read()).then(studio => {
+    if (studio && revision === viewRevision) mountHomePreview(document.querySelector('.hero'), studio, snapshot.state);
+    return studio;
+  }).catch(() => undefined) : undefined;
   const operationsHost = $('operations-host');
   const dashboardHost = $('operations-dashboard');
   if ((operationsHost || dashboardHost) && snapshot.state) {
     contentReady.then(async backend => {
       if (revision !== viewRevision) return;
       if (!backend) { if (operationsHost) operationsHost.textContent = '運営コンテンツを読み込めません。'; return; }
-      contentLibrary = await backend.read();
+      if (operationsHost) contentLibrary = await backend.read();
       if (revision !== viewRevision) return;
       if (dashboardHost) dashboard(dashboardHost, contentLibrary.entries, projectedPlayer());
       if (operationsHost) {
@@ -314,7 +320,7 @@ function show(preserveDetails = false) {
             const saved = await save(change, undefined, detail);
             if (saved) $('balance').textContent = snapshot.state.pt + ' PT';
             return saved;
-          }, lab);
+          }, lab, operationsPanel);
         unmountOperations.start(contentLibrary);
       }
     }).catch(() => { if (operationsHost && revision === viewRevision) operationsHost.textContent = '運営コンテンツを読み込めません。'; });
@@ -328,7 +334,7 @@ function show(preserveDetails = false) {
       return;
     }
     try {
-      contentLibrary = await store.read();
+      if (!home) contentLibrary = await store.read();
       if (revision !== viewRevision) return;
       const player = projectedPlayer;
       const saveContent = async (change, detail) => {
@@ -356,12 +362,10 @@ function show(preserveDetails = false) {
         host.hidden = false;
         const socialCleanup = mountHomeSocial(host, contentLibrary, player, saveContent, show);
         unmountContent = socialCleanup;
-        const repo = await avatarStore();
+        const studio = await homeStudio;
         if (revision !== viewRevision) return;
-        if (repo) {
-          const studio = await repo.read();
+        if (studio) {
           questStudio = studio;
-          if (revision !== viewRevision) return;
           const avatarCleanup = mountAvatarHome(document.querySelector('.hero'), studio, player(), contentLibrary);
           unmountContent = () => { socialCleanup(); avatarCleanup(); };
         }
@@ -465,7 +469,23 @@ async function update(action, id) {
       });
       return;
     }
+    case 'openGuildGear':
+      guildPanel = '装備・持ち物';
+      tab = '冒険';
+      show();
+      window.scrollTo(0, 0);
+      return;
+    case 'openOperations':
+      operationsPanel = id;
+      returnScreen = tab;
+      lastScreen = tab;
+      tab = '運営メニュー';
+      show();
+      window.scrollTo(0, 0);
+      return;
     case 'go':
+      operationsPanel = undefined;
+      guildPanel = undefined;
       if (tab === '種目解説') {
         if (guide.running() !== 'tempo') voice.stop();
         exercisePage = undefined;
@@ -477,6 +497,8 @@ async function update(action, id) {
       } else if (tab !== id) returnScreen = undefined;
       if (tab !== '設定') lastScreen = tab;
       if (tab === id) return;
+      if (guide.running() === 'tempo' && !['筋トレ', '本日の筋トレ', '種目解説'].includes(id)) guide.stop();
+      else if (tab === '設定') voice.stop();
       if (id !== 'コレクション') workoutReceipt = undefined;
       tab = id;
       show();
@@ -798,12 +820,16 @@ document.addEventListener('click', async event => {
     guide.stop('停止');
     return;
   }
+  if (['pauseGuide', 'skipGuide', 'toggleGuideSound'].includes(action)) {
+    await update(action);
+    return;
+  }
   if (actionPending) return;
   actionPending = true;
   const anchor = action === 'record' ? button.closest('.workout-exercise') : null;
   const anchorTop = anchor?.getBoundingClientRect().top;
   try {
-    const name = action === 'go' || action === 'start' ? id : Number(id);
+    const name = ['go', 'start', 'openOperations'].includes(action) ? id : Number(id);
     await update(action, name);
     if (anchor && !anchor.isConnected) {
       const next = $(anchor.id);

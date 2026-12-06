@@ -12,8 +12,6 @@ export function maleJapaneseVoices(voices) {
 export function createTrainerVoice(onStatus = () => {}) {
   const speech = window.speechSynthesis;
   const media = typeof window.Audio === 'function' ? new Audio() : null;
-  const prepared = new Map();
-  const pendingPacks = new Map();
   let choice;
   try { choice = localStorage.getItem(settingsKey); } catch {}
   choice ||= 'trainer';
@@ -49,30 +47,6 @@ export function createTrainerVoice(onStatus = () => {}) {
     continueMedia?.();
   }
 
-  function prepare(pack) {
-    if (!media || choice !== 'trainer') return Promise.resolve(null);
-    if (prepared.has(pack)) return Promise.resolve(prepared.get(pack));
-    if (!pendingPacks.has(pack)) {
-      const path = new URL('../content/voice/rc21-' + pack + '.mp3', import.meta.url);
-      pendingPacks.set(pack, (async () => {
-        try {
-          let response = await fetch(path).catch(() => null);
-          if (!response?.ok) response = await window.caches?.match(path.href);
-          if (!response?.ok) return null;
-          const blob = new Blob([await response.arrayBuffer()], { type: 'audio/mpeg' });
-          const url = URL.createObjectURL(blob);
-          prepared.set(pack, url);
-          return url;
-        } catch {
-          return null;
-        } finally {
-          pendingPacks.delete(pack);
-        }
-      })());
-    }
-    return pendingPacks.get(pack);
-  }
-
   async function unlock() {
     if (!media || choice !== 'trainer' || primed || active || media.src === silentPrimer) return;
     media.src = silentPrimer;
@@ -103,7 +77,6 @@ export function createTrainerVoice(onStatus = () => {}) {
     if (value !== 'off') previousChoice = value;
     try { localStorage.setItem(settingsKey, value); } catch {}
     saveSettings();
-    void prepare('trainer');
   }
 
   function play(pack, key, text, rate, finish) {
@@ -150,9 +123,8 @@ export function createTrainerVoice(onStatus = () => {}) {
       if (!media.seeking && media.currentTime >= end - 0.02) endPlayback();
     }
 
-    function begin(url) {
-      if (ticket !== serial) return;
-      if (!url) { endPlayback(true); return; }
+    function begin() {
+      const url = new URL('../content/voice/rc21-' + pack + '.mp3', import.meta.url).href;
       try {
         if (media.src !== url) media.src = url;
         media.dataset.voicePack = pack;
@@ -180,12 +152,9 @@ export function createTrainerVoice(onStatus = () => {}) {
       }
     }
 
-    const url = prepared.get(pack);
-    const priming = url ? null : unlock().catch(() => {});
     active = cleanup;
     startup = setTimeout(() => endPlayback(true), 4500);
-    if (url) begin(url);
-    else Promise.all([prepare(pack), priming]).then(([url]) => begin(url));
+    begin();
   }
 
   function mount(host) {
@@ -222,6 +191,6 @@ export function createTrainerVoice(onStatus = () => {}) {
     settings.onchange = () => setMode(settings.value);
   }
 
-  return { mount, play, prepare, stop, unlock, hold, resume, briefing: () => briefing,
+  return { mount, play, stop, unlock, hold, resume, briefing: () => briefing,
     mode: () => choice, toggle: () => setMode(choice === 'off' ? previousChoice : 'off') };
 }

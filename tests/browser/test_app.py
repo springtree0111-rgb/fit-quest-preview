@@ -168,6 +168,35 @@ class BrowserTests(unittest.TestCase):
         expect(receipt).to_have_count(0)
         self.assertEqual(len(self.save()['history']), 1)
 
+    def test_rc42_reward_shortcuts_and_social_lobby(self):
+        self.start()
+        self.record('35', '10', 1)
+        self.finish()
+        self.action('openOperations', 'ショップ').click()
+        operations = self.page.locator('#operations-host')
+        expect(operations.get_by_role('button', name='ショップ', exact=True)).to_have_attribute('aria-pressed', 'true')
+        expect(operations.get_by_text('所持PT', exact=False)).to_be_visible()
+        self.navigate('交流')
+        host = self.page.locator('#content-host')
+        expect(host.get_by_role('progressbar', name=TRAINER + 'との親密度')).to_be_visible()
+        host.get_by_role('button', name='エピソード', exact=True).click()
+        expect(host.get_by_role('heading', name=CONTENT['bond-coach-trust']['name'], exact=True)).to_be_visible()
+        host.get_by_role('button', name='思い出', exact=True).click()
+        expect(host.get_by_role('heading', name='思い出', exact=True)).to_be_visible()
+
+    def test_rc42_leaving_workout_stops_guide_and_preserves_draft(self):
+        self.mock_local_voice()
+        self.page.reload()
+        self.start()
+        self.page.locator('#w0').fill('42.5')
+        self.action('tempo', 0).click()
+        expect(self.page.locator('#guide-pause')).to_be_visible()
+        self.navigate('交流')
+        expect(self.page.locator('#clock')).to_have_text('ガイド・休憩タイマー')
+        self.navigate('筋トレ')
+        expect(self.page.locator('#guide-pause')).to_be_hidden()
+        expect(self.page.locator('#w0')).to_have_value('42.5')
+
     def test_v09_offline_launch_workout_and_preview_cache(self):
         page = self.page
         page.wait_for_function("navigator.serviceWorker.controller !== null")
@@ -882,6 +911,14 @@ class BrowserTests(unittest.TestCase):
             self.addCleanup(self.context.set_offline, False)
         self.page.reload()
         self.page.wait_for_function("navigator.serviceWorker.controller !== null")
+        response = self.page.evaluate("""async () => {
+          const res = await fetch('./content/voice/rc21-trainer.mp3', { headers: { Range: 'bytes=0-1' } });
+          const invalid = await fetch('./content/voice/rc21-trainer.mp3', { headers: { Range: 'bytes=999999999-' } });
+          return [res.status, res.headers.get('Content-Range'), (await res.arrayBuffer()).byteLength, invalid.status];
+        }""")
+        self.assertEqual(response[0], 206)
+        self.assertRegex(response[1], r'^bytes 0-1/\d+$')
+        self.assertEqual(response[2:], [2, 416])
         self.navigate("設定")
         expect(self.page.locator("#trainer-voice")).to_have_value("trainer")
         self.page.locator("#voice-rate").fill("1.2")
@@ -998,7 +1035,7 @@ class BrowserTests(unittest.TestCase):
         self.page.get_by_role("button", name="最新版に更新する").click()
         self.page.locator('[data-detail="app-info"] summary').click()
         info = self.page.locator("#app-update-info")
-        expect(info).to_contain_text("v1.0 RC4.1")
+        expect(info).to_contain_text("v1.0 RC4.2")
         expect(info).to_contain_text("最新版です")
         expect(info).to_contain_text("準備済み")
         expect(info).not_to_contain_text("未確認")
@@ -1154,7 +1191,7 @@ class BrowserTests(unittest.TestCase):
         self.navigate("設定")
         with self.page.expect_navigation():
             update.click()
-        expect(self.page.locator("#app-release")).to_have_text("v1.0 RC4.1")
+        expect(self.page.locator("#app-release")).to_have_text("v1.0 RC4.2")
         self.assertEqual(self.save(), saved)
 
     def test_real_avatar_cutout_preserves_private_original_and_history(self):
@@ -1342,7 +1379,7 @@ class BrowserTests(unittest.TestCase):
     def test_content_play_and_updated_unlock_retention(self):
         self.navigate("交流")
         host = self.page.locator("#content-host")
-        expect(host.get_by_role("heading", name="コンテンツ", exact=True)).to_be_visible()
+        expect(host.get_by_role("heading", name="交流の広場", exact=True)).to_be_visible()
         expect(host.get_by_role("heading", name=TRAINER, exact=True)).to_be_visible()
         expect(host.get_by_text(CONTENT['sample-gym-b']['name'], exact=True)).to_have_count(0)
         self.start()

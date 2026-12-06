@@ -130,6 +130,10 @@ export function mountGuild(host, library, player, save, studio, lab, initialTab 
       if (thumbnail) thumbnail.loading = 'lazy';
       node('h4', area.name, card);
       node('p', adventureModes[area.data.mode] + ' · 推奨戦力 ' + area.data.recommended, card);
+      const cleared = getKey(rpg.clears, area.id, 0);
+      node('small', [cleared ? 'クリア済み' : '未クリア', area.data.duration ? area.data.duration + '秒' : '即時',
+        area.data.boss && cleared ? 'ボス挑戦可' : ''].filter(Boolean).join(' · '), card);
+      if (area.data.base?.pt) node('small', '基本報酬 ' + area.data.base.pt + ' PT', card);
       button(card, '詳細', () => { areaId = area.id; render(); });
     }
   }
@@ -149,6 +153,22 @@ export function mountGuild(host, library, player, save, studio, lab, initialTab 
     });
     const partner = progressOf(player()).partner;
     const select = choose(panel, '冒険の同行者', [['', '1人で冒険'], ...options], options.some(([key]) => key === partner) ? partner : '');
+    const formation = node('div', undefined, panel);
+    formation.className = 'party-lineup';
+    function showParty() {
+      formation.replaceChildren();
+      if (socialOf(player()).privacy) return;
+      const self = node('figure', undefined, formation);
+      avatar.body(self, player().mode, studio?.style.view ?? 'front', '編成中の主人公');
+      node('figcaption', '自分 · 戦力 ' + overview.power.toFixed(1), self);
+      const member = find(entries, select.value, 'character');
+      if (member && canMeet(entries, member, player())) {
+        const ally = node('figure', undefined, formation);
+        media.character(ally, member.id, player(), 'battle', allowedArt);
+        node('figcaption', select.selectedOptions[0].textContent, ally);
+      }
+    }
+    showParty();
     const boss = area.data.boss && state().clears[area.id] && choose(panel, '探索の種類',
       [['normal', '通常探索'], ['boss', 'ボスに挑戦']], 'normal');
     const available = entries.filter(entry => entry.type === 'item' && entry.data.supply && isEnabled(entry) &&
@@ -165,12 +185,13 @@ export function mountGuild(host, library, player, save, studio, lab, initialTab 
       error.textContent = areaBlock(entries, area, player(), select.value || null, currentDay(), overview);
       start.disabled = Boolean(error.textContent);
     }
-    select.addEventListener('change', check);
+    select.addEventListener('change', () => { check(); showParty(); });
     check();
   }
 
   function active(runState) {
     node('h3', '進行中 · ' + runState.name, panel);
+    node('p', '自動進行 · 結果は探索完了後に確定します。', panel);
     const stage = node('div', undefined, panel);
     stage.className = 'rpg-encounter';
     media.show(stage, runState.background, allowedMedia)?.classList.add('battle-background');
@@ -180,7 +201,8 @@ export function mountGuild(host, library, player, save, studio, lab, initialTab 
       avatar.body(stage, player().mode, studio?.style.view ?? 'front', '自分の戦闘アバター')?.classList.add('battle-avatar');
       const artwork = runState.companion && media.character(stage, runState.companion, player(), 'battle',
         allowedArt, [], {}, runState.portrait);
-      if (!artwork) media.show(stage, runState.portrait, allowedMedia);
+      if (!artwork) media.show(stage, runState.portrait, allowedMedia)?.classList.add('battle-companion');
+      else artwork.element.classList.add('battle-companion');
     }
     if (!stage.children.length) stage.hidden = true;
     const time = node('p', undefined, panel);
@@ -223,7 +245,7 @@ export function mountGuild(host, library, player, save, studio, lab, initialTab 
   }
   function drawResult(parent, result) {
     const section = node('article', undefined, parent);
-    section.className = 'reward-card';
+    section.className = 'reward-card expedition-result';
     node('h4', result.name + ' · ' + (result.won ? 'クリア' : '安全に撤退'), section);
     const log = node('details', undefined, section);
     node('summary', '戦闘・探索ログ', log);
@@ -263,7 +285,10 @@ export function mountGuild(host, library, player, save, studio, lab, initialTab 
       });
     }
     if (result.rarity) node('p', '追加報酬 ' + result.rarity, section);
-    drawPrize(section, result.prize);
+    const loot = node('div', undefined, section);
+    loot.className = 'expedition-prize';
+    drawPrize(loot, result.prize);
+    if (result.first && !firstBoss) node('p', 'エリア初回達成', loot);
     if (!result.claimed) button(section, '冒険報酬を受け取る', () =>
       run(draft => {
         if (!claimAdventure(draft, result.id, currentDay())) return false;
@@ -305,6 +330,13 @@ export function mountGuild(host, library, player, save, studio, lab, initialTab 
           Object.entries(entry.data.stats).map(([key, value]) => key + ' ' + value).join(' · '), area);
         media.show(area, entry.data.asset, allowedMedia);
         if (equipped?.id !== entry.id && gearAllowed(entry, player(), currentDay())) {
+          const candidate = structuredClone(player());
+          if (equipGear(entries, candidate, entry.id, slot)) {
+            const after = statsFor(entries, candidate, currentDay());
+            const differences = statKeys.filter(key => overview.stats[key] !== after.stats[key]).map(key =>
+              key + ' ' + overview.stats[key] + ' → ' + after.stats[key]);
+            node('small', differences.join(' · ') || '能力値の変化なし', area);
+          }
           button(area, entry.name + 'を装備', () => run(draft => equipGear(entries, draft, entry.id), '装備を変更しました。'));
         }
       }

@@ -1,5 +1,7 @@
 import { progressOf } from './conditions.mjs';
 import { commerceOf } from './commerce-state.mjs';
+import { avatarExperience, growthProgress, growthThresholds } from './avatar-growth.mjs';
+import { visibility } from './operations.mjs';
 import { socialOf } from './social-state.mjs';
 import { catalog, outfits, phases, programs, supplementalPrograms } from './catalog.mjs';
 import { power, trainer } from './adventure.mjs';
@@ -16,42 +18,42 @@ const field = (label, id, value, limits = '') =>
   `<label class="field">${label}<input id="${id}" type="number" ${limits} value="${escape(value)}"></label>`;
 
 function home(state) {
-  const unopened = state.rewards.filter(reward => !reward.open).length;
-  const growth = Object.entries(state.xp).map(([name, xp]) =>
-    `<div class="row">${name}<small>${xp} EXP</small></div>
-     <progress aria-label="${name}" max="500" value="${xp}"></progress>`).join('');
   const privacy = socialOf(state).privacy;
-  const next = state.session ? '記録中のセッションに戻れます。' : state.visits ?
-    '上半身か下半身のメニューを選べます。' : 'メニューを選んで重量と回数を記録します。';
+  const xp = Math.max(...Object.values(avatarExperience(state)));
+  const growth = growthProgress(xp);
+  const lower = growthThresholds[growth.level];
+  const upper = growthThresholds[growth.level + 1];
+  const unopened = state.rewards.filter(reward => !reward.open).length +
+    commerceOf(state).chests.filter(chest => chest.opened === null).length;
   return `<div class="home-layout"${privacy ? ' data-private="true"' : ''}>
-    <section class="home-entry">
-      <h2>${state.session ? 'トレーニングを再開' : '今日やること'}</h2>
-      <p>${next}</p>
-      <div class="home-quick home-actions">
-        ${button(state.session ? '筋トレに戻る' : '筋トレを始める', 'go', '筋トレ', 'primary')}
-        ${privacy ? '' : button('会話する', 'go', '交流')}
-        ${button('冒険に出る', 'go', '冒険')}
-        ${button(unopened ? '報酬 ' + unopened + '件' : '報酬を見る', 'go', '運営メニュー')}
-      </div>
-      ${state.visits ? '' : '<details data-detail="tutorial"><summary>はじめての使い方</summary><ol><li>上半身か下半身を選び、必要なら種目のフォームを確認します。</li><li>各セットの重量と回数を入力し、セット記録を押します。</li><li>最後に「終了・報酬確定」を押します。冒険・報酬はホームから開けます。</li></ol></details>'}
-    </section>
     <section class="hero">
       <div class="home-stage">
+        <div class="hero-rank"><span>身体の成長</span><strong>Lv. ${growth.level}</strong>
+          <progress aria-label="最も成長した部位の進捗" max="${upper ? upper - lower : 1}" value="${upper ? xp - lower : 1}"></progress>
+        </div>
         <div class="stage-caption"><h2>${privacy ? 'トレーニング' : state.mode === 'game' ? 'ゲーム型アバター' : '現実型アバター'}</h2></div>
         ${privacy ? '' : '<div class="avatar" aria-hidden="true"></div>'}
       </div>
     </section>
+    <section class="home-entry">
+      <h2>${state.session ? '記録中のトレーニング' : state.visits ? '今日のトレーニング' : '最初のトレーニング'}</h2>
+      ${button(state.session ? '筋トレに戻る' : '筋トレを始める', 'go', '筋トレ', 'primary home-start')}
+      <div class="home-quick home-actions">
+        ${privacy ? '' : button('会話する', 'go', '交流')}
+        ${button('冒険に出る', 'go', '冒険')}
+        ${button(unopened ? '報酬 ' + unopened + '件' : '報酬を見る', 'go', 'コレクション')}
+      </div>
+      ${state.visits ? '' : '<details data-detail="tutorial"><summary>はじめての使い方</summary><p>メニューを選び、重量と回数を記録します。最後に「終了・報酬確定」を押します。</p></details>'}
+    </section>
     <div class="home-controls">
-      <section class="home-training"><h2>トレーナーから</h2>
-      <p>${state.visits ? '今日までの積み重ね、いい調子だな。' : '初めまして。まずは普段のメニューを登録しよう。'}</p>
+      <section class="home-training"><h2>今日の目標</h2>
       <div id="operations-dashboard"></div>
+      ${button('クエストを確認', 'go', 'クエスト')}
       </section>
-      ${privacy ? '' : `<section class="home-display"><h2>表示設定</h2>
+      ${privacy ? '' : `<section class="home-display"><h2>アバターとシーン</h2>
         ${button('現実型 / ゲーム型', 'mode')}${button('身体とアバター', 'go', '身体とアバター')}
         <div id="content-host" hidden></div></section>`}
-      <section class="home-growth"><h2>部位別成長</h2><small>既存のRPG用EXP</small>${growth}</section>
     </div></div>`;
-
 }
 
 function workoutOverview(state, limit) {
@@ -64,13 +66,13 @@ function workoutOverview(state, limit) {
     const image = exerciseThumbnails[id];
     return `<li class="exercise-choice">${allowArt && image ? `<img src="${image}" alt="" loading="lazy" decoding="async">` : ''}
       <div><strong>${catalog[id].name}</strong><small>${catalog[id].muscle} · 本日${count}セット</small>
-      <small>前回 ${last ? last.w + ' kg × ' + last.r + '回' : '記録なし'}</small></div>
+      <small class="program-previous">前回 ${last ? last.w + ' kg × ' + last.r + '回' : '記録なし'}</small></div>
       <div class="exercise-choice-actions">${button('詳細・フォーム', 'exerciseGuide', id)}${button('この種目から開始', 'startWith', id)}</div></li>`;
   }).join('');
   const history = state.history.slice(-limit).reverse().map(entry =>
     `<p>${escape(entry.date)} ${escape(entry.program)} — ${entry.sets}セット</p>`).join('');
-  return `<section><h2>プログラム選択</h2><p>今日鍛える部位を選んでください。開始後も種目を追加・変更できます。</p>
-    <div class="program-grid">${Object.entries(programs).map(([name, ids]) => `<div>${button(name, 'start', name, 'primary')}<small>${ids.length}種目</small>
+  return `<section class="program-selector"><h2>プログラム選択</h2><p>鍛える部位を選ぶか、種目一覧から開始できます。</p>
+    <div class="program-grid">${Object.entries(programs).map(([name, ids]) => `<div class="program-card" data-program="${name}">${button(name, 'start', name, 'primary')}<small>${ids.length}種目</small>
       <details data-detail="program-${name}"><summary>${name}の種目・フォーム</summary><ul class="program-exercises">${cards(ids)}</ul></details></div>`).join('')}</div>
     <details data-detail="supplemental-machines"><summary>追加マシンの種目・フォーム</summary>
     <ul class="program-exercises">${cards(Object.values(supplementalPrograms).flat())}</ul></details>
@@ -118,7 +120,8 @@ function workoutExercise(state, id) {
     `tempo-${id}-${index}`, tempo[index], `min="${index % 2 ? 0 : TEMPO_MIN}" max="${TEMPO_MAX}" step="any"`)).join('');
   return `<section class="workout-exercise" id="exercise-${id}"><div class="workout-exercise-head">
     <h3>${exercise.name}</h3><p>${exercise.muscle} ／ ${count} / ${planned} セット</p></div>
-    <small class="workout-previous">前回：${previous.map(set => set.w + 'kg×' + set.r).join(' / ') || '記録なし'}</small>
+    <div class="workout-context"><small class="workout-previous">前回：${previous.map(set => set.w + 'kg×' + set.r).join(' / ') || '記録なし'}</small>
+    ${memo ? `<small class="equipment-memo">器具・固定メモ　${memo}</small>` : ''}</div>
     <div class="workout-set">
     ${field('kg', 'w' + id, next.w, 'min="0" step="any" inputmode="decimal"')}
     ${field('回', 'r' + id, next.r, 'min="1" inputmode="numeric"')}
@@ -158,6 +161,8 @@ function workout(state, historyLimit) {
   const retained = session.sets.filter(set => !session.ids.includes(set.i)).length;
   return `<div class="workout-session"><section class="workout-session-head">
     <h2>${escape(session.program)} — 実施中</h2>
+    <div class="workout-jump" aria-label="種目へ移動">${session.ids.map(id =>
+      button(catalog[id].name + ' ' + exerciseStats(state, id).count + '/' + exerciseStats(state, id).planned, 'jumpExercise', id)).join('')}</div>
     ${button('本日の全体一覧', 'go', '本日の筋トレ')}<a href="#workout-end">種目追加・終了へ</a></section>
     ${session.ids.map(id => workoutExercise(state, id)).join('')}
     <section id="workout-end"><label>種目 <select id="add">${catalog.map(({ name }, id) =>
@@ -188,27 +193,52 @@ function forest(state) {
     ${socialOf(state).privacy ? '' : '<section id="content-host" hidden></section>'}`;
 }
 
-function collection(state) {
+function workoutReceipt(state, info, entries) {
+  if (!info) return '';
+  const labels = ids => ids.map(id => entries.find(entry => entry.id === id &&
+    visibility(entries, entry, state) === 'full')?.name).filter(Boolean).map(escape);
+  const gains = Object.entries(info.gains).map(([part, xp]) => `<li>${escape(part)} <strong>+${xp} EXP</strong></li>`).join('');
+  const quests = labels(info.quests);
+  const prizes = labels(info.prizes);
+  const comment = !socialOf(state).privacy && entries.find(entry => entry.id === info.dialogue &&
+    visibility(entries, entry, state) === 'full')?.data.text;
+  return `<section class="workout-receipt">
+    <h2>トレーニング完了</h2>
+    <div class="receipt-metrics"><span><strong>${info.exercises}</strong> 種目</span>
+      <span><strong>${info.sets}</strong> セット</span><span><strong>+${info.pt}</strong> PT</span>
+      <span><strong>+${info.experience}</strong> 身体EXP</span></div>
+    ${info.minutes === null ? '' : `<p>所要時間 ${info.minutes < 1 ? '1分未満' : info.minutes + '分'}</p>`}
+    ${info.best ? '<p class="receipt-best">自己ベスト更新</p>' : ''}
+    ${gains ? `<ul class="receipt-gains">${gains}</ul>` : ''}
+    ${quests.length ? `<p>達成クエスト　${quests.join(' ／ ')}</p>` : ''}
+    ${prizes.length ? `<p>新規獲得　${prizes.join(' ／ ')}</p>` : ''}
+    ${comment ? `<blockquote>${escape(comment)}</blockquote>` : ''}
+    <div class="home-quick">${button('本日の記録を見る', 'go', '本日の筋トレ', 'primary')}
+      ${button('ホームに戻る', 'go', 'ホーム')}${socialOf(state).privacy ? '' : button('交流へ', 'go', '交流')}
+      <a href="#unclaimed-rewards">獲得報酬へ</a></div></section>`;
+}
+
+function collection(state, receipt, entries) {
   const rewards = state.rewards.map((reward, id) => `<p>${reward.open ?
     escape(reward.label) : '未開封の宝箱 ' + button('開封', 'openReward', id)}</p>`).join('');
   const shop = outfits.map(({ name, cost }, id) => `<p>${name} — ${state.owned.includes(id) ?
     '購入済み' : cost + ' PT ' + button('購入', 'buy', id)}</p>`).join('');
-  return `<section><h2>報酬とコレクション</h2><p>手に入れた宝箱、ショップ、季節イベントを確認できます。</p>
-    ${button('ショップ・宝箱・イベント', 'go', '運営メニュー', 'primary')}${socialOf(state).privacy ? '' : button('衣装と着せ替え', 'go', '身体とアバター')}</section><section><h2>未確認報酬</h2>${rewards || '報酬なし'}</section>
+  return `${workoutReceipt(state, receipt, entries)}<section class="screen-intro"><h2>報酬とコレクション</h2><p>手に入れた宝箱、ショップ、季節イベントを確認できます。</p>
+    ${button('ショップ・宝箱・イベント', 'go', '運営メニュー', 'primary')}${socialOf(state).privacy ? '' : button('衣装と着せ替え', 'go', '身体とアバター')}</section><section id="unclaimed-rewards"><h2>未確認報酬</h2>${rewards || '報酬なし'}</section>
     <details><summary>旧版ショップ</summary>${shop}<small>公式衣装は身体とアバターの着せ替えにあります。</small></details>
     <section><h2>クエスト</h2><p>初回筋トレ：${Math.min(state.visits, 1)}/1</p>
     <p>累計5回：${Math.min(state.visits, 5)}/5</p>${button('冒険者ギルドのクエスト', 'go', '冒険')}</section>${socialOf(state).privacy ? '' : '<section id="content-host"></section>'}`;
 }
 
 function settings(state, backTo) {
-  return `<section><h2>設定</h2>
+  return `<section class="settings-page"><h2>設定</h2>
     ${state && backTo ? button(backTo + 'に戻る', 'go', backTo) : ''}
     <section id="app-update-panel"><h3>アプリ情報・更新</h3>
     <button type="button" id="app-update-check" class="primary">最新版に更新する</button>
     <p id="app-update-message" role="status"></p>
     <details data-detail="app-info"><summary>バージョン・オフライン準備</summary><dl id="app-update-info"></dl></details></section>
-    ${state ? `<label class="field"><input id="rest-enabled" type="checkbox"${state.restTimer ? ' checked' : ''}>補助機能の休憩タイマーを表示</label>` : ''}
-    ${state ? `<section id="voice-settings"><h3>トレーナー音声</h3>
+    ${state ? `<section><h3>筋トレ設定</h3><label class="field"><input id="rest-enabled" type="checkbox"${state.restTimer ? ' checked' : ''}>補助機能の休憩タイマーを表示</label>` : ''}
+    ${state ? `<div id="voice-settings"><h4>トレーナー音声</h4>
       <label class="field">使用する音声<select id="trainer-voice"></select></label>
       <p id="voice-choices-status"></p>
       ${field('読み上げ速度', 'voice-rate', state.voiceRate, `min="${RATE_MIN}" max="${RATE_MAX}" step="0.1"`)}
@@ -216,10 +246,11 @@ function settings(state, backTo) {
       <label class="field">準備説明<select id="voice-briefing"><option value="first">種目の最初のセットのみ</option>
       <option value="always">毎セット</option><option value="never">省略する</option></select></label>
       ${button('試聴', 'voiceSample')}${button('試聴を停止', 'stopPreview')}${button('速度を保存', 'voiceRate')}
-      <small>VOICEVOX:玄野武宏 (CV:ガロ)</small></section>` : ''}
+      <small>VOICEVOX:玄野武宏 (CV:ガロ)</small></div></section>` : ''}
+    <section><h3>一般設定</h3>
     ${state ? button(socialOf(state).privacy ? 'プライバシーモードを解除' : 'プライバシーモードを有効にする', 'privacy') : ''}
     <details data-detail="help"><summary>操作ガイド</summary><p>筋トレはプログラムを選択してから種目ごとに記録します。「詳細・フォーム」で器具の設定と動作を確認できます。</p>
-    <p>交流の相手は出会うと表示されます。冒険ではギルドからエリアを選び、報酬はコレクションで確認できます。</p></details>
+    <p>交流の相手は出会うと表示されます。冒険ではギルドからエリアを選び、報酬はコレクションで確認できます。</p></details></section>
     <details data-detail="developer"><summary>開発・素材管理（Preview）</summary>
     ${state ? `<p>${field('成長倍率', 'mult', state.mult, 'min="0.1" max="3" step="any"')}
     ${button('適用', 'mult')}</p>
@@ -230,13 +261,13 @@ function settings(state, backTo) {
     ${state ? button('試作品データ初期化', 'reset') : ''}</details>
     <details data-detail="public-update"><summary>公開コンテンツの更新</summary><div id="distribution-host"></div></details>
     ${state && !socialOf(state).privacy ? button('身体とアバター', 'go', '身体とアバター') : ''}
-    <h3>バックアップ</h3>
+    <section><h3>データ管理・バックアップ</h3>
     <p>従来のバックアップ出力は第三者も読める平文JSONです。</p>
     ${button(state ? 'バックアップ出力' : '元の保存データを出力', 'backup')}
     <p><label>JSONバックアップを取り込む <input id="restore" type="file" accept=".json,application/json"></label></p>
     <div id="transfer-host"></div>
     <details><summary>診断情報</summary><p>バージョン、画面、ブラウザの種類、画面幅、通信とオフライン準備の状態をファイルにまとめます。</p>
-    ${button('診断ファイルを保存', 'diagnostics')}</details></section>`;
+    ${button('診断ファイルを保存', 'diagnostics')}</details></section></section>`;
 }
 
 const pages = { ホーム: home, 筋トレ: workout, 交流: exchange, 冒険: forest, コレクション: collection };
@@ -264,7 +295,7 @@ function formPage(id, active) {
     const [label, url] = formSources[key];
     return `<li><a href="${url}" target="_blank" rel="noopener noreferrer">${escape(label)}</a></li>`;
   }).join('');
-  return `<article class="form-page"><section>
+  return `<article class="form-page"><section class="form-intro">
     ${button(active ? '筋トレ記録に戻る' : '種目一覧に戻る', 'backExercise')}
     <h2 id="form-heading" tabindex="-1">${catalog[id].name}の詳細・フォーム</h2>
     <p class="form-cue">${escape(cue)}</p>
@@ -275,7 +306,7 @@ function formPage(id, active) {
     ${button(active ? '筋トレ記録に戻る' : '種目一覧に戻る', 'backExercise')}</section></article>`;
 }
 
-export function render(state, tab, notice, preserveDetails = false, entries = [], historyLimit = 40, guideId, backTo) {
+export function render(state, tab, notice, preserveDetails = false, entries = [], historyLimit = 40, guideId, backTo, receipt) {
   const details = preserveDetails ?
     [...$('view').querySelectorAll('details[open][data-detail]')].map(element => element.dataset.detail) : [];
   $('notice').textContent = notice;
@@ -287,7 +318,7 @@ export function render(state, tab, notice, preserveDetails = false, entries = []
   const meeting = tab === '筋トレ' && encounter?.pending && !privacy;
   $('timerbar').toggleAttribute('data-available', ['筋トレ', '種目解説', '本日の筋トレ'].includes(tab) && !!state?.session && !meeting);
   $('balance').textContent = state ? state.pt + ' PT' : '';
-  const root = ['種目解説', '本日の筋トレ'].includes(tab) ? '筋トレ' : tab === '運営メニュー' ? 'コレクション' : tab;
+  const root = ['種目解説', '本日の筋トレ'].includes(tab) ? '筋トレ' : tab === '運営メニュー' ? 'コレクション' : tab === 'クエスト' ? '冒険' : tab;
   $('nav').innerHTML = state ? Object.keys(pages).map((name, id) =>
     `<button type="button" class="${root === name ? 'active' : ''}" data-action="go" data-id="${name}"
     ${root === name ? 'aria-current="page"' : ''}>${navIcon(icons[id])}<span>${name === 'コレクション' ? '報酬' : name}</span></button>`).join('') : '';
@@ -310,6 +341,10 @@ export function render(state, tab, notice, preserveDetails = false, entries = []
       ${character ? '<div id="encounter-art"></div>' : ''}</section>`;
     return;
   }
+  if (tab === 'クエスト' && state) {
+    $('view').innerHTML = `<section class="screen-intro"><h2>クエスト</h2>${back('冒険')}</section><div id="guild-host"></div>`;
+    return;
+  }
   if (['運営メニュー', '運営検証'].includes(tab) && state) {
     $('view').innerHTML = `<section>${back(tab === '運営検証' ? '設定' : 'コレクション')}<div id="operations-host"></div></section>`;
     return;
@@ -325,7 +360,7 @@ export function render(state, tab, notice, preserveDetails = false, entries = []
   }
   $('view').innerHTML = tab === 'コンテンツ管理' && !privacy
     ? `<section>${back('設定')}<div id="content-host"></div></section>`
-    : tab === '設定' || tab === 'コンテンツ管理' || !state ? settings(state, backTo) : pages[tab](state, historyLimit);
+    : tab === '設定' || tab === 'コンテンツ管理' || !state ? settings(state, backTo) : tab === 'コレクション' ? collection(state, receipt, entries) : pages[tab](state, historyLimit);
   if (privacy && tab === 'ホーム') $('content-host')?.remove();
   for (const element of $('view').querySelectorAll('details[data-detail]')) {
     element.open = details.includes(element.dataset.detail);

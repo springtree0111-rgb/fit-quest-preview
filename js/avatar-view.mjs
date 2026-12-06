@@ -311,10 +311,19 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
       node('h3', 'ゲーム内の部位別成長', panel);
       node('p', pending.due ? '週間更新が可能です。' : pending.changed ? '更新まで ' + pending.daysLeft + ' 日' : '画像更新の条件を満たす成長はありません。', panel);
       const list = node('ul', undefined, panel);
+      list.className = 'avatar-growth-list';
+      const thresholds = studio.thresholds ?? growthThresholds;
+      const experience = avatarExperience(state);
       for (const part of muscles) {
-        const { xp, level, nextXp, cap } = growthProgress(avatarExperience(state)[part], studio.thresholds ?? undefined);
+        const { xp, level, nextXp, cap } = growthProgress(experience[part], thresholds);
         const last = (previous?.levels ?? studio.initialLevels)[part];
-        node('li', `${part} · ${xp} XP · Lv.${level}/${cap} · 次まで ${nextXp} XP · 前回 Lv.${last} · 差 ${level - last}`, list);
+        const tile = node('li', undefined, list);
+        node('strong', `${part} · ${xp} XP · Lv.${level}/${cap}`, tile);
+        const progress = node('progress', undefined, tile);
+        progress.max = nextXp ? thresholds[level + 1] - thresholds[level] : 1;
+        progress.value = nextXp ? xp - thresholds[level] : 1;
+        progress.setAttribute('aria-label', part + 'の成長進捗');
+        node('small', `${nextXp ? '次まで ' + nextXp + ' XP' : '最高段階'} · 前回 Lv.${last}`, tile);
       }
       if (pending.due) button(panel, '週間リクエストを作成', () => create(false));
       if (baseline) cutoutEditor(baseline);

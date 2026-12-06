@@ -78,6 +78,7 @@ let notice = '';
 let tab = 'ホーム';
 let lastScreen = 'ホーム';
 let returnScreen;
+let workoutReceipt;
 let exercisePage;
 let mountOfflineInfo;
 let stale = false;
@@ -201,7 +202,7 @@ function show(preserveDetails = false) {
   unmountOperations = undefined;
   const revision = ++viewRevision;
   render(snapshot.state, tab, notice, preserveDetails, contentLibrary.entries, workoutHistoryLimit, exercisePage?.id,
-    returnScreen);
+    returnScreen, workoutReceipt);
   updateGuideControls();
   const voiceSettings = $('voice-settings');
   if (voiceSettings) voice.mount(voiceSettings);
@@ -289,7 +290,7 @@ function show(preserveDetails = false) {
             const saved = await useSave(change, detail);
             if (saved && !lab) $('balance').textContent = snapshot.state.pt + ' PT';
             return saved;
-          }, studio, lab);
+          }, studio, lab, tab === 'クエスト' ? 'クエスト' : undefined);
       } catch {
         if (revision === viewRevision) guildHost.textContent = '冒険者ギルドを読み込めません。';
       }
@@ -476,6 +477,7 @@ async function update(action, id) {
       } else if (tab !== id) returnScreen = undefined;
       if (tab !== '設定') lastScreen = tab;
       if (tab === id) return;
+      if (id !== 'コレクション') workoutReceipt = undefined;
       tab = id;
       show();
       window.scrollTo(0, 0);
@@ -556,8 +558,9 @@ async function update(action, id) {
         programs[name].includes(id) || supplementalPrograms[name].includes(id)) : id;
       if (!program) return;
       await contentReady;
-      if (await save(draft => {
+      if (await save((draft, now) => {
         if (!startWorkout(draft, program, crypto.randomUUID())) return false;
+        draft.session.startedAt = now;
         if (single) draft.session.ids = [id, ...draft.session.ids.filter(item => item !== id)];
         chooseEncounter(contentLibrary.entries, draft);
         return true;
@@ -666,7 +669,25 @@ async function update(action, id) {
         }
         return true;
       }, undefined, { reason: '筋トレ完了', source: 'workout' })) return;
-      if (meets({ op: 'best' }, snapshot.state)) notify('自己ベストを更新しました。今日の記録を保存しました。');
+      const after = snapshot.state;
+      const row = after.history.at(-1);
+      const beforeXp = state.avatarGrowth?.xp ?? state.xp;
+      const gains = Object.fromEntries(Object.entries(after.avatarGrowth?.xp ?? after.xp).map(([part, xp]) =>
+        [part, xp - beforeXp[part]]).filter(([, gain]) => gain > 0));
+      const gainedIds = (next, prev) => Object.keys(next ?? {}).filter(id => !Object.hasOwn(prev ?? {}, id));
+      workoutReceipt = {
+        exercises: new Set(row.details.map(set => set.i)).size,
+        sets: row.sets,
+        minutes: state.session.startedAt ? Math.floor(Math.max(0, row.finishedAt - state.session.startedAt) / 60000) : null,
+        pt: after.pt - state.pt,
+        experience: Object.values(gains).reduce((sum, gain) => sum + gain, 0),
+        gains,
+        best: meets({ op: 'best' }, after),
+        quests: gainedIds(after.rpg?.quests, state.rpg?.quests).map(id => after.rpg.quests[id].id),
+        prizes: gainedIds(after.commerce?.acquired, state.commerce?.acquired),
+        dialogue: after.social?.lastEvent?.dialogue !== state.social?.lastEvent?.dialogue ? after.social?.lastEvent?.dialogue : undefined,
+      };
+      if (workoutReceipt.best) notify('自己ベストを更新しました。今日の記録を保存しました。');
       guide.stop();
       tab = 'コレクション';
       break;

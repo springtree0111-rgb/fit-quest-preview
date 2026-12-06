@@ -35,6 +35,7 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('message', event => {
+  if (event.data === 'get-preview-build') event.ports[0]?.postMessage(RELEASE);
   if (event.data === 'activate-preview-update' && event.source?.url.startsWith(self.registration.scope)) self.skipWaiting();
 });
 

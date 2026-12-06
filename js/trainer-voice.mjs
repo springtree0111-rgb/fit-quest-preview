@@ -17,16 +17,43 @@ export function createTrainerVoice(onStatus = () => {}) {
   let choice;
   try { choice = localStorage.getItem(settingsKey); } catch {}
   choice ||= 'trainer';
+  let volume = 1;
+  let briefing = 'first';
+  let previousChoice = choice === 'off' ? 'trainer' : choice;
+  try {
+    const settings = JSON.parse(localStorage.getItem(settingsKey + ':settings') ?? '{}');
+    if (Number.isFinite(settings.volume) && settings.volume >= 0 && settings.volume <= 1) volume = settings.volume;
+    if (['first', 'always', 'never'].includes(settings.briefing)) briefing = settings.briefing;
+    if (typeof settings.previous === 'string' && settings.previous !== 'off') previousChoice = settings.previous;
+  } catch {}
   let active;
   let primed = false;
   let serial = 0;
   let voiceListListener;
+  let held = false;
+  let continueMedia;
+
+  function saveSettings() {
+    try { localStorage.setItem(settingsKey + ':settings', JSON.stringify({ volume, briefing, previous: previousChoice })); } catch {}
+  }
+
+  function hold() {
+    held = true;
+    if (choice.startsWith('local:')) speech?.pause?.();
+    if (active) media?.pause();
+  }
+
+  function resume() {
+    held = false;
+    if (choice.startsWith('local:')) speech?.resume?.();
+    continueMedia?.();
+  }
 
   function prepare(pack) {
     if (!media || choice !== 'trainer') return Promise.resolve(null);
     if (prepared.has(pack)) return Promise.resolve(prepared.get(pack));
     if (!pendingPacks.has(pack)) {
-      const path = new URL('../content/voice/' + pack + '.mp3', import.meta.url);
+      const path = new URL('../content/voice/rc21-' + pack + '.mp3', import.meta.url);
       pendingPacks.set(pack, (async () => {
         try {
           let response = await fetch(path).catch(() => null);
@@ -63,6 +90,8 @@ export function createTrainerVoice(onStatus = () => {}) {
 
   function stop() {
     serial++;
+    held = false;
+    continueMedia = undefined;
     active?.();
     active = undefined;
     if (choice.startsWith('local:')) speech?.cancel();
@@ -71,7 +100,9 @@ export function createTrainerVoice(onStatus = () => {}) {
   function setMode(value) {
     stop();
     choice = value;
+    if (value !== 'off') previousChoice = value;
     try { localStorage.setItem(settingsKey, value); } catch {}
+    saveSettings();
     void prepare('trainer');
   }
 
@@ -88,7 +119,7 @@ export function createTrainerVoice(onStatus = () => {}) {
       const voice = maleJapaneseVoices(speech?.getVoices() ?? []).find(item => item.voiceURI === choice.slice(6));
       if (!voice || !window.SpeechSynthesisUtterance) { done(true); return; }
       const utterance = new SpeechSynthesisUtterance(text);
-      Object.assign(utterance, { lang: voice.lang, voice, rate });
+      Object.assign(utterance, { lang: voice.lang, voice, rate, volume });
       utterance.onend = () => done();
       utterance.onerror = () => done(true);
       speech.speak(utterance);
@@ -107,6 +138,7 @@ export function createTrainerVoice(onStatus = () => {}) {
       media.ontimeupdate = media.onended = media.onerror = null;
       media.pause();
       active = undefined;
+      continueMedia = undefined;
     }
     function endPlayback(error = false) {
       if (ticket !== serial) return;
@@ -124,17 +156,25 @@ export function createTrainerVoice(onStatus = () => {}) {
       try {
         if (media.src !== url) media.src = url;
         media.dataset.voicePack = pack;
+        media.volume = volume;
         media.playbackRate = rate;
         media.currentTime = start;
         media.ontimeupdate = checkPosition;
         media.onended = () => endPlayback();
         media.onerror = () => endPlayback(true);
-        media.play().then(() => {
-          if (ticket !== serial) return;
-          primed = true;
-          clearTimeout(startup);
-          interval = setInterval(checkPosition, 35);
-        }).catch(() => endPlayback(true));
+        continueMedia = () => {
+          if (ticket !== serial || held) return;
+          media.play().then(() => {
+            if (ticket !== serial) return;
+            primed = true;
+            clearTimeout(startup);
+            clearInterval(interval);
+            interval = setInterval(checkPosition, 35);
+            if (held) media.pause();
+          }).catch(error => { if (!held && error.name !== 'AbortError') endPlayback(true); });
+        };
+        if (held) clearTimeout(startup);
+        continueMedia();
       } catch {
         endPlayback(true);
       }
@@ -151,6 +191,16 @@ export function createTrainerVoice(onStatus = () => {}) {
   function mount(host) {
     if (voiceListListener) speech?.removeEventListener('voiceschanged', voiceListListener);
     const settings = host.querySelector('#trainer-voice');
+    const level = host.querySelector('#voice-volume');
+    const prep = host.querySelector('#voice-briefing');
+    level.value = Math.round(volume * 100);
+    prep.value = briefing;
+    level.oninput = () => {
+      volume = Number(level.value) / 100;
+      if (media) media.volume = volume;
+      saveSettings();
+    };
+    prep.onchange = () => { briefing = prep.value; saveSettings(); };
     const status = host.querySelector('#voice-choices-status');
     const fill = () => {
       if (!host.isConnected) {
@@ -172,5 +222,6 @@ export function createTrainerVoice(onStatus = () => {}) {
     settings.onchange = () => setMode(settings.value);
   }
 
-  return { mount, play, prepare, stop, unlock, mode: () => choice };
+  return { mount, play, prepare, stop, unlock, hold, resume, briefing: () => briefing,
+    mode: () => choice, toggle: () => setMode(choice === 'off' ? previousChoice : 'off') };
 }

@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - run: node scripts/build-offline.mjs && git diff --exit-code -- sw.js
+      - run: node scripts/build-offline.mjs && git diff --exit-code -- sw.js app-release.json
       - run: node scripts/validate-package.mjs content/templates/authoring-sample.json
       - run: node --test tests/*.test.mjs
   chromium:

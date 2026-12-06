@@ -135,7 +135,7 @@ export const formIllustrations = {
   ],
 };
 export const formGuides = definitions.map(([purpose, primary, support, equipment, setup, motion, technique, errors, safety, cue, source]) => ({
-  cue, source, primary, support, equipment,
+  cue, preparation: cue + ' ' + technique, source, primary, support, equipment,
   sections: [
     purpose + ' 主働筋は' + primary + '。補助・安定には' + support + 'が働きます。器具は' + equipment + 'です。',
     setup,

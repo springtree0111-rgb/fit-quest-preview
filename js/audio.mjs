@@ -132,10 +132,12 @@ export function createGuide(display, voice) {
       return;
     }
     const pack = 'exercise-' + id;
-    const recorded = voiceTimings[pack]?.preparation?.[1] ?? 18;
-    transition('preparation', Math.max(15000, (recorded / rate + 4) * 1000));
+    const recorded = voiceTimings[pack]?.preparation?.[1];
+    const mode = voice.mode();
+    const narrate = mode.startsWith('local:') || mode === 'trainer' && recorded !== undefined;
+    transition('preparation', narrate ? Math.max(15000, ((recorded ?? 18) / rate + 4) * 1000) : 15000);
     display(cue);
-    if (voice.mode() !== 'off') {
+    if (narrate) {
       voice.play(pack, 'preparation', preparation, rate, () => advance('preparation'));
     }
   }

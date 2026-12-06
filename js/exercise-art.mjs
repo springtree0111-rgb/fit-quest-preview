@@ -10,10 +10,11 @@ export const exerciseThumbnails = {
   7: card('biceps-curl'),
   8: card('abdominal'),
   9: card('hip-thrust'),
-  10: card('leg-press'),
+  10: card('precor-horizontal-leg-press'),
   11: './content/forms/split-low.webp',
-  12: card('leg-curl'),
+  12: card('precor-seated-leg-curl'),
   13: card('outer-thigh'),
   14: card('calf-extension'),
   15: card('leg-extension'),
+  16: card('precor-shoulder-press'),
 };

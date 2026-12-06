@@ -1,7 +1,7 @@
 import { progressOf } from './conditions.mjs';
 import { commerceOf } from './commerce-state.mjs';
 import { socialOf } from './social-state.mjs';
-import { catalog, outfits, phases, programs } from './catalog.mjs';
+import { catalog, outfits, phases, programs, supplementalPrograms } from './catalog.mjs';
 import { power, trainer } from './adventure.mjs';
 import { exerciseStats, loadOf, workoutDay } from './workout.mjs';
 import { RATE_MAX, RATE_MIN, TEMPO_MAX, TEMPO_MIN } from './storage.mjs';
@@ -64,7 +64,6 @@ function workoutOverview(state, limit) {
     const image = exerciseThumbnails[id];
     return `<li class="exercise-choice">${allowArt && image ? `<img src="${image}" alt="" loading="lazy" decoding="async">` : ''}
       <div><strong>${catalog[id].name}</strong><small>${catalog[id].muscle} · 本日${count}セット</small>
-      ${id === 12 && image && allowArt ? '<small>図はうつ伏せ式</small>' : ''}
       <small>前回 ${last ? last.w + ' kg × ' + last.r + '回' : '記録なし'}</small></div>
       <div class="exercise-choice-actions">${button('詳細・フォーム', 'exerciseGuide', id)}${button('この種目から開始', 'startWith', id)}</div></li>`;
   }).join('');
@@ -73,6 +72,8 @@ function workoutOverview(state, limit) {
   return `<section><h2>プログラム選択</h2><p>今日鍛える部位を選んでください。開始後も種目を追加・変更できます。</p>
     <div class="program-grid">${Object.entries(programs).map(([name, ids]) => `<div>${button(name, 'start', name, 'primary')}<small>${ids.length}種目</small>
       <details data-detail="program-${name}"><summary>${name}の種目・フォーム</summary><ul class="program-exercises">${cards(ids)}</ul></details></div>`).join('')}</div>
+    <details data-detail="supplemental-machines"><summary>追加マシンの種目・フォーム</summary>
+    <ul class="program-exercises">${cards(Object.values(supplementalPrograms).flat())}</ul></details>
     <div class="workout-links">${button('本日の全体一覧', 'go', '本日の筋トレ')}<a href="#workout-history">実施履歴へ</a><a href="#workout-measurements">身体測定へ</a></div></section>
     <section id="workout-history"><h2>実施履歴</h2>${history || '記録なし'}${state.history.length > limit ? button('さらに履歴を表示', 'historyMore') : ''}</section>
     <section id="workout-measurements"><h2>身体測定</h2>
@@ -250,7 +251,7 @@ const navIcon = path => `<svg aria-hidden="true" focusable="false" viewBox="0 0 
 const $ = id => document.getElementById(id);
 
 function formPage(id, active) {
-  const { sections, source, cue } = formGuides[id];
+  const { sections, source, matchingCatalog, cue } = formGuides[id];
   const illustration = formIllustrations[id]?.map(([asset, label]) => {
     const [kind, name] = asset.split(':');
     const url = name ? './content/exercise-icons/' + name : './content/forms/' + kind;
@@ -259,7 +260,7 @@ function formPage(id, active) {
   }).join('');
   const detail = formSections.map((title, index) => `<section aria-labelledby="form-section-${index}"><h3 id="form-section-${index}">${title}</h3>
     <p>${escape(sections[index])}</p>${index === 2 && illustration ? '<small>器具と姿勢の一般例</small><div class="form-illustrations">' + illustration + '</div>' : ''}</section>`).join('');
-  const sources = [...new Set([source, 'safety'])].map(key => {
+  const sources = [matchingCatalog, source, 'safety'].filter(Boolean).map(key => {
     const [label, url] = formSources[key];
     return `<li><a href="${url}" target="_blank" rel="noopener noreferrer">${escape(label)}</a></li>`;
   }).join('');
@@ -268,7 +269,7 @@ function formPage(id, active) {
     <h2 id="form-heading" tabindex="-1">${catalog[id].name}の詳細・フォーム</h2>
     <p class="form-cue">${escape(cue)}</p>
     <p>${active ? 'セッションと入力中の値を保持しています。' : 'このページは筋トレ開始前にも確認できます。'}</p>
-    <p>テンポの目安 ${catalog[id].recommendedTempo.join(' / ')} 秒（動作・収縮保持・戻し・切り返し）</p>
+    <p>テンポの目安 ${catalog[id].recommendedTempo.join(' / ')} 秒（動作・収縮保持・戻し・切り返し）。動きを制御するためのアプリの推奨例です。</p>
     </section>${detail}<section><h3>参考資料</h3><p>器具の型式と調整機構はジムの本体表示を確認してください。</p>
     <ul>${sources}<li><a href="https://doi.org/10.1249/MSS.0000000000003897" target="_blank" rel="noopener noreferrer">ACSM · 抵抗運動のポジションスタンド</a></li></ul>
     ${button(active ? '筋トレ記録に戻る' : '種目一覧に戻る', 'backExercise')}</section></article>`;

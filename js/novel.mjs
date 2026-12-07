@@ -1,3 +1,4 @@
+import { gameVolume, motionAllowed, useSceneMusic } from './experience.mjs';
 import { commerceOf } from './commerce-state.mjs';
 import { positionImage } from './avatar-visual.mjs';
 import { meets } from './conditions.mjs';
@@ -48,11 +49,18 @@ export function mountNovel(host, library, entry, player, save, allow, close) {
     finally { busy = false; }
   }
 
-  function showTrack(area, id, loop = false) {
+  function showTrack(area, id, kind) {
+    const level = kind ? gameVolume(kind) : 1;
+    if (!level) return;
     const track = media.show(area, id, allow);
     if (!track || track.tagName !== 'AUDIO') return;
-    track.volume = socialOf(player()).volume;
-    track.loop = loop;
+    track.dataset.gameTrack = kind ?? '';
+    track.volume = socialOf(player()).volume * level;
+    track.loop = kind === 'music';
+    if (track.loop) {
+      useSceneMusic(true);
+      track.addEventListener('error', () => useSceneMusic(false), { once: true });
+    }
     track.play()?.catch(() => {});
   }
 
@@ -60,7 +68,7 @@ export function mountNovel(host, library, entry, player, save, allow, close) {
     clearTimers();
     const hadFocus = panel.contains(document.activeElement) && document.activeElement.matches(':focus-visible');
     panel.replaceChildren();
-    const simple = commerceOf(player()).settings.simple || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const simple = commerceOf(player()).settings.simple || !motionAllowed();
     const scene = scenes[index];
     node('h3', entry.name, panel);
     const stage = node('div', undefined, panel);
@@ -96,10 +104,11 @@ export function mountNovel(host, library, entry, player, save, allow, close) {
     if (musicId !== scene.bgm) {
       musicId = scene.bgm;
       audioHost.replaceChildren();
-      showTrack(audioHost, musicId, true);
+      useSceneMusic(false);
+      showTrack(audioHost, musicId, 'music');
     }
     const effects = node('div', undefined, panel);
-    showTrack(effects, scene.sound);
+    showTrack(effects, scene.sound, 'effects');
     showTrack(effects, scene.voice);
     const speaker = media.resolve(scene.speaker);
     const dialogue = node('div', undefined, panel);
@@ -182,7 +191,9 @@ export function mountNovel(host, library, entry, player, save, allow, close) {
     volume.step = '0.1';
     volume.value = String(socialOf(player()).volume);
     volume.addEventListener('input', () => {
-      for (const audio of host.querySelectorAll('audio,video')) audio.volume = Number(volume.value);
+      for (const audio of host.querySelectorAll('audio,video')) {
+        audio.volume = Number(volume.value) * (audio.dataset.gameTrack ? gameVolume(audio.dataset.gameTrack) : 1);
+      }
     });
     volume.addEventListener('change', () => persist(() => save(draft => {
       writableSocial(draft).volume = Number(volume.value);
@@ -192,6 +203,7 @@ export function mountNovel(host, library, entry, player, save, allow, close) {
   draw();
   return () => {
     disposed = true;
+    useSceneMusic(false);
     clearTimers();
     for (const audio of host.querySelectorAll('audio,video')) audio.pause();
     media.clear();

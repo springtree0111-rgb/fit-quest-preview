@@ -203,11 +203,11 @@ export function mountAvatarHome(host, studio, state, library) {
   return () => { painter.clear(); media.clear(); };
 }
 
-export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onChange = () => {}) {
+export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onChange = () => {}, initialPanel = '成長・画像更新') {
   let studio;
   let busy = false;
   let disposed = false;
-  let tab = '成長・画像更新';
+  let tab = initialPanel;
   let mode = getPlayer().mode;
   let view = 'front';
   let simDate = todayKey();
@@ -326,11 +326,13 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
     const pending = updateStatus(studio, state, view, currentDay(), timestamp());
     if (mode === 'game') {
       node('h3', 'ゲーム内の部位別成長', panel);
+      node('p', '部位別EXPは主人公の身体画像の目安です。冒険で使う基礎能力は冒険者ギルドで確認できます。', panel);
       node('p', pending.due ? '週間更新が可能です。' : pending.changed ? '更新まで ' + pending.daysLeft + ' 日' : '画像更新の条件を満たす成長はありません。', panel);
       const list = node('ul', undefined, panel);
       list.className = 'avatar-growth-list';
       const thresholds = studio.thresholds ?? growthThresholds;
       const experience = avatarExperience(state);
+      const latestDay = Object.keys(state.avatarGrowth?.days ?? {}).sort().at(-1);
       for (const part of muscles) {
         const { xp, level, nextXp, cap } = growthProgress(experience[part], thresholds);
         const last = (previous?.levels ?? studio.initialLevels)[part];
@@ -340,7 +342,9 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
         progress.max = nextXp ? thresholds[level + 1] - thresholds[level] : 1;
         progress.value = nextXp ? xp - thresholds[level] : 1;
         progress.setAttribute('aria-label', part + 'の成長進捗');
-        node('small', `${nextXp ? '次まで ' + nextXp + ' XP' : '最高段階'} · 前回 Lv.${last}`, tile);
+        node('small', `${nextXp ? '次まで ' + nextXp + ' XP' : '最高段階'} · 前回の画像 Lv.${last}`, tile);
+        const recent = latestDay && state.avatarGrowth.days[latestDay][part];
+        if (recent) node('small', `直近の成長 +${recent} XP（${latestDay}）`, tile);
       }
       if (pending.due) button(panel, '週間リクエストを作成', () => create(false));
       if (baseline) cutoutEditor(baseline);

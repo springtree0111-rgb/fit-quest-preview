@@ -1,3 +1,6 @@
+import { chooseReaction, motionAllowed, playEffect, sceneReveal } from './experience.mjs';
+import { dialogueArtContext } from './character-art.mjs';
+import { gameDay } from './game-clock.mjs';
 import { positionImage } from './avatar-visual.mjs';
 import { commerce, commerceOf } from './commerce-state.mjs';
 import { progressOf } from './conditions.mjs';
@@ -21,6 +24,38 @@ export const publicContent = (entries, entry, state) => {
   if (entry.type === 'scenario' && entry.data.autoDiscover && scenarioAvailable(entry, state)) return true;
   return entry.type === 'character' ? canMeet(entries, entry, state) : presentation(entry, state) === 'full';
 };
+
+const reactions = new Map();
+
+export function mountTouchReaction(picture, caption, entries, character, player, paint) {
+  const label = character.name + 'に声をかける';
+  const trigger = button(picture, label, () => {
+    const state = player();
+    if (!publicContent(entries, character, state)) return;
+    const date = gameDay();
+    const now = performance.now();
+    let history = reactions.get(character.id);
+    if (!history || history.date !== date) {
+      history = { date, seen: new Set(), last: -Infinity };
+      reactions.set(character.id, history);
+    }
+    if (now - history.last < 700) return;
+    history.last = now;
+    const line = chooseReaction(entries, state, character.id, history.seen, date);
+    if (!line) {
+      caption.textContent = '続きは交流で話せます。';
+      return;
+    }
+    history.seen.add(line.id);
+    caption.textContent = line.data.text;
+    paint(line);
+    if (motionAllowed() && !commerceOf(state).settings.simple) {
+      picture.querySelector('img')?.animate?.([{ opacity: .8 }, { opacity: 1 }], { duration: 280 });
+    }
+  });
+  trigger.className = 'touch-reaction';
+  caption.setAttribute('aria-live', 'polite');
+}
 
 export function mountHomeSocial(host, library, player, save, refresh) {
   const media = createMedia(library);
@@ -47,11 +82,20 @@ export function mountHomeSocial(host, library, player, save, refresh) {
         if (stage) media.show(stage, home?.background, allow)?.classList.add('stage-backdrop', 'partner-backdrop');
         const picture = node('div', undefined, stage ?? area);
         picture.className = 'home-social-picture avatar-figure';
-        const portrait = media.character(picture, partner.id, state, 'home', allow, [], {}, home?.portrait);
-        if (portrait) positionImage(portrait.element, portrait.entry.data.stage);
-        else positionImage(media.show(picture, home?.portrait, allow), media.resolve(home?.portrait)?.data.stage);
+        function paint(line) {
+          picture.querySelector('img')?.remove();
+          const style = line?.data ?? {};
+          const context = line ? dialogueArtContext(style.contexts?.[0]) : 'home';
+          const portrait = media.character(picture, partner.id, player(), context, allow,
+            [style.expression, style.pose, style.portrait], style, home?.portrait);
+          if (portrait) positionImage(portrait.element, portrait.entry.data.stage);
+          else positionImage(media.show(picture, home?.portrait, allow), media.resolve(home?.portrait)?.data.stage);
+        }
+        paint();
         if (p.home === 'pair') stage?.classList.add('stage-pair');
-        if (home?.greeting) node('p', home.greeting, caption ?? area);
+        const greeting = node('p', home?.greeting ?? '', caption ?? area);
+        greeting.className = 'reaction-caption';
+        mountTouchReaction(picture, greeting, entries, partner, player, paint);
       } else node('p', 'パートナーを選択すると表示できます。', area);
     }
     if (p.home === 'illustration') {
@@ -161,6 +205,11 @@ function mountServiceShots(host, library, player, save) {
       status.textContent = changed ? 'サービスショットを獲得しました。' : '新しく受け取れるショットはありません。';
       refreshFilters();
       draw();
+      if (changed) {
+        playEffect('reward');
+        const newest = results.querySelector('article');
+        if (newest && !commerceOf(player()).settings.simple) sceneReveal(newest, 'reward');
+      }
     } finally {
       collect.disabled = false;
     }

@@ -58,7 +58,7 @@ function run(frequency, seed, rest) {
     Date.now = () => time;
     const day = i % 7;
     const paused = rest && i >= 90 && i < 146;
-    const snapshot = () => ({ xp: avatarExperience(player), rpg: rpg.points, affinity: Object.values(socialOf(player).people).map(x => x.affinity) });
+    const snapshot = () => ({ pt: player.pt, xp: avatarExperience(player), rpg: rpg.points, affinity: Object.values(socialOf(player).people).map(x => x.affinity) });
     if (i === 90) beforeBreak = structuredClone(snapshot());
     if (i === 146) afterBreak = structuredClone(snapshot());
 

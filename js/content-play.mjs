@@ -1,3 +1,4 @@
+import { playEffect } from './experience.mjs';
 import { bundledArt } from './bundled-art.mjs';
 import { dialogueArtContext } from './character-art.mjs';
 import { recordTalkDay } from './commerce-state.mjs';
@@ -5,7 +6,7 @@ import { gameDay } from './game-clock.mjs';
 import { mountNovel } from './novel.mjs';
 import { attendEvent, eventAvailable, characterMet, characterRules, discoverCharacterContent, improveRelationship, partnerAllowed, scenarioAvailable, selectSocialDialogue, setPartner, remember, recordDialogue } from './social.mjs';
 import { personOf, socialOf, writableSocial } from './social-state.mjs';
-import { mountMemories, publicContent } from './social-view.mjs';
+import { mountMemories, mountTouchReaction, publicContent } from './social-view.mjs';
 import { meets, progressOf, writableProgress } from './conditions.mjs';
 import { chooseDialogue, drawTickets, markRead, markUnlocked, playable, presentation, unlocked } from './content-game.mjs';
 import { button, createMedia, node } from './content-view.mjs';
@@ -23,6 +24,7 @@ export function mountContentPlay(host, library, player, save) {
   let detail;
   let section = '仲間';
   let message = '';
+  let bondChange;
   const lastEvent = socialOf(player()).lastEvent;
   let dialogue = entries.find(entry => entry.id === lastEvent?.dialogue && publicContent(entries, entry, player()));
   const active = entry => publicContent(entries, entry, player());
@@ -107,6 +109,8 @@ export function mountContentPlay(host, library, player, save) {
     });
     async function talk(speakerId) {
       let selected;
+      let beforeAffinity;
+      let previousNotices;
       const saved = await save(draft => {
         const changed = drawTickets(entries, draft);
         const candidates = entries.filter(entry => entry.type !== 'dialogue' || (
@@ -114,6 +118,8 @@ export function mountContentPlay(host, library, player, save) {
         const preview = chooseDialogue(candidates, draft, Math.random, speakerId, ['outfit', 'seasonal', 'rest']);
         if (!preview) return changed;
         const now = Date.now();
+        beforeAffinity = personOf(draft, preview.data.character).affinity;
+        previousNotices = new Set(socialOf(draft).notices);
         recordTalkDay(draft, preview.data.character, gameDay(now), now);
         const gains = improveRelationship(entries, draft, preview.data.character, 'talk', gameDay(now));
         selected = (gains.length ? selectSocialDialogue(candidates, draft, preview.data.character, gains) : null) ??
@@ -122,6 +128,17 @@ export function mountContentPlay(host, library, player, save) {
         return true;
       }, { source: 'interaction', reason: 'キャラクター交流', ref: speakerId ?? '' });
       dialogue = saved ? selected : undefined;
+      bondChange = undefined;
+      if (dialogue) {
+        const id = dialogue.data.character;
+        const change = personOf(player(), id).affinity - beforeAffinity;
+        const unlocked = socialOf(player()).notices.some(item => !previousNotices.has(item) &&
+          entries.some(entry => entry.id === item && entry.data.character === id && active(entry)));
+        if (change > 0 || unlocked) {
+          bondChange = { id, change, unlocked };
+          playEffect('bond');
+        }
+      }
       message = dialogue ? '' : '現在読める会話はありません。';
       show();
       host.querySelector('.social-dialogue')?.scrollIntoView({ block: 'nearest' });
@@ -141,6 +158,11 @@ export function mountContentPlay(host, library, player, save) {
       const speaker = media.resolve(dialogue.data.character);
       if (speaker && active(speaker)) node('h3', speaker.name, scene);
       node('p', dialogue.data.text, scene);
+      if (bondChange?.change > 0) {
+        const badge = node('p', '親密度 +' + bondChange.change, scene);
+        badge.className = 'bond-gain';
+      }
+      if (bondChange?.unlocked) button(scene, '新着エピソードを見る', () => { section = 'エピソード'; show(); });
       const { character, expression, pose, portrait, voice, outfit } = dialogue.data;
       const context = dialogueArtContext(dialogue.data.contexts?.[0]);
       media.character(scene, character, player(), context, active, [expression, pose, portrait],
@@ -174,6 +196,13 @@ export function mountContentPlay(host, library, player, save) {
         portrait.className = 'social-portrait';
         const art = media.character(portrait, entry.id, state, detail === entry.id ? 'rest' : 'profile', active);
         if (art) art.element.loading = 'lazy';
+        const reaction = node('p', '', area);
+        reaction.className = 'reaction-caption';
+        mountTouchReaction(portrait, reaction, entries, entry, player, line => {
+          portrait.querySelector('img')?.remove();
+          media.character(portrait, entry.id, player(), dialogueArtContext(line.data.contexts?.[0]), active,
+            [line.data.expression, line.data.pose, line.data.portrait], line.data);
+        });
         const badge = node('p', [stage?.label ?? '交流中', selected ? 'パートナー' : '',
           social.notices.some(id => entries.some(item => item.id === id && item.data.character === entry.id && active(item)))
             ? '新着エピソード' : ''].filter(Boolean).join(' · '), area);

@@ -198,29 +198,37 @@ function workoutReceipt(state, info, entries) {
   const labels = ids => ids.map(id => entries.find(entry => entry.id === id &&
     visibility(entries, entry, state) === 'full')?.name).filter(Boolean).map(escape);
   const totals = avatarExperience(state);
+  const thresholds = info.thresholds ?? growthThresholds;
   const gains = Object.entries(info.gains).map(([part, xp]) => {
-    const { level, nextXp } = growthProgress(totals[part]);
-    const previous = growthProgress(totals[part] - xp).level;
-    const max = nextXp ? growthThresholds[level + 1] - growthThresholds[level] : 1;
-    const value = nextXp ? totals[part] - growthThresholds[level] : 1;
+    const { level, nextXp } = growthProgress(totals[part], thresholds);
+    const previous = growthProgress(totals[part] - xp, thresholds).level;
+    const max = nextXp ? thresholds[level + 1] - thresholds[level] : 1;
+    const value = nextXp ? totals[part] - thresholds[level] : 1;
+    const from = nextXp && level === previous ? Math.max(0, value - xp) : 0;
     return `<li>${escape(part)} <strong>+${xp} EXP</strong>
       ${level > previous ? `<small>レベルアップ Lv. ${level}</small>` : ''}
-      <progress aria-label="${escape(part)}の成長進捗" max="${max}" value="${value}"></progress></li>`;
+      <progress class="receipt-meter" aria-label="${escape(part)}の成長進捗" max="${max}" value="${value}"></progress>
+      <span class="receipt-track" aria-hidden="true"><i data-exp-fill="${value ? from / value : 0}" style="width:${value * 100 / max}%"></i></span></li>`;
   }).join('');
   const quests = labels(info.quests);
   const prizes = labels(info.prizes);
+  const stories = labels(info.unlocked.filter(id => entries.some(entry => entry.id === id && entry.type === 'scenario')));
   const comment = !socialOf(state).privacy && entries.find(entry => entry.id === info.dialogue &&
     visibility(entries, entry, state) === 'full')?.data.text;
-  return `<section class="workout-receipt">
-    <h2>トレーニング完了</h2>
+  return `<section class="workout-receipt" data-celebration="${info.highlight}">
+    <h2 tabindex="-1">トレーニング完了</h2>
     <div class="receipt-metrics"><span><strong>${info.exercises}</strong> 種目</span>
       <span><strong>${info.sets}</strong> セット</span><span><strong>+${info.pt}</strong> PT</span>
       <span><strong>+${info.experience}</strong> 身体EXP</span></div>
     ${info.minutes === null ? '' : `<p>所要時間 ${info.minutes < 1 ? '1分未満' : info.minutes + '分'}</p>`}
-    ${info.best ? '<p class="receipt-best">自己ベスト更新</p>' : ''}
+    ${info.best ? '<p class="receipt-best">自己ベスト更新 · ' + info.bestExercises.map(id => escape(catalog[id].name)).join(' ／ ') + '</p>' : ''}
+    ${Object.keys(info.rpgGains).length ? '<p class="receipt-rpg"><strong>冒険の基礎能力</strong> ' + Object.entries(info.rpgGains)
+      .map(([stat, gain]) => escape(stat) + ' +' + gain).join(' ／ ') + '</p>' : ''}
     ${gains ? `<ul class="receipt-gains">${gains}</ul>` : ''}
     ${quests.length ? `<p>達成クエスト　${quests.join(' ／ ')}</p>` : ''}
     ${prizes.length ? `<p>新規獲得　${prizes.join(' ／ ')}</p>` : ''}
+    ${stories.length ? `<p>新しいエピソード　${stories.join(' ／ ')}</p>` : ''}
+    ${!socialOf(state).privacy && info.actor ? '<div id="receipt-art" class="receipt-portrait"></div>' : ''}
     ${comment ? `<blockquote>${escape(comment)}</blockquote>` : ''}
     <div class="home-quick">${button('本日の記録を見る', 'go', '本日の筋トレ', 'primary')}
       ${button('ホームに戻る', 'go', 'ホーム')}${socialOf(state).privacy ? '' : button('交流へ', 'go', '交流')}
@@ -244,6 +252,10 @@ function collection(state, receipt, entries) {
     <p>累計5回：${Math.min(state.visits, 5)}/5</p>${button('冒険者ギルドのクエスト', 'go', '冒険')}</section>${socialOf(state).privacy ? '' : '<section id="content-host"></section>'}`;
 }
 
+function soundLevels() {
+  return [0, 25, 50, 75, 100].map(level => `<option value="${level}">${level ? level + '%' : 'オフ'}</option>`).join('');
+}
+
 function settings(state, backTo) {
   return `<section class="settings-page"><h2>設定</h2>
     ${state && backTo ? button(backTo + 'に戻る', 'go', backTo) : ''}
@@ -261,6 +273,14 @@ function settings(state, backTo) {
       <option value="always">毎セット</option><option value="never">省略する</option></select></label>
       ${button('試聴', 'voiceSample')}${button('試聴を停止', 'stopPreview')}${button('速度を保存', 'voiceRate')}
       <small>VOICEVOX:玄野武宏 (CV:ガロ)</small></div></section>` : ''}
+    ${state ? `<section id="game-presentation"><h3>ゲームの音と演出</h3>
+      <label class="field">効果音<select name="effects">${soundLevels()}</select></label>
+      <label class="field">BGM<select name="music">${soundLevels()}</select></label>
+      <label class="field">アニメーション<select name="motion"><option value="auto">端末設定に合わせる</option>
+        <option value="still">オフ</option></select></label>
+      <label class="field">戦闘演出の速度<select name="battle"><option value="normal">通常</option>
+        <option value="fast">高速</option><option value="instant">即時表示</option></select></label>
+      <small>この端末の設定です。効果音・BGMは初期状態でオフです。</small></section>` : ''}
     <section><h3>一般設定</h3>
     ${state ? button(socialOf(state).privacy ? 'プライバシーモードを解除' : 'プライバシーモードを有効にする', 'privacy') : ''}
     <details data-detail="help"><summary>操作ガイド</summary><p>筋トレはプログラムを選択してから種目ごとに記録します。「詳細・フォーム」で器具の設定と動作を確認できます。</p>

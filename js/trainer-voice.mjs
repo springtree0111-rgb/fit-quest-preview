@@ -1,5 +1,6 @@
 import { voiceTimings } from './voice-timings.mjs';
 
+const trainerURL = new URL('../content/voice/rc21-trainer.mp3', import.meta.url).href;
 const settingsKey = 'fitquest-preview:trainer-voice';
 const maleNames = /^(?:Microsoft )?(?:Ichiro|Keita|Otoya|Hattori)(?:\b|$)/i;
 // One silent 8-bit PCM sample primes the same media element during an explicit timer action.
@@ -9,7 +10,7 @@ export function maleJapaneseVoices(voices) {
   return voices.filter(voice => voice.localService && /^ja(?:-|_|$)/i.test(voice.lang) && maleNames.test(voice.name));
 }
 
-export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}) {
+export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, onInterrupt = () => {}) {
   const speech = window.speechSynthesis;
   const media = typeof window.Audio === 'function' ? new Audio() : null;
   let choice;
@@ -24,6 +25,11 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}) {
     if (['first', 'always', 'never'].includes(settings.briefing)) briefing = settings.briefing;
     if (typeof settings.previous === 'string' && settings.previous !== 'off') previousChoice = settings.previous;
   } catch {}
+  let audio;
+  let cueBuffer;
+  let loadingCues;
+  let tones = false;
+  try { tones = localStorage.getItem(settingsKey + ':tones') === 'true'; } catch {}
   let active;
   let primed = false;
   let serial = 0;
@@ -80,7 +86,81 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}) {
     saveSettings();
   }
 
-  function play(pack, key, text, rate, finish) {
+  function prepareCues() {
+    if (choice !== 'trainer' && !tones) return;
+    const AudioContext = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+    if (!AudioContext) return;
+    try {
+      if (!audio) {
+        audio = new AudioContext();
+        audio.addEventListener('statechange', () => {
+          if (audio.state === 'interrupted') onInterrupt();
+        });
+      }
+      if (audio.state !== 'running') audio.resume().catch(() => {});
+      if (choice === 'trainer' && !cueBuffer && !loadingCues) {
+        loadingCues = fetch(trainerURL).then(response => {
+          if (!response.ok) throw new Error('Audio fetch failed');
+          return response.arrayBuffer();
+        }).then(bytes => audio.decodeAudioData(bytes)).then(decoded => { cueBuffer = decoded; })
+          .catch(() => {}).finally(() => { loadingCues = undefined; });
+      }
+    } catch { /* The media element is also available for clip playback. */ }
+  }
+
+  function cue(key, text, rate, remaining) {
+    if (remaining < 120) return;
+    if (choice === 'off' && (!tones || audio?.state !== 'running')) return;
+    if (choice !== 'off' && (choice !== 'trainer' || !cueBuffer || audio?.state !== 'running')) {
+      play('trainer', key, text, rate, undefined, remaining);
+      return;
+    }
+    stop();
+    const ticket = serial;
+    const tone = choice === 'off';
+    const source = tone ? audio.createOscillator() : audio.createBufferSource();
+    const gain = audio.createGain();
+    const startAt = audio.currentTime;
+    const [offset, length] = voiceTimings.trainer[key];
+    const duration = tone ? Math.min(.105, remaining / 1000) : Math.min(length / rate, remaining / 1000);
+    if (tone) {
+      source.frequency.value = key === 'start' || key === 'finish' ? 660 : typeof key === 'number' ? 440 : 520;
+    } else {
+      source.buffer = cueBuffer;
+      source.playbackRate.value = rate;
+    }
+    gain.gain.value = tone ? .055 : volume;
+    if (gain.gain.value > 0) {
+      gain.gain.setValueAtTime(gain.gain.value, startAt + Math.max(0, duration - .015));
+      gain.gain.linearRampToValueAtTime(0, startAt + duration);
+    }
+    source.connect(gain);
+    gain.connect(audio.destination);
+    const disconnect = () => { source.disconnect(); gain.disconnect(); };
+    active = () => {
+      source.onended = null;
+      try { source.stop(); } catch {}
+      disconnect();
+    };
+    source.onended = () => {
+      if (ticket !== serial) return;
+      disconnect();
+      active = undefined;
+      onPlayback();
+    };
+    try {
+      if (tone) source.start(startAt);
+      else source.start(startAt, offset);
+      source.stop(startAt + duration);
+      onPlayback();
+    } catch {
+      active = undefined;
+      disconnect();
+      if (!tone) play('trainer', key, text, rate, undefined, remaining);
+    }
+  }
+
+  function play(pack, key, text, rate, finish, remaining) {
     stop();
     const ticket = serial;
     function done(error) {
@@ -100,23 +180,31 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}) {
         onPlayback();
         done(error);
       };
-      utterance.onend = () => end(false);
-      utterance.onerror = () => end(true);
-      active = () => speech.cancel();
+      const limit = remaining === undefined ? undefined : setTimeout(() => {
+        if (ticket === serial) stop();
+      }, remaining);
+      utterance.onend = () => { clearTimeout(limit); end(false); };
+      utterance.onerror = () => { clearTimeout(limit); end(true); };
+      active = () => { clearTimeout(limit); speech.cancel(); };
       onPlayback();
       speech.speak(utterance);
       return;
     }
     const segment = voiceTimings[pack]?.[key];
     if (!media || !segment) { done(true); return; }
-    const [start, duration] = segment;
+    const isolated = pack === 'trainer' && (remaining !== undefined || key === 'launch');
+    const [offset, duration] = segment;
+    const start = isolated ? 0 : offset;
     const end = start + duration;
     let startup;
     let interval;
+    let cutoff;
+    let started = false;
 
     function cleanup() {
       clearTimeout(startup);
       clearInterval(interval);
+      clearTimeout(cutoff);
       media.ontimeupdate = media.onended = media.onerror = null;
       media.pause();
       active = undefined;
@@ -130,14 +218,17 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}) {
       if (ticket === serial) serial++;
     }
     function checkPosition() {
-      if (!media.seeking && media.currentTime >= end - 0.02) endPlayback();
+      if (started && !media.seeking && media.currentTime >= end - 0.02) endPlayback();
     }
 
     function begin() {
-      const url = new URL('../content/voice/rc21-' + pack + '.mp3', import.meta.url).href;
+      const name = isolated ? 'rc61-cue-' + key : 'rc21-' + pack;
+      const url = new URL('../content/voice/' + name + '.mp3', import.meta.url).href;
       try {
         if (media.src !== url) media.src = url;
         media.dataset.voicePack = pack;
+        if (isolated) media.dataset.voiceCue = key;
+        else delete media.dataset.voiceCue;
         media.volume = volume;
         media.playbackRate = rate;
         media.currentTime = start;
@@ -148,6 +239,7 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}) {
           if (ticket !== serial || held) return;
           media.play().then(() => {
             if (ticket !== serial) return;
+            started = true;
             primed = true;
             clearTimeout(startup);
             clearInterval(interval);
@@ -165,6 +257,7 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}) {
     active = cleanup;
     onPlayback();
     startup = setTimeout(() => endPlayback(true), 4500);
+    if (remaining !== undefined) cutoff = setTimeout(() => endPlayback(!started && !held), remaining);
     begin();
   }
 
@@ -173,6 +266,12 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}) {
     const settings = host.querySelector('#trainer-voice');
     const level = host.querySelector('#voice-volume');
     const prep = host.querySelector('#voice-briefing');
+    const cueTones = host.querySelector('#voice-cue-tones');
+    cueTones.checked = tones;
+    cueTones.onchange = () => {
+      tones = cueTones.checked;
+      try { localStorage.setItem(settingsKey + ':tones', String(tones)); } catch {}
+    };
     level.value = Math.round(volume * 100);
     prep.value = briefing;
     level.oninput = () => {
@@ -202,6 +301,6 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}) {
     settings.onchange = () => setMode(settings.value);
   }
 
-  return { mount, play, stop, unlock, hold, resume, playing: () => Boolean(active), briefing: () => briefing,
+  return { mount, play, cue, prepareCues, stop, unlock, hold, resume, playing: () => Boolean(active), briefing: () => briefing,
     mode: () => choice, toggle: () => setMode(choice === 'off' ? previousChoice : 'off') };
 }

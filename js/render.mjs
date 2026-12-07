@@ -272,6 +272,7 @@ function settings(state, backTo) {
       <label class="field">準備説明<select id="voice-briefing"><option value="first">種目の最初のセットのみ</option>
       <option value="always">毎セット</option><option value="never">省略する</option></select></label>
       ${button('試聴', 'voiceSample')}${button('試聴を停止', 'stopPreview')}${button('速度を保存', 'voiceRate')}
+      <label class="field"><input id="voice-cue-tones" type="checkbox">音声オフ時にガイドの補助音を鳴らす</label>
       <small>VOICEVOX:玄野武宏 (CV:ガロ)</small></div></section>` : ''}
     ${state ? `<section id="game-presentation"><h3>ゲームの音と演出</h3>
       <label class="field">効果音<select name="effects">${soundLevels()}</select></label>

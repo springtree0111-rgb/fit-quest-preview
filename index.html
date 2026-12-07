@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>FIT QUEST v1.0 RC6 — Preview</title>
+  <title>FIT QUEST v1.0 RC6.1 — Preview</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <meta name="theme-color" content="#181829">
@@ -13,12 +13,13 @@
 <body>
   <main>
     <header>
-      <h1>FIT QUEST <small id="app-release">v1.0 RC6</small></h1>
+      <h1>FIT QUEST <small id="app-release">v1.0 RC6.1</small></h1>
       <span id="balance" class="gold"></span>
       <button type="button" data-action="go" data-id="設定">設定</button>
     </header>
     <p class="preview-banner">テスト環境 · 記録はテスト専用に保存されます</p>
     <div id="notice" class="notice" role="alert" hidden></div>
+    <span id="timerbar-anchor" hidden></span>
     <div id="timerbar" hidden>
       <progress id="guide-progress" aria-label="現在の動作の進捗" hidden></progress>
       <span id="clock" role="timer" aria-label="ガイド・休憩タイマー">ガイド・休憩タイマー</span>
@@ -34,6 +35,29 @@
     <div id="offline-status" aria-live="polite"></div>
     <div id="view"></div>
   </main>
+  <dialog id="workout-guide" aria-labelledby="guide-title">
+    <div class="guide-layout">
+      <header class="guide-heading">
+        <h2 id="guide-title"></h2>
+        <p><span id="guide-load"></span><span id="guide-set"></span><span id="guide-reps"></span></p>
+      </header>
+      <div class="guide-dial">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="53" class="guide-track"/>
+          <circle cx="60" cy="60" r="53" pathLength="100" transform="rotate(-90 60 60)" id="guide-ring-fill"/>
+        </svg>
+        <div class="guide-readout">
+          <span id="guide-instruction" aria-live="polite"></span>
+          <strong id="guide-seconds"></strong>
+        </div>
+      </div>
+      <div class="guide-footer">
+        <p id="guide-detail"></p>
+        <p id="guide-audio-error" role="status"></p>
+        <div id="guide-controls-slot"></div>
+      </div>
+    </div>
+  </dialog>
   <dialog id="remove-choice" aria-labelledby="remove-title">
     <form method="dialog">
       <h2 id="remove-title">記録済みの種目を外す</h2>

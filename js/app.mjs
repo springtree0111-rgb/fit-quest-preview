@@ -29,6 +29,7 @@ import { mountManager } from './content-manager.mjs';
 import { mountContentPlay } from './content-play.mjs';
 import { playable, presentation } from './content-game.mjs';
 import { adventure, adventureBlock } from './adventure.mjs';
+import { createGuideView } from './guide-view.mjs';
 import { createGuide } from './audio.mjs';
 import { createTrainerVoice } from './trainer-voice.mjs';
 import { formGuides } from './form-guides.mjs';
@@ -43,17 +44,13 @@ import { MAX_TRANSFER_BYTES } from './transfer.mjs';
 
 const $ = id => document.getElementById(id);
 const today = () => gameDay().split('-').map(Number).join('/');
-const voice = createTrainerVoice(notify, syncPresentation);
+const voice = createTrainerVoice(message => {
+  if (guide.running() === 'tempo') guideView.error(message);
+  else notify(message);
+}, syncPresentation, () => guide.pause());
+const guideView = createGuideView(document, () => guide.stop('停止'), () => guide.pause());
 const guide = createGuide((label, phase) => {
-  const clock = $('clock');
-  if (clock.textContent !== label) clock.textContent = label;
-  clock.classList.toggle('is-counting', label.startsWith('休憩 ') || Boolean(phase));
-  const progress = $('guide-progress');
-  progress.hidden = !phase;
-  if (phase) {
-    progress.max = phase.duration;
-    progress.value = phase.elapsed;
-  }
+  guideView.draw(label, phase, guide.paused());
   updateGuideControls();
 }, voice);
 
@@ -63,10 +60,15 @@ function updateGuideControls() {
   const playing = voice.mode() !== 'off';
   const bar = $('timerbar');
   const rest = snapshot.state?.restTimer === true;
-  bar.toggleAttribute('data-guiding', guide.running() === 'tempo');
+  const active = guide.running() === 'tempo';
+  guideView.show(active);
+  bar.toggleAttribute('data-guiding', active);
   bar.toggleAttribute('data-show-rest', rest);
-  bar.hidden = !bar.hasAttribute('data-available') || !rest && !guide.running() &&
-    !['停止', 'ガイド終了・実績を記録'].includes($('clock').textContent);
+  const stop = bar.querySelector('[data-action=stop]');
+  const endLabel = active ? 'ガイドを終了' : '停止';
+  if (stop.textContent !== endLabel) stop.textContent = endLabel;
+  bar.hidden = !active && (!bar.hasAttribute('data-available') || !rest && !guide.running() &&
+    !['停止', 'ガイド終了・実績を記録'].includes($('clock').textContent));
   pause.hidden = guide.running() !== 'tempo';
   const pauseLabel = guide.paused() ? '再開' : '一時停止';
   if (pause.textContent !== pauseLabel) pause.textContent = pauseLabel;
@@ -586,6 +588,7 @@ async function update(action, id) {
       return;
     case 'toggleGuideSound':
       voice.toggle();
+      if (guide.running() === 'tempo') voice.prepareCues();
       updateGuideControls();
       return;
     case 'stopPreview':
@@ -612,10 +615,14 @@ async function update(action, id) {
       guide.rest(id, state.voiceRate);
       return;
     case 'tempo': {
+      if (tab !== '筋トレ' || !state?.session?.ids.includes(id)) return;
       const reps = Number(value('r' + id));
       if (!Number.isInteger(reps) || reps < 1 || reps > 100) return alert('ガイドの回数は1〜100回で入力してください。');
       const skip = voice.briefing() === 'never' || voice.briefing() === 'first' && state.session.sets.some(set => set.i === id);
       const { preparation, cue } = formGuides[id];
+      guideView.configure({ name: catalog[id].name, weight: value('w' + id), reps,
+        set: state.session.sets.filter(set => set.i === id).length + 1,
+        planned: state.session.planned?.[id] ?? catalog[id].plannedSets });
       guide.tempo(id, reps, state.tempo[id] ?? catalog[id].tempo, state.voiceRate, preparation, skip, cue);
       return;
     }

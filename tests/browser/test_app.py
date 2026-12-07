@@ -875,7 +875,8 @@ class BrowserTests(unittest.TestCase):
     def test_rc61_circle_tempo_background_pause_and_zero_holds(self):
         self.mock_local_voice()
         self.page.reload()
-        self.page.clock.install()
+        self.page.clock.install(time='2026-12-08T00:00:00Z')
+        self.page.clock.pause_at('2026-12-08T00:00:01Z')
         self.page.set_viewport_size({'width': 320, 'height': 568})
         self.start()
         self.page.locator('[data-detail="tempo-4"] summary').click()
@@ -910,9 +911,14 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.locator('#guide-instruction')).to_have_text('一時停止中')
         self.action('pauseGuide').click()
         expect(self.page.locator('#guide-instruction')).to_have_text('上げて')
-        self.page.clock.run_for(7 * 5000)
-        expect(self.page.locator('#guide-reps')).to_have_text('回数 8 / 8')
-        self.page.clock.run_for(5100)
+        for rep in range(1, 9):
+            expect(self.page.locator('#guide-reps')).to_have_text(f'回数 {rep} / 8')
+            self.page.clock.run_for(1800)
+            expect(self.page.locator('#guide-instruction')).to_have_text('下ろして')
+            if rep < 8:
+                self.page.clock.run_for(3200)
+                expect(self.page.locator('#guide-instruction')).to_have_text('上げて')
+        self.page.clock.run_for(3000)
         expect(self.page.locator('#guide-instruction')).to_have_text('セット終了')
         self.page.clock.run_for(1300)
         expect(dialog).to_be_hidden()
@@ -921,8 +927,8 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(self.save(), before)
         cues = self.page.evaluate("speechLog.filter(line => line !== 'cancel')")
         self.assertNotIn('止めて', cues)
-        self.assertEqual(cues.count('下ろして'), 8)
-        self.assertEqual(cues.count('上げて'), 9)
+        self.assertEqual(cues.count('下ろして'), 8, cues)
+        self.assertEqual(cues.count('上げて'), 9, cues)
         self.assertEqual(cues[-1], 'お疲れさまでした。')
 
     def mock_local_voice(self):

@@ -2300,7 +2300,7 @@ class BrowserTests(unittest.TestCase):
         self.record('20', '8', 1)
         self.finish()
         receipt = self.page.locator('.workout-receipt')
-        expect(receipt.get_by_role('heading', name='トレーニング完了')).to_be_visible()
+        expect(receipt.get_by_role('heading', name='トレーニング完了')).to_be_focused()
         expect(receipt.get_by_text('自己ベスト更新', exact=False)).to_have_count(0)
         expect(receipt.get_by_text('冒険の基礎能力')).to_be_visible()
         expect(receipt.get_by_role('progressbar', name='胸の成長進捗')).to_be_attached()

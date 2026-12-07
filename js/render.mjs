@@ -216,7 +216,7 @@ function workoutReceipt(state, info, entries) {
   const comment = !socialOf(state).privacy && entries.find(entry => entry.id === info.dialogue &&
     visibility(entries, entry, state) === 'full')?.data.text;
   return `<section class="workout-receipt" data-celebration="${info.highlight}">
-    <h2>トレーニング完了</h2>
+    <h2 tabindex="-1">トレーニング完了</h2>
     <div class="receipt-metrics"><span><strong>${info.exercises}</strong> 種目</span>
       <span><strong>${info.sets}</strong> セット</span><span><strong>+${info.pt}</strong> PT</span>
       <span><strong>+${info.experience}</strong> 身体EXP</span></div>

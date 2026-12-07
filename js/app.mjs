@@ -234,7 +234,11 @@ function show(preserveDetails = false) {
   if (workoutReceipt && workoutReceipt !== playedReceipt && tab === 'コレクション') {
     playedReceipt = workoutReceipt;
     const receipt = document.querySelector('.workout-receipt');
-    if (receipt && !commerceOf(snapshot.state).settings.simple) sceneReveal(receipt, workoutReceipt.highlight);
+    if (receipt) {
+      receipt.querySelector('h2')?.focus({ preventScroll: true });
+      receipt.scrollIntoView({ block: 'start' });
+      if (!commerceOf(snapshot.state).settings.simple) sceneReveal(receipt, workoutReceipt.highlight);
+    }
     playEffect(workoutReceipt.highlight === 'level' || workoutReceipt.highlight === 'best' ? 'level' : 'finish');
   }
   const voiceSettings = $('voice-settings');

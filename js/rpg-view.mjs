@@ -278,9 +278,15 @@ export function mountGuild(host, library, player, save, studio, lab, initialTab 
   function drawResult(parent, result) {
     const section = node('article', undefined, parent);
     section.className = 'reward-card expedition-result';
-    node('h4', result.name + ' · ' + (result.won ? 'クリア' : '安全に撤退'), section);
+    const heading = node('h4', result.name + ' · ' + (result.won ? 'クリア' : '安全に撤退'), section);
     if (finishedScene?.runState.id === result.id && !finishedScene.played) {
       finishedScene.played = true;
+      heading.tabIndex = -1;
+      queueMicrotask(() => {
+        if (!section.isConnected) return;
+        heading.focus({ preventScroll: true });
+        section.scrollIntoView({ block: 'nearest' });
+      });
       const stage = drawBattleStage(section, finishedScene.runState);
       stage.dataset.outcome = result.won ? 'win' : 'retreat';
       if (!stage.hidden && !commerceOf(player()).settings.simple) sceneReveal(stage, result.won ? 'reward' : 'quiet', undefined, battlePace());

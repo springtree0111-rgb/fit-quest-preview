@@ -29,7 +29,7 @@ function inPeriod(value, quest, date) {
   return true;
 }
 
-export function questCheck(entries, entry, state, date, studio) {
+function questScope(entries, entry, state, date, studio) {
   const config = entry.data.quest;
   const rpg = rpgOf(state, rulesFor(entries));
   const withinWindow = stamp => stamp === undefined ||
@@ -49,7 +49,19 @@ export function questCheck(entries, entry, state, date, studio) {
   };
   const dated = ['daily', 'weekly', 'monthly', 'seasonal'].includes(config.pace) || Boolean(config.start || config.end);
   const scope = dated ? { history: workout, visits: workout.length, rpgScope: { clears, events } } : {};
-  return checkRpg(entries, config.goal, { ...state, ...scope, rpgMetrics: metrics }, entry.id, date);
+  return { ...state, ...scope, rpgMetrics: metrics };
+}
+
+export function questCheck(entries, entry, state, date, studio) {
+  return checkRpg(entries, entry.data.quest.goal, questScope(entries, entry, state, date, studio), entry.id, date);
+}
+
+export function questProgress(entries, entry, state, date, studio) {
+  const scoped = questScope(entries, entry, state, date, studio);
+  const goal = entry.data.quest.goal;
+  const requirements = goal.op === 'all' && goal.conditions.length ? goal.conditions : [goal];
+  return { total: requirements.length,
+    completed: requirements.filter(requirement => checkRpg(entries, requirement, scoped, entry.id, date)).length };
 }
 
 export function sealQuests(entries, state, date, studio, now) {

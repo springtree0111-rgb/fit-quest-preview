@@ -8,14 +8,15 @@ import { migrateClock } from './clock-migration.mjs';
 import { gameDay } from './game-clock.mjs';
 import { commerceOf, transact } from './commerce-state.mjs';
 import { sealRewards, sealFestivals, workoutBudget } from './operations.mjs';
-import { creditCompanion } from './rpg-adventure.mjs';
+import { initPresentation, motionAllowed, mountPresentation, playEffect, sceneReveal, syncPresentation } from './experience.mjs';
+import { creditCompanion, statsFor } from './rpg-adventure.mjs';
 import { mountGuild } from './rpg-view.mjs';
 import { rulesFor, recordRpgWorkout } from './rpg-stats.mjs';
 import { writableRpg } from './rpg-state.mjs';
 import { sealQuests } from './rpg-quests.mjs';
 import { openAvatarStore, makeLab } from './avatar-store.mjs';
 import { mountAvatarHome, mountHomePreview, mountStudio } from './avatar-view.mjs';
-import { todayKey } from './avatar-growth.mjs';
+import { growthProgress, todayKey } from './avatar-growth.mjs';
 import { characterRules, chooseEncounter, discoverCharacterContent, improveRelationship, migrateSocial, selectSocialDialogue } from './social.mjs';
 import { socialOf, writableSocial } from './social-state.mjs';
 import { createMedia, jsonDownload } from './content-view.mjs';
@@ -42,7 +43,7 @@ import { MAX_TRANSFER_BYTES } from './transfer.mjs';
 
 const $ = id => document.getElementById(id);
 const today = () => gameDay().split('-').map(Number).join('/');
-const voice = createTrainerVoice(notify);
+const voice = createTrainerVoice(notify, syncPresentation);
 const guide = createGuide((label, phase) => {
   const clock = $('clock');
   if (clock.textContent !== label) clock.textContent = label;
@@ -83,8 +84,12 @@ let tab = 'ホーム';
 let lastScreen = 'ホーム';
 let returnScreen;
 let workoutReceipt;
+let playedReceipt;
+let unmountReceipt;
+initPresentation(() => Boolean(snapshot.state?.session) || tab === '筋トレ' || tab === '種目解説' || voice.playing());
 let operationsPanel;
 let guildPanel;
+let studioPanel;
 let exercisePage;
 let mountOfflineInfo;
 let stale = false;
@@ -198,6 +203,8 @@ function projectedPlayer() {
 }
 
 function show(preserveDetails = false) {
+  unmountReceipt?.();
+  unmountReceipt = undefined;
   unmountContent?.();
   unmountContent = undefined;
   unmountStudio?.();
@@ -210,11 +217,35 @@ function show(preserveDetails = false) {
   render(snapshot.state, tab, notice, preserveDetails, contentLibrary.entries, workoutHistoryLimit, exercisePage?.id,
     returnScreen, workoutReceipt);
   updateGuideControls();
+  syncPresentation();
+  const presentationSettings = $('game-presentation');
+  if (presentationSettings) mountPresentation(presentationSettings);
+  const receiptArt = $('receipt-art');
+  if (receiptArt && workoutReceipt.actor) {
+    const media = createMedia(contentLibrary);
+    const state = snapshot.state;
+    const line = media.resolve(workoutReceipt.dialogue);
+    const style = line?.data ?? {};
+    const art = media.character(receiptArt, workoutReceipt.actor, state, 'gymAfter',
+      entry => publicContent(contentLibrary.entries, entry, state), [style.expression, style.pose, style.portrait], style);
+    if (!art) receiptArt.remove();
+    unmountReceipt = () => media.clear();
+  }
+  if (workoutReceipt && workoutReceipt !== playedReceipt && tab === 'コレクション') {
+    playedReceipt = workoutReceipt;
+    const receipt = document.querySelector('.workout-receipt');
+    if (receipt && !commerceOf(snapshot.state).settings.simple) sceneReveal(receipt, workoutReceipt.highlight);
+    playEffect(workoutReceipt.highlight === 'level' || workoutReceipt.highlight === 'best' ? 'level' : 'finish');
+  }
   const voiceSettings = $('voice-settings');
   if (voiceSettings) voice.mount(voiceSettings);
   const info = $('app-update-info');
   if (info) mountOfflineInfo?.($('app-update-panel'));
   syncWorkoutInputs(snapshot.state);
+  if (tab === 'ホーム' && !commerceOf(snapshot.state ?? {}).settings.simple) {
+    const stage = document.querySelector('.home-stage');
+    if (stage && motionAllowed()) stage.animate?.([{ opacity: .92 }, { opacity: 1 }], { duration: 450 });
+  }
   if (tab === '筋トレ') {
     for (const [id, value] of workoutInputs) {
       const field = $(id);
@@ -265,7 +296,7 @@ function show(preserveDetails = false) {
         questStudio = updated;
         void save(draft => sealQuests(contentLibrary.entries, draft, todayKey(), updated) || source === 'avatar',
           undefined, { source, reason: 'アバター更新' });
-      });
+      }, studioPanel);
     });
   }
   const guildHost = $('guild-host');
@@ -484,7 +515,17 @@ async function update(action, id) {
       show();
       window.scrollTo(0, 0);
       return;
+    case 'openWardrobe':
+      if (socialOf(state).privacy) return;
+      studioPanel = '着せ替え';
+      returnScreen = tab;
+      lastScreen = tab;
+      tab = '身体とアバター';
+      show();
+      window.scrollTo(0, 0);
+      return;
     case 'go':
+      studioPanel = undefined;
       operationsPanel = undefined;
       guildPanel = undefined;
       if (tab === '種目解説') {
@@ -698,14 +739,26 @@ async function update(action, id) {
       const gains = Object.fromEntries(Object.entries(after.avatarGrowth?.xp ?? after.xp).map(([part, xp]) =>
         [part, xp - beforeXp[part]]).filter(([, gain]) => gain > 0));
       const gainedIds = (next, prev) => Object.keys(next ?? {}).filter(id => !Object.hasOwn(prev ?? {}, id));
+      const previousStats = statsFor(contentLibrary.entries, state, row.rpgDate).base;
+      const nextStats = statsFor(contentLibrary.entries, after, row.rpgDate).base;
+      const rpgGains = Object.fromEntries(Object.entries(nextStats).map(([stat, value]) =>
+        [stat, value - previousStats[stat]]).filter(([, gain]) => gain > 0));
+      const bestExercises = [...new Set(row.details.map(set => set.i))].filter(exercise => meets({ op: 'best', exercise }, after));
+      const thresholds = questStudio?.thresholds ?? undefined;
+      const leveled = Object.keys(gains).some(part =>
+        growthProgress(beforeXp[part], thresholds).level < growthProgress(beforeXp[part] + gains[part], thresholds).level);
+      const unlocked = progressOf(after).unlocked.filter(id => !progressOf(state).unlocked.includes(id));
       workoutReceipt = {
+        highlight: leveled ? 'level' : bestExercises.length ? 'best' : 'quiet',
+        bestExercises, rpgGains, unlocked, thresholds,
+        actor: after.social?.lastEvent?.character ?? state.session.encounter?.character,
         exercises: new Set(row.details.map(set => set.i)).size,
         sets: row.sets,
         minutes: state.session.startedAt ? Math.floor(Math.max(0, row.finishedAt - state.session.startedAt) / 60000) : null,
         pt: after.pt - state.pt,
         experience: Object.values(gains).reduce((sum, gain) => sum + gain, 0),
         gains,
-        best: meets({ op: 'best' }, after),
+        best: bestExercises.length > 0,
         quests: gainedIds(after.rpg?.quests, state.rpg?.quests).map(id => after.rpg.quests[id].id),
         prizes: gainedIds(after.commerce?.acquired, state.commerce?.acquired),
         dialogue: after.social?.lastEvent?.dialogue !== state.social?.lastEvent?.dialogue ? after.social?.lastEvent?.dialogue : undefined,

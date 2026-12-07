@@ -9,7 +9,7 @@ export function maleJapaneseVoices(voices) {
   return voices.filter(voice => voice.localService && /^ja(?:-|_|$)/i.test(voice.lang) && maleNames.test(voice.name));
 }
 
-export function createTrainerVoice(onStatus = () => {}) {
+export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}) {
   const speech = window.speechSynthesis;
   const media = typeof window.Audio === 'function' ? new Audio() : null;
   let choice;
@@ -68,6 +68,7 @@ export function createTrainerVoice(onStatus = () => {}) {
     continueMedia = undefined;
     active?.();
     active = undefined;
+    onPlayback();
     if (choice.startsWith('local:')) speech?.cancel();
   }
 
@@ -93,8 +94,16 @@ export function createTrainerVoice(onStatus = () => {}) {
       if (!voice || !window.SpeechSynthesisUtterance) { done(true); return; }
       const utterance = new SpeechSynthesisUtterance(text);
       Object.assign(utterance, { lang: voice.lang, voice, rate, volume });
-      utterance.onend = () => done();
-      utterance.onerror = () => done(true);
+      const end = error => {
+        if (ticket !== serial) return;
+        active = undefined;
+        onPlayback();
+        done(error);
+      };
+      utterance.onend = () => end(false);
+      utterance.onerror = () => end(true);
+      active = () => speech.cancel();
+      onPlayback();
       speech.speak(utterance);
       return;
     }
@@ -112,6 +121,7 @@ export function createTrainerVoice(onStatus = () => {}) {
       media.pause();
       active = undefined;
       continueMedia = undefined;
+      onPlayback();
     }
     function endPlayback(error = false) {
       if (ticket !== serial) return;
@@ -153,6 +163,7 @@ export function createTrainerVoice(onStatus = () => {}) {
     }
 
     active = cleanup;
+    onPlayback();
     startup = setTimeout(() => endPlayback(true), 4500);
     begin();
   }
@@ -191,6 +202,6 @@ export function createTrainerVoice(onStatus = () => {}) {
     settings.onchange = () => setMode(settings.value);
   }
 
-  return { mount, play, stop, unlock, hold, resume, briefing: () => briefing,
+  return { mount, play, stop, unlock, hold, resume, playing: () => Boolean(active), briefing: () => briefing,
     mode: () => choice, toggle: () => setMode(choice === 'off' ? previousChoice : 'off') };
 }

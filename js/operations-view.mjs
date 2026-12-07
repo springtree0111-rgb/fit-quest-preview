@@ -1,3 +1,4 @@
+import { motionAllowed, playEffect } from './experience.mjs';
 import { field, node, button, options, createMedia, jsonDownload } from './content-view.mjs';
 import { commerce, commerceOf, transact, validBirthday } from './commerce-state.mjs';
 import { meets } from './conditions.mjs';
@@ -64,6 +65,7 @@ export function mountOperations(host, entries, player, save, lab, initialPanel) 
         if (lab) sealFestivals(entries, draft, stamp);
         return true;
       }, detail);
+      if (saved && detail?.reason === '宝箱開封') playEffect('chest');
       feedback = saved ? '保存しました。' : '変更は保存されませんでした。';
     } catch (error) {
       feedback = error.message;
@@ -195,9 +197,10 @@ export function mountOperations(host, entries, player, save, lab, initialPanel) 
       const result = openChests(draft, ids, at, rulesFor(entries));
       if (!result.length) return false;
       opened = result.map(row => row.id);
+      skip = false;
       transact(draft, before, '宝箱開封', ids.length === 1 ? ids[0] : '一括開封', at);
       return true;
-    });
+    }, { reason: '宝箱開封' });
     if (!pending.length) node('p', '未開封の宝箱はありません。', body);
     if (pending.length > 1) button(body, 'すべて開封', () => open(pending.map(row => row.id)));
     const history = data.chests.filter(row => row.opened !== null);
@@ -220,11 +223,12 @@ export function mountOperations(host, entries, player, save, lab, initialPanel) 
     }
     const results = data.chests.filter(row => opened.includes(row.id) && row.opened !== null);
     if (!results.length) return;
-    button(body, '演出をスキップ', () => { skip = true; render(); });
+    const canReveal = !skip && !data.settings.simple && motionAllowed() && results.some(row => row.effects.effect === 'glow');
+    if (canReveal) button(body, '演出をスキップ', () => { skip = true; render(); });
     for (const row of results) {
       const card = node('article', undefined, body);
       card.className = 'ops-card ops-result rarity-' + row.rarity +
-        (!skip && !data.settings.simple && row.effects.effect === 'glow' ? ' ops-reveal' : '');
+        (canReveal && row.effects.effect === 'glow' ? ' ops-reveal' : '');
       node('h3', row.rarity + ' ・ 獲得報酬', card);
       if (!socialOf(state).privacy) {
         const image = media.show(card, row.effects.asset, safeMedia);
@@ -237,7 +241,23 @@ export function mountOperations(host, entries, player, save, lab, initialPanel) 
         node('p', (allowed ? result.label : '報酬') + ' ・ ' + (result.duplicate ? '重複' : '新規獲得'), card);
         if (allowed && !result.duplicate && ['outfit', 'illustration'].includes(definition?.type)) {
           const art = media.show(card, definition.data.asset ?? definition.data.wardrobe?.images?.find(item => item.view === 'front')?.asset, safeMedia);
-          if (art) art.classList.add('chest-prize-art');
+          if (art) {
+            art.classList.add('chest-prize-art');
+            if (art.tagName === 'IMG') button(card, '獲得画像を拡大', () => {
+              const viewer = node('dialog', undefined, card);
+              viewer.className = 'prize-viewer';
+              viewer.setAttribute('aria-label', '獲得画像');
+              button(viewer, '閉じる', () => viewer.close()).focus();
+              const enlarged = art.cloneNode();
+              viewer.append(enlarged);
+              viewer.addEventListener('close', () => viewer.remove(), { once: true });
+              viewer.showModal();
+            });
+          }
+          const link = node('button', definition.type === 'outfit' ? '試着・装備を見る' : '思い出・ギャラリーへ', card);
+          link.type = 'button';
+          if (definition.type === 'outfit') link.dataset.action = 'openWardrobe';
+          else { link.dataset.action = 'go'; link.dataset.id = 'コレクション'; }
         }
       }
       if (!skip && !data.settings.simple && !socialOf(state).privacy && data.settings.sound) {

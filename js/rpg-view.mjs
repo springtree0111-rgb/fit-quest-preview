@@ -1,3 +1,4 @@
+import { battlePace, playEffect, sceneReveal } from './experience.mjs';
 import { avatarSprites } from './avatar-sprites.mjs';
 import { commerceOf } from './commerce-state.mjs';
 import { publicContent } from './social-view.mjs';
@@ -8,9 +9,9 @@ import { progressOf } from './conditions.mjs';
 import { mountNovel } from './novel.mjs';
 import { canMeet, discoverCharacterContent, scenarioAvailable, selectSocialDialogue } from './social.mjs';
 import { newPerson, socialOf, writableSocial } from './social-state.mjs';
-import { areaBlock, areaPresentation, claimAdventure, companions, dateAt, discoverAreas, drawReward,
+import { areaBlock, areaPresentation, claimAdventure, companions, dateAt, discoverAreas, drawReward, freezePrize,
   equipGear, gearAllowed, randomAt, resolveAdventure, startAdventure, statsFor } from './rpg-adventure.mjs';
-import { claimQuest, planRest, questCheck, questPeriod, sealQuests } from './rpg-quests.mjs';
+import { claimQuest, planRest, questCheck, questPeriod, questProgress, sealQuests } from './rpg-quests.mjs';
 import { adventureModes } from './rpg-schema.mjs';
 import { getKey, rpgOf, writableRpg } from './rpg-state.mjs';
 import { isEnabled, rarities, rulesFor, slots, statKeys } from './rpg-stats.mjs';
@@ -24,6 +25,8 @@ export function mountGuild(host, library, player, save, studio, lab, initialTab 
   let areaId;
   let detail;
   let recent;
+  let shownRun;
+  let finishedScene;
   let busy = false;
   let disposed = false;
   let simNow = Date.now();
@@ -60,6 +63,8 @@ export function mountGuild(host, library, player, save, studio, lab, initialTab 
       if (!disposed && ok) {
         render();
         status.textContent = success;
+        if (detail?.reason === '冒険報酬') playEffect('reward');
+        if (detail?.reason === 'クエスト報酬') playEffect('quest');
       } else if (!disposed) status.textContent = failure;
     } catch (error) {
       if (!disposed) status.textContent = error.message || failure;
@@ -189,10 +194,8 @@ export function mountGuild(host, library, player, save, studio, lab, initialTab 
     check();
   }
 
-  function active(runState) {
-    node('h3', '進行中 · ' + runState.name, panel);
-    node('p', '自動進行 · 結果は探索完了後に確定します。', panel);
-    const stage = node('div', undefined, panel);
+  function drawBattleStage(parent, runState) {
+    const stage = node('div', undefined, parent);
     stage.className = 'rpg-encounter';
     media.show(stage, runState.background, allowedMedia)?.classList.add('battle-background');
     media.show(stage, runState.enemyAsset, allowedMedia)?.classList.add('battle-enemy');
@@ -205,6 +208,18 @@ export function mountGuild(host, library, player, save, studio, lab, initialTab 
       else artwork.element.classList.add('battle-companion');
     }
     if (!stage.children.length) stage.hidden = true;
+    return stage;
+  }
+
+  function active(runState) {
+    const privateMode = socialOf(player()).privacy;
+    node('h3', '進行中 · ' + runState.name, panel);
+    const stage = drawBattleStage(panel, runState);
+    if (shownRun !== runState.id) {
+      shownRun = runState.id;
+      if (!stage.hidden && !commerceOf(player()).settings.simple) sceneReveal(stage, 'quiet', undefined, battlePace());
+      playEffect(runState.logs.some(line => line.skill && (!line.private || !privateMode)) ? 'skill' : 'encounter');
+    }
     const time = node('p', undefined, panel);
     const progress = node('progress', undefined, panel);
     progress.className = 'battle-progress';
@@ -218,6 +233,7 @@ export function mountGuild(host, library, player, save, studio, lab, initialTab 
           [result.won ? 'expeditionWin' : 'expeditionReturn'], () => randomAt(runState.seed, 72));
         if (reaction) result.logs.push({ text: reaction.data.text, private: true });
         recent = runState.id;
+        finishedScene = { runState, played: false };
         areaId = undefined;
       }
       return ok;
@@ -225,7 +241,15 @@ export function mountGuild(host, library, player, save, studio, lab, initialTab 
     const buttons = runState.choices.length ? runState.choices.map(item =>
       action(privateMode && item.private ? '出来事への対応' : item.name, item.id)) : [action('結果を確定', null)];
     if (runState.event && (!privateMode || !runState.event.private)) node('p', runState.event.name, panel);
-    for (const line of runState.logs) if (!line.private || !privateMode) node('p', line.text, panel);
+    const chronicle = node('div', undefined, panel);
+    chronicle.className = 'expedition-chronicle';
+    node('h4', '探索の記録', chronicle);
+    for (const line of runState.logs) {
+      if (line.private && privateMode) continue;
+      const skill = line.skill && find(entries, line.skill, 'skill');
+      if (skill) node('strong', skill.name, chronicle);
+      node('p', line.text, chronicle);
+    }
     function tick() {
       const remaining = Math.max(0, Math.ceil((runState.ready - now()) / 1000));
       progress.value = Math.min(progress.max, Math.max(0, progress.max - (runState.ready - now())));
@@ -236,10 +260,18 @@ export function mountGuild(host, library, player, save, studio, lab, initialTab 
     tick();
   }
 
-  function drawPrize(parent, prize) {
+  function drawPrize(parent, prize, preview = false) {
     node('p', prize.pt + ' PT' + (prize.xp && !socialOf(player()).privacy ? ' · 同行時の絆EXP ' + prize.xp : ''), parent);
     for (const item of prize.items) {
       if (socialOf(player()).privacy && (item.character || ['scenario', 'illustration'].includes(item.type))) continue;
+      if (preview) {
+        const definition = find(entries, item.id);
+        if (!definition || areaPresentation(definition, entries, player(), currentDay()) !== 'full' ||
+            (definition.data.character && !publicContent(entries, definition, player()))) {
+          node('p', '未公開の報酬', parent);
+          continue;
+        }
+      }
       node('p', item.name, parent);
     }
   }
@@ -247,6 +279,13 @@ export function mountGuild(host, library, player, save, studio, lab, initialTab 
     const section = node('article', undefined, parent);
     section.className = 'reward-card expedition-result';
     node('h4', result.name + ' · ' + (result.won ? 'クリア' : '安全に撤退'), section);
+    if (finishedScene?.runState.id === result.id && !finishedScene.played) {
+      finishedScene.played = true;
+      const stage = drawBattleStage(section, finishedScene.runState);
+      stage.dataset.outcome = result.won ? 'win' : 'retreat';
+      if (!stage.hidden && !commerceOf(player()).settings.simple) sceneReveal(stage, result.won ? 'reward' : 'quiet', undefined, battlePace());
+      if (result.won) playEffect('victory');
+    }
     const log = node('details', undefined, section);
     node('summary', '戦闘・探索ログ', log);
     for (const line of result.logs) {
@@ -261,14 +300,6 @@ export function mountGuild(host, library, player, save, studio, lab, initialTab 
     if (firstBoss || rarities.indexOf(result.rarity) >= rarities.indexOf('SR')) {
       const highlight = node('p', firstBoss ? 'ボス初討伐' : result.rarity + ' 報酬獲得', section);
       highlight.className = 'expedition-highlight';
-      if (!result.claimed && !commerceOf(player()).settings.simple &&
-          !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-        const effect = highlight.animate?.([{ opacity: .6 }, { opacity: 1 }], { duration: 480 });
-        if (effect) {
-          const skip = button(section, '演出をスキップ', () => effect.finish());
-          effect.finished.then(() => skip.remove(), () => skip.remove());
-        }
-      }
     }
     if (result.companion && !socialOf(player()).privacy) {
       let artwork;
@@ -355,6 +386,7 @@ export function mountGuild(host, library, player, save, studio, lab, initialTab 
     for (const [key, earned] of Object.entries(rpg.quests).reverse()) {
       if (earned.claimed || (earned.private && socialOf(player()).privacy)) continue;
       const area = node('article', undefined, panel);
+      area.className = 'quest-card quest-complete';
       node('h4', earned.name + ' · 達成済み', area);
       drawPrize(area, earned.prize);
       button(area, 'クエスト報酬を受け取る', () => run(draft => claimQuest(draft, key, currentDay()), 'クエスト報酬を受け取りました。', undefined, { reason: 'クエスト報酬', ref: key }));
@@ -368,12 +400,23 @@ export function mountGuild(host, library, player, save, studio, lab, initialTab 
       const holder = getKey(rpg.quests, quest.id + ':' + period, null);
       if (holder && !holder.claimed) continue;
       const area = node('article', undefined, panel);
+      area.className = 'quest-card';
       node('h4', quest.name, area);
       const paces = { permanent: '恒常', daily: '日次', weekly: '週次', monthly: '月次', long: '長期目標',
         first: '初回限定', seasonal: '期間限定', character: 'キャラクター専用' };
       node('p', paces[config.pace] + ' · ' + (holder?.claimed ? '受領済み' : questCheck(entries, quest, player(), currentDay(), studio) ? '達成可能' : '進行中'), area);
       button(area, 'クエスト詳細', () => { detail = detail === quest.id ? undefined : quest.id; render(); });
-      if (detail === quest.id) node('p', quest.data.description ?? '', area);
+      const { completed, total } = questProgress(entries, quest, player(), currentDay(), studio);
+      const meter = node('progress', undefined, area);
+      meter.max = total;
+      meter.value = completed;
+      meter.setAttribute('aria-label', quest.name + 'の達成条件');
+      node('small', '達成条件 ' + completed + ' / ' + total, area);
+      if (detail === quest.id) {
+        if (quest.data.description) node('p', quest.data.description, area);
+        node('h5', '獲得予定報酬', area);
+        drawPrize(area, freezePrize(config.prize, entries), true);
+      }
     }
     const plan = node('article', undefined, panel);
     node('h3', '自分の運動・休養計画', plan);

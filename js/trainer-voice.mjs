@@ -192,7 +192,9 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
     }
     const segment = voiceTimings[pack]?.[key];
     if (!media || !segment) { done(true); return; }
-    const [start, duration] = segment;
+    const isolated = pack === 'trainer' && (remaining !== undefined || key === 'launch');
+    const [offset, duration] = segment;
+    const start = isolated ? 0 : offset;
     const end = start + duration;
     let startup;
     let interval;
@@ -220,10 +222,13 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
     }
 
     function begin() {
-      const url = new URL('../content/voice/rc21-' + pack + '.mp3', import.meta.url).href;
+      const name = isolated ? 'rc61-cue-' + key : 'rc21-' + pack;
+      const url = new URL('../content/voice/' + name + '.mp3', import.meta.url).href;
       try {
         if (media.src !== url) media.src = url;
         media.dataset.voicePack = pack;
+        if (isolated) media.dataset.voiceCue = key;
+        else delete media.dataset.voiceCue;
         media.volume = volume;
         media.playbackRate = rate;
         media.currentTime = start;

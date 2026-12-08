@@ -1,7 +1,7 @@
 import { catalog } from './catalog.mjs';
+import { exerciseGuides } from './exercise-guides.mjs';
 
 export const formSources = {
-  chest: ['Precor Experience Strength C-Line チェストプレス使用説明', 'https://s3.amazonaws.com/cdn2.gymstore.com/manuals/upload/Precor/precor_c_line_chest_press_om.pdf'],
   row: ['Precor Experience Strength C-Line シーテッドロウ使用説明', 'https://s3.amazonaws.com/cdn2.gymstore.com/manuals/upload/Precor/precor_c_line_seated_row_om.pdf'],
   shoulder: ['Precor Experience Strength C-Line ショルダープレス使用説明', 'https://s3.amazonaws.com/cdn2.gymstore.com/manuals/upload/Precor/precor_c_line_shoulder_press_om.pdf'],
   discovery: ['Precor Discovery 製品カタログ', 'https://static.precor.com/catalog/Precor-2019-Catalog-ENG.pdf#page=38'],
@@ -21,19 +21,7 @@ export const formReviewDate = '2026-12-06';
 
 // Array positions are existing save IDs. Wording is also used for the preparation clips.
 const guides = [
-  ['水平チェストプレス', '構造照合', 'PRECOR Discovery DSL0404候補', ['chest','discovery'],
-    '胸で正面へ押す力を鍛える。', '大胸筋', '三角筋前部・上腕三頭筋', ['chest'], ['frontShoulder','triceps'],
-    '座面を合わせ、握りが胸の中央付近に来る高さを探します。足裏が床で安定する位置に座ります。フットアシストの有無と使い方は現地の操作図で確認します。',
-    '背中を背もたれにつけ、ハンドルを握ります。肘は肩より少し下、手首は前腕とほぼ一直線にします。',
-    '背中と足裏で体を支えたまま、両ハンドルを前に押します。',
-    '肘を強く突っ張らせる手前で切り返します。肩が前に浮かない位置が目安です。',
-    'ハンドルをゆっくり胸側へ戻し、肩の前に強いつっぱりが出る手前で次の反復へ移ります。',
-    '押すときに吐き、戻すときに吸います。',
-    '軽い負荷で、左右のハンドルが同じ速さで動くか確かめます。',
-    '肩が持ち上がる場合は座面の高さを再確認します。腰が反る場合は負荷か戻す幅を減らします。',
-    '肩の前や手首に痛みが出たら中止します。アシストの操作が不明な場合はスタッフに確認します。',
-    '足と背中を支え、肘を肩より少し下にして押しましょう。',
-    '正面寄りと側面、グリップ、座面調整部、足元のアシストとレバーの連結部'],
+  null, // ID 0 uses the approved exercise guide.
   ['左右のケーブルを使う立位フライ', '使用器具の確認待ち', '', ['cable'],
     '上腕を胸の前へ寄せ、大胸筋を鍛える。', '大胸筋', '三角筋前部', ['chest'], ['frontShoulder'],
     '左右の高さを調整できる台で胸の高さから試す例です。左右の接続とピンの固定を確認し、引かれても立てる軽い負荷にします。',
@@ -258,6 +246,7 @@ const guides = [
 ];
 
 export const formGuides = guides.map((row, id) => {
+  if (!row || exerciseGuides[id]) return null;
   const [equipment, status, model, sources, purpose, primary, support, mainMuscles, helperMuscles,
     setup, start, effort, end, returnMotion, breath, technique, errors, safety, cue, photoRequest] = row;
   const preparation = setup.split('。')[0] + '。' + cue;

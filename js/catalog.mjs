@@ -1,3 +1,5 @@
+import { exerciseGuides } from './exercise-guides.mjs';
+
 export const muscles = ['胸', '背中', '肩', '腕', '腹', '臀部', '脚'];
 export const phases = ['動かす', '収縮保持', '戻す', '切り返し'];
 const defaultTempo = [3, 2, 4, 2];
@@ -40,7 +42,8 @@ const support = [
 
 // 配列の位置は保存済みの種目ID。追加は末尾に行う。
 export const catalog = exercises.map(([name, muscle, form = defaultForm, tempo = defaultTempo], id) => ({
-  name, muscle, form, tempo, recommendedTempo: recommendedTempos[id],
+  name, muscle, form, tempo: exerciseGuides[id]?.tempo ?? tempo,
+  recommendedTempo: exerciseGuides[id]?.tempo ?? recommendedTempos[id],
   growth: { [muscle]: 8, ...support[id] }, plannedSets: 3, initialWeight: 10, initialReps: 10,
 }));
 export const programs = {

@@ -632,14 +632,15 @@ class BrowserTests(unittest.TestCase):
             expect(self.page.get_by_text("合計 0セット")).to_be_visible()
         self.record("0", "10", 1)
         expect(self.page.get_by_text("推定1RM最高：0.00 kg")).to_be_visible()
-        summary = self.page.locator('[data-detail="memo-0"] summary')
-        summary.click()
-        self.page.locator("#m0").fill(DUMMY_MEMO)
+        memo = self.page.locator("#m0")
+        memo.fill(DUMMY_MEMO)
         self.action("memo", 0).click()
-        expect(summary).to_contain_text(DUMMY_MEMO)
+        self.page.wait_for_function("(key) => JSON.parse(localStorage.getItem(key)).memos[0]", arg=SAVE_KEY)
+        expect(self.page.locator('#exercise-0 .equipment-memo')).to_contain_text(DUMMY_MEMO)
         self.page.reload()
         self.navigate("筋トレ")
-        expect(summary).to_contain_text(DUMMY_MEMO)
+        expect(memo).to_have_value(DUMMY_MEMO)
+        expect(self.page.locator('#exercise-0 .equipment-memo')).to_contain_text(DUMMY_MEMO)
         expect(self.page.get_by_text("合計 1セット")).to_be_visible()
         expect(self.page.get_by_text("推定1RM最高：0.00 kg")).to_be_visible()
 
@@ -813,10 +814,10 @@ class BrowserTests(unittest.TestCase):
         self.page.reload()
         self.page.clock.install()
         self.start()
-        self.page.locator("#r0").fill("1")
-        self.action("tempo", 0).click()
+        self.page.locator("#r6").fill("1")
+        self.action("tempo", 6).click()
         clock = self.page.locator("#clock")
-        tip = "足と背中を支え、肘を肩より少し下にして押しましょう。"
+        tip = "上腕を体側に保ち、肘だけをゆっくり伸ばしましょう。"
         expect(clock).to_contain_text(tip)
         progress = self.page.locator("#guide-progress")
         expect(progress).to_be_hidden()
@@ -855,12 +856,12 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(cues[-1], "お疲れさまでした。")
         self.assertTrue(all(calls[index - 1] == "cancel" for index, cue in enumerate(calls) if cue != "cancel"))
 
-        self.page.locator('[data-detail="tempo-0"] summary').click()
-        self.page.locator("#tempo-0-0").fill("2.5")
-        self.action("saveTempo", 0).click()
-        self.page.wait_for_function("(key) => JSON.parse(localStorage.getItem(key)).tempo[0]?.[0] === 2.5", arg=SAVE_KEY)
-        self.page.locator("#r0").fill("2")
-        self.action("tempo", 0).click()
+        self.page.locator('[data-detail="tempo-6"] summary').click()
+        self.page.locator("#tempo-6-0").fill("2.5")
+        self.action("saveTempo", 6).click()
+        self.page.wait_for_function("(key) => JSON.parse(localStorage.getItem(key)).tempo[6]?.[0] === 2.5", arg=SAVE_KEY)
+        self.page.locator("#r6").fill("2")
+        self.action("tempo", 6).click()
         self.action("skipGuide").click()
         self.page.clock.run_for(3520)
         expect(progress).to_have_attribute("max", "2500")
@@ -934,6 +935,7 @@ class BrowserTests(unittest.TestCase):
     def mock_local_voice(self):
         self.page.add_init_script(
             """localStorage.setItem('fitquest-preview:trainer-voice', 'local:test-ichiro');
+            window.speechSynthesis ??= new EventTarget();
             speechSynthesis.getVoices = () => [
                 {localService: true, lang: 'ja-JP', name: 'Microsoft Haruka', voiceURI: 'test-haruka'},
                 {localService: true, lang: 'ja-JP', name: 'Microsoft Ichiro', voiceURI: 'test-ichiro'}
@@ -1126,10 +1128,18 @@ class BrowserTests(unittest.TestCase):
     def test_rc3_tempo_recommendation_zero_holds_and_no_automatic_rest(self):
         self.start()
         self.page.locator('[data-detail="tempo-0"] summary').click()
-        expect(self.page.locator("#tempo-0-1")).to_have_value("2")
+        expect(self.page.locator("#tempo-0-1")).to_have_value("0")
+        expect(self.page.locator("#tempo-0-2")).to_have_value("2")
+        self.page.locator("#tempo-0-1").fill("1")
+        self.action("saveTempo", 0).click()
+        self.page.wait_for_function("(key) => JSON.parse(localStorage.getItem(key)).tempo[0]?.join(',') === '2,1,2,0'", arg=SAVE_KEY)
+        self.page.reload()
+        self.navigate("筋トレ")
+        self.page.locator('[data-detail="tempo-0"] summary').click()
+        expect(self.page.locator("#tempo-0-1")).to_have_value("1")
         self.action("recommendTempo", 0).click()
         expect(self.page.locator("#tempo-0-1")).to_have_value("0")
-        self.assertEqual(self.save()["tempo"]["0"], [2, 0, 3, 0])
+        self.assertEqual(self.save()["tempo"]["0"], [2, 0, 2, 0])
         self.assertNotIn("1", self.save()["tempo"])
         self.record("40", "8", 1)
         expect(self.page.locator('[data-sets="0"] summary').first).to_contain_text("40 kg × 8回")
@@ -1165,7 +1175,7 @@ class BrowserTests(unittest.TestCase):
         self.navigate('筋トレ')
         paired = {0, 2, 3, 4, 8, 10, 11, 12, 13, 15, 16, 17}
         rc52_illustrated = {
-            0: 'chest-press', 2: 'lat-pulldown', 3: 'seated-row', 8: 'abdominal',
+            2: 'lat-pulldown', 3: 'seated-row', 8: 'abdominal',
             10: 'horizontal-leg-press', 12: 'seated-leg-curl', 15: 'leg-extension', 16: 'shoulder-press',
         }
         for group, ids in (('program-上半身', range(9)), ('program-下半身', range(9, 16)),
@@ -1174,18 +1184,25 @@ class BrowserTests(unittest.TestCase):
             for exercise_id in ids:
                 if panel.get_attribute("open") is None:
                     panel.locator('summary').click()
+                if exercise_id == 0:
+                    card = self.action('exerciseGuide', exercise_id).locator('xpath=ancestor::li')
+                    expect(card.locator('img')).to_have_count(1)
+                    expect(card.locator('img')).to_have_attribute('src', './content/forms/guide-chest-press-start.png')
+                    expect(card).to_contain_text('大胸筋・三角筋前部・上腕三頭筋')
+                    expect(card).not_to_contain_text('主人公イラストあり')
                 if exercise_id in rc52_illustrated:
                     card = self.action('exerciseGuide', exercise_id).locator('xpath=ancestor::li')
                     slug = rc52_illustrated[exercise_id]
                     expect(card.locator('img')).to_have_attribute('src', f'./content/forms/rc52-{slug}-end.webp')
                 self.action('exerciseGuide', exercise_id).press('Enter')
                 form = self.page.locator(f'.form-page[data-exercise-id="{exercise_id}"]')
-                expect(form.get_by_role('heading', name='正しいフォーム')).to_be_visible()
+                expect(form.get_by_role('heading', name='開始姿勢' if exercise_id == 0 else '正しいフォーム', exact=True)).to_be_visible()
                 expect(form.get_by_role('heading', name='動作テンポ')).to_be_visible()
                 expect(form.locator('.form-illustrations img')).to_have_count(2 if exercise_id in paired else 0)
                 if exercise_id in paired:
                     for phase in ('start', 'end'):
-                        picture = form.locator(f'[data-form-asset="rc51-{exercise_id}-{phase}"] img')
+                        asset = f'guide-chest-press-{phase}.png' if exercise_id == 0 else f'rc51-{exercise_id}-{phase}'
+                        picture = form.locator(f'[data-form-asset="{asset}"] img')
                         if exercise_id in rc52_illustrated:
                             expect(picture).to_have_attribute('src', f'./content/forms/rc52-{slug}-{phase}.webp')
                         picture.evaluate("img => { img.loading = 'eager'; return img.decode(); }")
@@ -1193,6 +1210,13 @@ class BrowserTests(unittest.TestCase):
                 self.action('backExercise').first.press('Enter')
         self.page.goto(self.url + 'forms.html')
         expect(self.page.locator('#review-guides .form-page')).to_have_count(18)
+        expect(self.page.locator('#review-list a[href="#review-0"]')).to_have_text('チェストプレス')
+        chest = self.page.locator('.form-page[data-exercise-id="0"]')
+        expect(chest.locator('img')).to_have_count(5)
+        expect(chest).not_to_contain_text('DSL0404')
+        chest.get_by_role('tab', name='筋肉').click()
+        expect(chest.get_by_alt_text('対象筋肉の図解', exact=True)).to_have_attribute(
+            'src', './content/forms/guide-chest-press-muscles.png')
         form = self.page.locator('.form-page[data-exercise-id="10"]')
         poses = form.locator('.form-illustrations img')
         for i, phase in enumerate(('start', 'end')):
@@ -1211,6 +1235,111 @@ class BrowserTests(unittest.TestCase):
         expect(dialog).to_be_hidden()
         form.get_by_text('対象筋肉の図解', exact=True).click()
         expect(form.locator('[data-form-asset="rc51-10-muscles"] img')).to_be_visible()
+
+    def test_approved_chest_press_guide_tabs_zoom_and_preserves_workout(self):
+        self.page.wait_for_function("navigator.serviceWorker.controller !== null")
+        StaticHandler.unavailable = True
+        self.addCleanup(setattr, StaticHandler, "unavailable", False)
+        self.page.set_viewport_size({'width': 320, 'height': 568})
+        self.start()
+        logging_assets = self.page.locator('#exercise-0 .guide-workout-poses img')
+        expect(logging_assets).to_have_count(2)
+        for image, role in zip(logging_assets.all(), ('start', 'end'), strict=True):
+            expect(image).to_have_attribute('src', f'./content/forms/guide-chest-press-{role}.png')
+            bounds = image.bounding_box()
+            self.assertAlmostEqual(bounds['width'] / bounds['height'], 4 / 3, delta=.02)
+        lower_weight = self.page.locator('#w0')
+        memo_panel = self.page.locator('[data-detail="memo-0"]')
+        expect(memo_panel).to_have_attribute('open', '')
+        expect(memo_panel).to_contain_text('未入力')
+        memo = '座面：調整位置 A\n背もたれ：調整位置 B\n以前のメモ'
+        self.page.locator('#m0').fill(memo)
+        self.action('memo', 0).click()
+        expect(memo_panel).to_contain_text('調整位置 A')
+        expect(memo_panel).to_contain_text('調整位置 B')
+        expect(self.page.locator('[data-detail="quick-guide-0"]')).not_to_have_attribute('open', '')
+        self.page.locator('[data-detail="quick-guide-0"] summary').click()
+        expect(self.page.locator('[data-detail="quick-guide-0"] li')).to_have_count(5)
+        self.record('24', '8', 1)
+        lower_weight.fill('25.5')
+        self.page.locator('#r0').fill('9')
+        self.action('exerciseGuide', 0).click()
+        form = self.page.locator('.approved-guide')
+        expect(form).to_contain_text('VSL001BP')
+        expect(form).not_to_contain_text(re.compile('DSL0404|足台|フットアシスト|銘板|設定番号は未確認|主人公イラストあり'))
+        assets = form.locator('img')
+        expect(assets).to_have_count(5)
+        self.assertCountEqual(
+            assets.evaluate_all("images => images.map(image => image.getAttribute('src'))"),
+            [f'./content/forms/guide-chest-press-{role}.png' for role in
+             ('start', 'end', 'adjustment', 'grip', 'muscles')],
+        )
+        pictures = form.locator('.form-illustrations figure')
+        self.assertLess(pictures.nth(0).bounding_box()['y'], pictures.nth(1).bounding_box()['y'])
+        self.page.set_viewport_size({'width': 1024, 'height': 768})
+        self.assertAlmostEqual(pictures.nth(0).bounding_box()['y'], pictures.nth(1).bounding_box()['y'], delta=1)
+        self.page.set_viewport_size({'width': 320, 'height': 568})
+        pictures.first.get_by_role('button').click()
+        dialog = self.page.get_by_role('dialog')
+        dialog.get_by_role('button', name='次の姿勢').click()
+        expect(dialog.locator('img')).to_have_attribute('alt', '終了姿勢')
+        dialog.get_by_role('button', name='画像を拡大').click()
+        self.assertGreater(dialog.locator('img').bounding_box()['width'],
+                           dialog.locator('.guide-image-viewport').bounding_box()['width'])
+        dialog.get_by_role('button', name='閉じる').click()
+        expect(pictures.first.get_by_role('button')).to_be_focused()
+        for tab, roles in [('器具調整', ('adjustment', 'grip')), ('筋肉', ('muscles',)), ('注意点', ())]:
+            form.get_by_role('tab', name=tab).click()
+            panel = form.get_by_role('tabpanel', name=tab)
+            expect(panel.locator('figure')).to_have_count(len(roles))
+            if tab == '器具調整':
+                expect(panel.locator('figure + p').first).to_contain_text('画像は調整箇所の案内図です。')
+            for image, role in zip(panel.locator('img').all(), roles, strict=True):
+                expect(image).to_have_attribute('src', f'./content/forms/guide-chest-press-{role}.png')
+                self.assertEqual(image.evaluate("async img => { img.loading = 'eager'; await img.decode(); return img.naturalWidth; }"), 1448)
+                bounds = image.bounding_box()
+                self.assertAlmostEqual(bounds['width'] / bounds['height'], 4 / 3, delta=.02)
+                image.locator('..').click()
+                expect(dialog).to_be_visible()
+                dialog.get_by_role('button', name='閉じる').click()
+            self.assert_no_horizontal_overflow(self.page, tab)
+        expect(form.get_by_text('画像は調整箇所の案内図です。', exact=False)).to_have_count(1)
+        expect(form.locator('a', has_text=re.compile(r'R0[1-6] 参考資料'))).to_have_count(7)
+        self.action('backExercise').first.click()
+        expect(lower_weight).to_have_value('25.5')
+        expect(self.page.locator('#r0')).to_have_value('9')
+        expect(self.page.locator('#m0')).to_have_value(memo)
+        self.assertEqual(self.save()['session']['sets'], [{'i': 0, 'w': 24, 'r': 8}])
+
+    def test_approved_chest_press_countdown_40_seconds_and_cues(self):
+        self.mock_local_voice()
+        self.page.reload()
+        self.page.clock.install(time='2026-12-08T00:00:00Z')
+        self.page.clock.pause_at('2026-12-08T00:00:01Z')
+        self.start()
+        self.page.locator('#r0').fill('10')
+        before = self.save()
+        self.action('tempo', 0).click()
+        self.page.clock.run_for(15008)
+        self.page.evaluate("lastUtterance.onend()")
+        self.page.clock.run_for(3008)
+        instruction = self.page.locator('#guide-instruction')
+        expect(instruction).to_have_text('押して')
+        self.page.clock.run_for(39952)
+        expect(instruction).to_have_text('戻して')
+        expect(self.page.locator('#guide-reps')).to_have_text('回数 10 / 10')
+        self.page.clock.run_for(64)
+        expect(instruction).to_have_text('セット終了')
+        self.page.evaluate("lastUtterance.onend()")
+        expect(self.page.locator('#workout-guide')).to_be_hidden()
+        cues = self.page.evaluate("speechLog.filter(line => line !== 'cancel')")
+        self.assertTrue(cues[0].endswith('それでは始めます。'))
+        self.assertEqual(cues[1:4], ['3', '2', '1'])
+        self.assertEqual(cues[4:-1], ['押して', '戻して'] * 10)
+        self.assertEqual(cues[-1], 'お疲れさまでした。ゆっくりグリップを離して、休憩しましょう。')
+        self.assertEqual(self.save(), before)
+        expect(self.page.locator('#r0')).to_have_value('10')
+
 
     def test_rc52_workout_illustration_zoom_keeps_draft_and_sets(self):
         self.start()
@@ -1406,8 +1535,8 @@ class BrowserTests(unittest.TestCase):
         self.start()
         self.action("tempo", 0).click()
         self.page.clock.run_for(4000)
-        expect(self.page.locator("#clock")).to_contain_text("足と背中を支え")
-        self.page.clock.run_for(22000)
+        expect(self.page.locator("#clock")).to_contain_text("グリップが胸の中央に来るように")
+        self.page.clock.run_for(24000)
         expect(self.page.locator("#guide-progress")).to_be_visible()
 
     def manager(self, page=None):

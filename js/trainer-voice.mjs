@@ -1,6 +1,8 @@
 import { voiceTimings } from './voice-timings.mjs';
+import { guideVoiceTimings } from './guide-voice-timings.mjs';
 
 const trainerURL = new URL('../content/voice/rc21-trainer.mp3', import.meta.url).href;
+const guideClip = (pack, key) => new URL('../content/voice/' + pack + '-' + key + '.wav', import.meta.url).href;
 const settingsKey = 'fitquest-preview:trainer-voice';
 const maleNames = /^(?:Microsoft )?(?:Ichiro|Keita|Otoya|Hattori)(?:\b|$)/i;
 // One silent 8-bit PCM sample primes the same media element during an explicit timer action.
@@ -12,6 +14,7 @@ export function maleJapaneseVoices(voices) {
 
 export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, onInterrupt = () => {}) {
   const speech = window.speechSynthesis;
+  const AudioContext = globalThis.AudioContext ?? globalThis.webkitAudioContext;
   const media = typeof window.Audio === 'function' ? new Audio() : null;
   let choice;
   try { choice = localStorage.getItem(settingsKey); } catch {}
@@ -28,6 +31,9 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
   let audio;
   let cueBuffer;
   let loadingCues;
+  const guideBuffers = new Map();
+  const guideMedia = new Map();
+  const guideLoads = new Set();
   let tones = false;
   try { tones = localStorage.getItem(settingsKey + ':tones') === 'true'; } catch {}
   let active;
@@ -86,9 +92,30 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
     saveSettings();
   }
 
-  function prepareCues() {
+  function loadGuideClip(pack, key) {
+    const url = guideClip(pack, key);
+    if (!guideMedia.has(url)) {
+      const pending = fetch(url).then(response => {
+        if (!response.ok) throw new Error('Guide audio fetch failed');
+        return response.blob();
+      }).then(blob => {
+        const clip = { blob, url: URL.createObjectURL(blob) };
+        guideMedia.set(url, clip);
+        return clip;
+      }).catch(() => { guideMedia.delete(url); });
+      guideMedia.set(url, pending);
+    }
+    return guideMedia.get(url);
+  }
+
+  function preloadGuide(pack) {
+    if (!AudioContext || choice !== 'trainer' || !guideVoiceTimings[pack]) return;
+    for (const key of Object.keys(guideVoiceTimings[pack])) loadGuideClip(pack, key);
+  }
+
+  function prepareCues(pack) {
+    preloadGuide(pack);
     if (choice !== 'trainer' && !tones) return;
-    const AudioContext = globalThis.AudioContext ?? globalThis.webkitAudioContext;
     if (!AudioContext) return;
     try {
       if (!audio) {
@@ -98,7 +125,17 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
         });
       }
       if (audio.state !== 'running') audio.resume().catch(() => {});
-      if (choice === 'trainer' && !cueBuffer && !loadingCues) {
+      if (choice === 'trainer' && guideVoiceTimings[pack]) {
+        for (const key of Object.keys(guideVoiceTimings[pack])) {
+          if (key === 'preparation' || key === 'finish') continue;
+          const url = guideClip(pack, key);
+          if (guideBuffers.has(url) || guideLoads.has(url)) continue;
+          guideLoads.add(url);
+          Promise.resolve(loadGuideClip(pack, key)).then(clip => clip.blob.arrayBuffer())
+            .then(bytes => audio.decodeAudioData(bytes)).then(decoded => guideBuffers.set(url, decoded))
+            .catch(() => {}).finally(() => guideLoads.delete(url));
+        }
+      } else if (choice === 'trainer' && !cueBuffer && !loadingCues) {
         loadingCues = fetch(trainerURL).then(response => {
           if (!response.ok) throw new Error('Audio fetch failed');
           return response.arrayBuffer();
@@ -108,11 +145,13 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
     } catch { /* The media element is also available for clip playback. */ }
   }
 
-  function cue(key, text, rate, remaining) {
+  function cue(key, text, rate, remaining, pack = 'trainer') {
     if (remaining < 120) return;
     if (choice === 'off' && (!tones || audio?.state !== 'running')) return;
-    if (choice !== 'off' && (choice !== 'trainer' || !cueBuffer || audio?.state !== 'running')) {
-      play('trainer', key, text, rate, undefined, remaining);
+    const dedicated = guideVoiceTimings[pack]?.[key];
+    const buffer = dedicated ? guideBuffers.get(guideClip(pack, key)) : cueBuffer;
+    if (choice !== 'off' && (choice !== 'trainer' || !buffer || audio?.state !== 'running')) {
+      play(pack, key, text, rate, undefined, remaining);
       return;
     }
     stop();
@@ -121,12 +160,12 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
     const source = tone ? audio.createOscillator() : audio.createBufferSource();
     const gain = audio.createGain();
     const startAt = audio.currentTime;
-    const [offset, length] = voiceTimings.trainer[key];
+    const [offset, length] = dedicated ? [0, dedicated] : voiceTimings.trainer[key];
     const duration = tone ? Math.min(.105, remaining / 1000) : Math.min(length / rate, remaining / 1000);
     if (tone) {
       source.frequency.value = key === 'start' || key === 'finish' ? 660 : typeof key === 'number' ? 440 : 520;
     } else {
-      source.buffer = cueBuffer;
+      source.buffer = buffer;
       source.playbackRate.value = rate;
     }
     gain.gain.value = tone ? .055 : volume;
@@ -156,7 +195,7 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
     } catch {
       active = undefined;
       disconnect();
-      if (!tone) play('trainer', key, text, rate, undefined, remaining);
+      if (!tone) play(pack, key, text, rate, undefined, remaining);
     }
   }
 
@@ -166,7 +205,7 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
     function done(error) {
       if (ticket !== serial) return;
       if (error) onStatus('音声を再生できません。画面の案内をご利用ください。');
-      finish?.();
+      finish?.(error);
     }
     if (choice === 'off') { done(); return; }
     if (choice.startsWith('local:')) {
@@ -190,11 +229,14 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
       speech.speak(utterance);
       return;
     }
-    const segment = voiceTimings[pack]?.[key];
+    const dedicated = guideVoiceTimings[pack]?.[key];
+    const segment = dedicated ? [0, dedicated] : voiceTimings[pack]?.[key];
     if (!media || !segment) { done(true); return; }
     const isolated = pack === 'trainer' && (remaining !== undefined || key === 'launch');
     const [offset, duration] = segment;
     const start = isolated ? 0 : offset;
+    const clip = dedicated && AudioContext ? loadGuideClip(pack, key) : undefined;
+    if (clip && !clip.url) void unlock().catch(() => {});
     const end = start + duration;
     let startup;
     let interval;
@@ -221,13 +263,12 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
       if (started && !media.seeking && media.currentTime >= end - 0.02) endPlayback();
     }
 
-    function begin() {
-      const name = isolated ? 'rc61-cue-' + key : 'rc21-' + pack;
-      const url = new URL('../content/voice/' + name + '.mp3', import.meta.url).href;
+    function begin(url) {
+      if (ticket !== serial) return;
       try {
         if (media.src !== url) media.src = url;
         media.dataset.voicePack = pack;
-        if (isolated) media.dataset.voiceCue = key;
+        if (isolated || dedicated) media.dataset.voiceCue = key;
         else delete media.dataset.voiceCue;
         media.volume = volume;
         media.playbackRate = rate;
@@ -258,7 +299,15 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
     onPlayback();
     startup = setTimeout(() => endPlayback(true), 4500);
     if (remaining !== undefined) cutoff = setTimeout(() => endPlayback(!started && !held), remaining);
-    begin();
+    if (dedicated) {
+      // Some WebKit builds open the media URL outside the worker. The cached Blob stays in this document.
+      if (!clip) begin(guideClip(pack, key));
+      else if (clip.url) begin(clip.url);
+      else Promise.resolve(clip).then(result => begin(result?.url ?? guideClip(pack, key)));
+    } else {
+      const name = isolated ? 'rc61-cue-' + key : 'rc21-' + pack;
+      begin(new URL('../content/voice/' + name + '.mp3', import.meta.url).href);
+    }
   }
 
   function mount(host) {
@@ -301,6 +350,6 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
     settings.onchange = () => setMode(settings.value);
   }
 
-  return { mount, play, cue, prepareCues, stop, unlock, hold, resume, playing: () => Boolean(active), briefing: () => briefing,
+  return { mount, play, cue, prepareCues, preloadGuide, stop, unlock, hold, resume, playing: () => Boolean(active), briefing: () => briefing,
     mode: () => choice, toggle: () => setMode(choice === 'off' ? previousChoice : 'off') };
 }

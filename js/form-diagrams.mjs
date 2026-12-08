@@ -32,12 +32,6 @@ const image = (content, viewBox = '0 0 320 220') =>
 // Side projections isolate the motion and support surfaces visible in the reference,
 // leaving unconfirmed linkage, pad adjustments, and absolute joint angles out of the diagram.
 const moves = {
-  0: end => {
-    const hand = end ? [103, 93] : [143, 93];
-    return floor + seat(195, 151) + side([[185, 47],[183, 73],[187, 144],[134, 155],[130, 194],
-      end ? [141, 87] : [165, 111], hand]) + beam([95, 172], hand, frame, 5) +
-      pivot([95, 172]) + dot(hand, support, 5) + (end ? arrow([143, 72],[106, 72]) : '');
-  },
   2: end => {
     const hand = end ? [160, 96] : [160, 37];
     return floor + beam([98, 203], [98, 23]) + beam([98, 23], [160, 23]) + pivot([160, 23]) +

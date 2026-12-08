@@ -1,6 +1,5 @@
 // Each published pair passed the equipment and contact-point review.
 export const avatarFormPairs = {
-  0: ['rc52-chest-press-start', 'rc52-chest-press-end'],
   2: ['rc52-lat-pulldown-start', 'rc52-lat-pulldown-end'],
   3: ['rc52-seated-row-start', 'rc52-seated-row-end'],
   4: ['lateral-start', 'rc51-lateral-end'],

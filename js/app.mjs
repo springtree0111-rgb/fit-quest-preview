@@ -33,7 +33,8 @@ import { createGuideView } from './guide-view.mjs';
 import { createGuide } from './audio.mjs';
 import { createTrainerVoice } from './trainer-voice.mjs';
 import { formGuides } from './form-guides.mjs';
-import { installFormZoom } from './form-view.mjs';
+import { hasFormGuide, installFormZoom } from './form-view.mjs';
+import { exerciseGuides } from './exercise-guides.mjs';
 import { voiceLines } from './voice-lines.mjs';
 import { catalog, outfits, phases, programs, supplementalPrograms } from './catalog.mjs';
 import { buyOutfit, finishWorkout, openReward } from './progression.mjs';
@@ -220,6 +221,12 @@ function show(preserveDetails = false) {
     returnScreen, workoutReceipt);
   updateGuideControls();
   syncPresentation();
+  if (tab === '筋トレ') {
+    for (const id of snapshot.state?.session?.ids ?? []) {
+      const pack = exerciseGuides[id]?.voice?.pack;
+      if (pack) voice.preloadGuide(pack);
+    }
+  }
   const presentationSettings = $('game-presentation');
   if (presentationSettings) mountPresentation(presentationSettings);
   const receiptArt = $('receipt-art');
@@ -553,7 +560,7 @@ async function update(action, id) {
       window.scrollTo(0, 0);
       return;
     case 'exerciseGuide': {
-      if (!formGuides[id] || tab !== '筋トレ') return;
+      if (!hasFormGuide(id) || tab !== '筋トレ') return;
       exercisePage = { id, scroll: window.scrollY,
         opened: [...$('view').querySelectorAll('details[open][data-detail]')].map(element => element.dataset.detail) };
       tab = '種目解説';
@@ -588,7 +595,7 @@ async function update(action, id) {
       return;
     case 'toggleGuideSound':
       voice.toggle();
-      if (guide.running() === 'tempo') voice.prepareCues();
+      if (guide.running() === 'tempo') guide.prepareVoice();
       updateGuideControls();
       return;
     case 'stopPreview':
@@ -619,11 +626,14 @@ async function update(action, id) {
       const reps = Number(value('r' + id));
       if (!Number.isInteger(reps) || reps < 1 || reps > 100) return alert('ガイドの回数は1〜100回で入力してください。');
       const skip = voice.briefing() === 'never' || voice.briefing() === 'first' && state.session.sets.some(set => set.i === id);
-      const { preparation, cue } = formGuides[id];
+      const approved = exerciseGuides[id]?.voice;
+      const fallback = approved ? undefined : formGuides[id];
       guideView.configure({ name: catalog[id].name, weight: value('w' + id), reps,
         set: state.session.sets.filter(set => set.i === id).length + 1,
         planned: state.session.planned?.[id] ?? catalog[id].plannedSets });
-      guide.tempo(id, reps, state.tempo[id] ?? catalog[id].tempo, state.voiceRate, preparation, skip, cue);
+      guide.tempo(id, reps, state.tempo[id] ?? catalog[id].tempo, state.voiceRate,
+        approved?.preparation ?? fallback.preparation, skip,
+        approved ? approved.preparation.split('\n')[0] : fallback.cue, approved);
       return;
     }
     case 'startWith':

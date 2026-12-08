@@ -6,8 +6,8 @@ const avatars = readdirSync(avatarDir).filter(name => /^official-self-[a-z]+(?:-
   .map(name => './' + avatarDir + '/' + name);
 const art = ['backgrounds', 'trainer', 'cast', 'expedition', 'collection', 'forms', 'exercise-icons', 'shots']
   .filter(folder => existsSync('content/' + folder)).flatMap(folder => readdirSync('content/' + folder)
-  .filter(name => name.endsWith('.webp')).map(name => './content/' + folder + '/' + name));
-const voice = readdirSync('content/voice').filter(name => /^(?:rc21-(?:trainer|exercise-[0-9]+)|rc61-cue-(?:[1-3]|[a-z]+))\.mp3$/.test(name))
+  .filter(name => name.endsWith('.webp') || folder === 'forms' && /^guide-[a-z-]+\.png$/.test(name)).map(name => './content/' + folder + '/' + name));
+const voice = readdirSync('content/voice').filter(name => /^(?:rc21-(?:trainer|exercise-[0-9]+)|rc61-cue-(?:[1-3]|[a-z]+))\.mp3$|^guide-[a-z-]+-(?:[1-3]|[a-z]+)\.wav$/.test(name))
   .map(name => './content/voice/' + name);
 const files = [...avatars, ...art, ...voice, './index.html', './forms.html', './style.css', './manifest.webmanifest', './icon-192.png', './icon-512.png', './content/trainer-art.json', './content/trainer-expressions.json', './content/official-backgrounds.json', './content/official-cast.json', './content/official-relationships.json', './content/official-expeditions.json',
   './content/official-collection.json', './content/official-usability.json', './content/official-rc.json', './content/official-shots.json',

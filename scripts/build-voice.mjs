@@ -11,7 +11,7 @@ const speaker = 11; // VOICEVOX:玄野武宏（ノーマル）
 const output = resolve('content/voice');
 const packs = {
   trainer: voiceLines,
-  ...Object.fromEntries(formGuides.map(({ preparation }, id) => ['exercise-' + id, { preparation }])),
+  ...Object.fromEntries(formGuides.filter(Boolean).map(({ id, preparation }) => ['exercise-' + id, { preparation }])),
 };
 const selected = process.argv.slice(2);
 for (const name of selected) {

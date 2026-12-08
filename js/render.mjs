@@ -7,8 +7,8 @@ import { catalog, outfits, phases, programs, supplementalPrograms } from './cata
 import { power, trainer } from './adventure.mjs';
 import { exerciseStats, loadOf, workoutDay } from './workout.mjs';
 import { RATE_MAX, RATE_MIN, TEMPO_MAX, TEMPO_MIN } from './storage.mjs';
-import { formGuides } from './form-guides.mjs';
-import { formCardImage, renderFormGuide, workoutFormIllustrations } from './form-view.mjs';
+import { formCardImage, hasFormGuide, renderFormGuide, workoutFormIllustrations, workoutQuickGuide } from './form-view.mjs';
+import { exerciseGuides } from './exercise-guides.mjs';
 
 const escape = value => String(value).replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -64,8 +64,10 @@ function workoutOverview(state, limit) {
     const last = previous.at(-1);
     const count = day.done.filter(set => set.i === id).length;
     const image = allowArt && formCardImage(id);
+    const guide = exerciseGuides[id];
     return `<li class="exercise-choice">${image ? `<img src="${escape(image)}" alt="" loading="lazy" decoding="async">` : ''}
-      <div><strong>${catalog[id].name}</strong><small>${catalog[id].muscle} · 本日${count}セット</small>
+      <div><strong>${catalog[id].name}</strong><small>${guide ? escape(guide.muscles.join('・')) : catalog[id].muscle} · 本日${count}セット</small>
+      ${guide ? '<small>フォームガイドあり</small>' : ''}
       <small class="program-previous">前回 ${last ? last.w + ' kg × ' + last.r + '回' : '記録なし'}</small></div>
       <div class="exercise-choice-actions">${button('詳細・フォーム', 'exerciseGuide', id)}${button('この種目から開始', 'startWith', id)}</div></li>`;
   }).join('');
@@ -114,7 +116,14 @@ function workoutExercise(state, id) {
   const exercise = catalog[id];
   const nextId = state.session.ids[state.session.ids.indexOf(id) + 1];
   const { count, planned, previous, next, best, recorded } = exerciseStats(state, id);
-  const memo = escape(state.memos[id] ?? '');
+  const savedMemo = state.memos[id] ?? '';
+  const memo = escape(savedMemo);
+  const approved = exerciseGuides[id];
+  const equipmentMemo = label => {
+    const line = savedMemo.split(/\r?\n/).map(value => value.trim()).find(value =>
+      value.startsWith(label + '：') || value.startsWith(label + ':'));
+    return escape(line?.slice(label.length + 1).trim() || '未入力');
+  };
   const tempo = state.tempo[id] ?? exercise.tempo;
   const tempoFields = phases.map((phase, index) => field(phase + '（秒）',
     `tempo-${id}-${index}`, tempo[index], `min="${index % 2 ? 0 : TEMPO_MIN}" max="${TEMPO_MAX}" step="any"`)).join('');
@@ -130,6 +139,7 @@ function workoutExercise(state, id) {
     <div class="workout-tools">${button('音声ガイド開始', 'tempo', id, 'primary')}${button('詳細・フォーム', 'exerciseGuide', id)}
     ${nextId === undefined ? '' : button('次の種目へ', 'jumpExercise', nextId)}</div>
     ${socialOf(state).privacy ? '' : workoutFormIllustrations(id)}
+    ${approved ? workoutQuickGuide(approved, id) : ''}
     <div class="set-adjust">
     ${button('重量 −', 'weightDown', id)}${button('重量 ＋', 'weightUp', id)}
     ${button('回数 −', 'repsDown', id)}${button('回数 ＋', 'repsUp', id)}</div>
@@ -150,7 +160,12 @@ function workoutExercise(state, id) {
     <p>現在 ${tempo.join(' / ')} 秒 · 推奨例 ${exercise.recommendedTempo.join(' / ')} 秒</p>
     <p>順番は動作・収縮保持・戻し・切り返し。保持は0秒で省略できます。</p>
     ${button('この種目の推奨値を適用', 'recommendTempo', id)}${button('テンポを保存', 'saveTempo', id)}</details>
-    <details data-detail="memo-${id}"><summary>固定メモ：${memo || '未登録'}</summary>
+    <details data-detail="memo-${id}"${approved ? ' open' : ''}><summary>${approved ? 'マシン設定・固定メモ' : '固定メモ：' + (memo || '未登録')}</summary>
+    ${approved ? `<dl class="form-facts guide-equipment-memo">
+      <div><dt>座面</dt><dd>${equipmentMemo('座面')}</dd></div>
+      <div><dt>背もたれ</dt><dd>${equipmentMemo('背もたれ')}</dd></div>
+      <div><dt>標準グリップ</dt><dd>${escape(approved.equipment)}</dd></div></dl>
+      <small>設定を一覧で確認するには、固定メモに「座面：」「背もたれ：」で始まる行を追加できます。</small>` : ''}
     <textarea id="m${id}" rows="3" aria-label="${exercise.name}の固定メモ">
 ${memo}</textarea>
     ${button('メモ保存', 'memo', id)}</details></section>`;
@@ -317,8 +332,8 @@ const navIcon = path => `<svg aria-hidden="true" focusable="false" viewBox="0 0 
 const $ = id => document.getElementById(id);
 
 export function render(state, tab, notice, preserveDetails = false, entries = [], historyLimit = 40, guideId, backTo, receipt) {
-  const details = preserveDetails ?
-    [...$('view').querySelectorAll('details[open][data-detail]')].map(element => element.dataset.detail) : [];
+  const details = preserveDetails ? new Map([...$('view').querySelectorAll('details[data-detail]')]
+    .map(element => [element.dataset.detail, element.open])) : new Map();
   $('notice').textContent = notice;
   $('notice').hidden = !notice;
   document.querySelector('main').dataset.screen = tab === 'ホーム' ? 'home' : ['筋トレ', '種目解説'].includes(tab) && state?.session ? 'workout' : 'other';
@@ -337,7 +352,7 @@ export function render(state, tab, notice, preserveDetails = false, entries = []
     `<button type="button" class="${root === name ? 'active' : ''}" data-action="go" data-id="${name}"
     ${root === name ? 'aria-current="page"' : ''}>${navIcon(icons[id])}<span>${name === 'コレクション' ? '報酬' : name}</span>
     ${name === 'コレクション' && pendingRewards ? '<span class="reward-dot"><span class="visually-hidden">未受取あり</span></span>' : ''}</button>`).join('') : '';
-  if (tab === '種目解説' && formGuides[guideId]) {
+  if (tab === '種目解説' && hasFormGuide(guideId)) {
     $('view').innerHTML = renderFormGuide(guideId, { active: Boolean(state?.session),
       tempo: state?.tempo[guideId] ?? catalog[guideId].tempo, memo: state?.memos[guideId] });
     return;
@@ -379,6 +394,6 @@ export function render(state, tab, notice, preserveDetails = false, entries = []
     : tab === '設定' || tab === 'コンテンツ管理' || !state ? settings(state, backTo) : tab === 'コレクション' ? collection(state, receipt, entries) : pages[tab](state, historyLimit);
   if (privacy && tab === 'ホーム') $('content-host')?.remove();
   for (const element of $('view').querySelectorAll('details[data-detail]')) {
-    element.open = details.includes(element.dataset.detail);
+    if (details.has(element.dataset.detail)) element.open = details.get(element.dataset.detail);
   }
 }

@@ -47,7 +47,7 @@ self.addEventListener('activate', event => {
   })());
 });
 
-// Keep MP3s on their original URLs. WebKit uses byte ranges for playback and seeking.
+// Keep audio on its original URL. WebKit uses byte ranges for playback and seeking.
 async function cachedAudioRange(request, full) {
   const range = /^bytes=(\d*)-(\d*)$/i.exec(request.headers.get('Range')?.trim() ?? '');
   if (!range || (!range[1] && !range[2])) return full;
@@ -80,6 +80,6 @@ self.addEventListener('fetch', event => {
     const cache = await caches.open(current);
     const full = await cache.match(entry);
     if (!full) return fetch(request);
-    return request.headers.has('Range') && url.pathname.endsWith('.mp3') ? cachedAudioRange(request, full) : full;
+    return request.headers.has('Range') && /\.(?:mp3|wav)$/.test(url.pathname) ? cachedAudioRange(request, full) : full;
   })());
 });

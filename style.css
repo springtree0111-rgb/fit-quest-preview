@@ -712,3 +712,25 @@ button, input:not([type=checkbox],[type=radio],[type=range]), select { min-heigh
   .guide-dial { grid-area: 1 / 1 / 3; width: min(94%, 86dvh); }
   .guide-footer { grid-area: 2 / 2; align-self: center; }
 }
+
+/* Approved exercise guides use the original 4:3 frames. */
+.guide-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; margin-block: .7rem; }
+.guide-tabs button { width: 100%; min-height: 44px; padding-inline: .2rem; }
+.guide-tabs [aria-selected="true"] { border-color: var(--fit-gold); color: var(--fit-gold); }
+.approved-guide .form-zoom img, .guide-workout-poses .form-zoom img { height: auto; aspect-ratio: 4/3; background: #edf2f8; }
+.approved-guide section > figure { max-width: 40rem; margin-inline: auto; }
+.guide-workout-poses.form-illustrations { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.guide-workout-poses figure { margin: 0; }
+.guide-workout-poses .form-zoom { display: block; width: 100%; margin: 0; padding: 0; }
+.guide-swatch::before { background: var(--guide-swatch); }
+.guide-table { width: 100%; border-collapse: collapse; overflow-wrap: anywhere; }
+.guide-table td, .guide-table th { border-bottom: 1px solid #8590a45c; padding: .4rem; text-align: start; vertical-align: top; }
+.guide-image-controls { display: flex; flex-wrap: wrap; gap: .25rem; }
+.guide-image-controls button { min-height: 44px; }
+.guide-image-viewport { max-height: 67dvh; overflow: auto; margin-top: .35rem; }
+.form-image-dialog .guide-image-viewport img {
+  inline-size: calc(100% * var(--guide-image-scale, 1));
+  max-inline-size: none;
+  max-height: calc(67dvh * var(--guide-image-scale, 1));
+  object-position: center top;
+}

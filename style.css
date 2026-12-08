@@ -714,6 +714,7 @@ button, input:not([type=checkbox],[type=radio],[type=range]), select { min-heigh
 }
 
 /* Approved exercise guides use the original 4:3 frames. */
+.approved-guide { min-width: 0; overflow-wrap: anywhere; }
 .guide-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; margin-block: .7rem; }
 .guide-tabs button { width: 100%; min-height: 44px; padding-inline: .2rem; }
 .guide-tabs [aria-selected="true"] { border-color: var(--fit-gold); color: var(--fit-gold); }

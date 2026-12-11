@@ -108,6 +108,10 @@ class BrowserTests(unittest.TestCase):
                 panel = page.locator('details[data-detail="developer"]')
                 if panel.count() and panel.get_attribute("open") is None:
                     panel.locator("summary").click()
+            if name == "身体とアバター" and page.locator("#home-scene-settings").count():
+                scene = page.locator("#home-scene-settings")
+                if scene.get_attribute("open") is None:
+                    scene.locator("summary").click()
             self.action("go", name, page).first.click()
 
     def save(self):
@@ -210,7 +214,7 @@ class BrowserTests(unittest.TestCase):
         StaticHandler.unavailable = True
         try:
             page.goto(self.url + "?offline-test=1")
-            expect(page.get_by_role("heading", name="ゲーム型アバター")).to_be_visible()
+            expect(page.get_by_role("heading", name="ホーム", exact=True)).to_be_visible()
             self.assertTrue(page.evaluate("""() => fetch('./distribution/index.json', { cache: 'no-store' })
                 .then(() => false, () => true)"""))
             self.start()
@@ -497,7 +501,7 @@ class BrowserTests(unittest.TestCase):
                     for tab, heading in (
                         ("筋トレ", "プログラム選択"), ("交流", "キャラクターと話す"),
                         ("冒険", "冒険に出る"), ("コレクション", "未確認報酬"),
-                        ("設定", "設定"), ("ホーム", "ゲーム型アバター"),
+                        ("設定", "設定"), ("ホーム", "ホーム"),
                     ):
                         self.navigate(tab, page)
                         expect(page.get_by_role("heading", name=heading, exact=True)).to_be_visible()
@@ -1101,7 +1105,7 @@ class BrowserTests(unittest.TestCase):
         self.page.get_by_role("button", name="最新版に更新する").click()
         self.page.locator('[data-detail="app-info"] summary').click()
         info = self.page.locator("#app-update-info")
-        expect(info).to_contain_text("v1.0 RC6.1")
+        expect(info).to_contain_text("v1.0 RC7")
         expect(info).to_contain_text("最新版です")
         expect(info).to_contain_text("準備済み")
         expect(info).not_to_contain_text("未確認")
@@ -1457,7 +1461,7 @@ class BrowserTests(unittest.TestCase):
         self.navigate("設定")
         with self.page.expect_navigation():
             update.click()
-        expect(self.page.locator("#app-release")).to_have_text("v1.0 RC6.1")
+        expect(self.page.locator("#app-release")).to_have_text("v1.0 RC7")
         self.assertEqual(self.save(), saved)
 
     def test_real_avatar_cutout_preserves_private_original_and_history(self):
@@ -1750,6 +1754,7 @@ class BrowserTests(unittest.TestCase):
         expect(story).to_be_visible()
         self.assertEqual(self.save()["pt"], award)
         self.navigate("ホーム")
+        self.page.locator("#home-scene-settings summary").click()
         self.page.get_by_label("ホームの表示").select_option("pair")
         expect(host.get_by_role("heading", name="ツーショット")).to_be_visible()
         expect(host.get_by_text(TRAINER, exact=True)).to_be_visible()
@@ -1846,6 +1851,7 @@ class BrowserTests(unittest.TestCase):
         else:
             self.navigate("ホーム")
             # Home figures can load while the control moves. Exercise its keyboard activation.
+            self.page.locator("#home-scene-settings summary").click()
             self.action("go", "身体とアバター").press("Enter")
         host = self.page.locator("#studio-host")
         expect(host.get_by_role("heading", name="ゲーム内の部位別成長")).to_be_visible()
@@ -1943,6 +1949,7 @@ class BrowserTests(unittest.TestCase):
         for key in ("gym", "room", "locker", "cafe", "guild"):
             expect(picker.locator(f'option[value="official-background-{key}"]')).to_have_count(1)
         picker.select_option("official-background-gym")
+        expect(host.locator(".wardrobe-backdrop")).to_have_attribute("src", re.compile(r"/backgrounds/gym\.webp$"))
         host.get_by_role("button", name="背景と画角を保存").click()
         expect(host.get_by_role("status")).to_contain_text("背景と画角を保存しました")
         self.navigate("ホーム")
@@ -2150,8 +2157,14 @@ class BrowserTests(unittest.TestCase):
                 [f"{mode}-{view}", old_width] for mode in ("game", "real") for view in sizes
             ])
             self.assertEqual(width(page.get_by_alt_text("ゲームアバター 正面", exact=True)), 31)
+            expect(self.action("mode", page=page)).to_have_count(0)
+            self.navigate("設定", page=page)
+            page.locator('[data-detail="legacy-avatar"] summary').click()
             self.action("mode", page=page).click()
+            self.navigate("ホーム", page=page)
             self.assertEqual(width(page.get_by_alt_text("リアルアバター 正面", exact=True)), 31)
+            self.navigate("設定", page=page)
+            page.locator('[data-detail="legacy-avatar"] summary').click()
             self.action("mode", page=page).click()
             self.navigate("身体とアバター", page=page)
             panel = page.locator("#studio-host")
@@ -2411,6 +2424,12 @@ class BrowserTests(unittest.TestCase):
         outfit = host.locator("article").filter(has=self.page.get_by_role("heading", name="ダミー衣装（自分）", exact=True))
         outfit.get_by_role("button", name="30 PTで購入").click()
         expect(self.page.locator("#balance")).to_have_text("70 PT")
+        outfit.get_by_role("button", name="試着する").click()
+        expect(host.locator(".wardrobe-preview figcaption")).to_contain_text("試着中")
+        expect(outfit.get_by_text("着用中")).to_have_count(0)
+        outfit.get_by_role("button", name="お気に入り登録").click()
+        host.get_by_label("衣装の表示").select_option("favorite")
+        expect(outfit).to_be_visible()
         outfit.get_by_role("button", name="着用する").click()
         expect(outfit.get_by_text("着用中")).to_be_visible()
         host.get_by_label("ホームの視点").select_option("side")
@@ -2460,6 +2479,41 @@ class BrowserTests(unittest.TestCase):
         host = self.guild()
         expect(host.get_by_text("装備 なし", exact=True)).to_be_visible()
         expect(host.get_by_role("heading", name="風の遺跡", exact=True)).to_have_count(0)
+
+    def test_rc7_home_avatar_touch_turn_and_presentation_preferences(self):
+        self.page.set_viewport_size({"width": 375, "height": 667})
+        stage = self.page.locator(".home-stage")
+        target = stage.get_by_role("button", name="主人公に声をかける")
+        expect(target).to_be_visible()
+        before = self.save()
+        caption = stage.locator(".reaction-caption")
+        original = caption.inner_text()
+        target.press("Enter")
+        expect(caption).not_to_have_text(original)
+        tapped = caption.inner_text()
+        target.press("Enter")
+        expect(caption).to_have_text(tapped)
+        expect(stage.get_by_alt_text("ゲームアバター 正面", exact=True)).to_be_visible()
+        self.page.get_by_role("button", name="右へ向く").click()
+        side = stage.get_by_alt_text("ゲームアバター 側面", exact=True)
+        expect(side).to_be_visible()
+        self.assertTrue(side.evaluate("img => img.decode().then(() => img.naturalWidth > 0)"))
+        target.evaluate("""el => {
+          for (const [type, x] of [['pointerdown', 120], ['pointerup', 55]]) {
+            el.dispatchEvent(new PointerEvent(type, {isPrimary: true, pointerId: 1, button: 0, clientX: x, clientY: 50}));
+          }
+        }""")
+        expect(stage.get_by_alt_text("ゲームアバター 背面", exact=True)).to_be_visible()
+        target.evaluate("""el => el.dispatchEvent(new PointerEvent('pointerdown',
+          {isPrimary: true, pointerId: 1, button: 0, clientX: 100, clientY: 50}))""")
+        expect(self.page.locator("#home-scene-settings")).to_have_attribute("open", "")
+        self.assertEqual(self.save(), before)
+        self.navigate("設定")
+        self.page.get_by_label("ホームの台詞").uncheck()
+        self.page.reload()
+        self.navigate("ホーム")
+        expect(stage.locator(".reaction-caption")).to_be_empty()
+        self.assertEqual(self.save(), before)
 
     def test_rc6_reactions_and_presentation_settings_do_not_award_progress(self):
         self.start()

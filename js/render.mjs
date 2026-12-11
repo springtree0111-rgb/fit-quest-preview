@@ -31,7 +31,7 @@ function home(state) {
         <div class="hero-rank"><span>身体の成長</span><strong>Lv. ${growth.level}</strong>
           <progress aria-label="最も成長した部位の進捗" max="${upper ? upper - lower : 1}" value="${upper ? xp - lower : 1}"></progress>
         </div>
-        <div class="stage-caption"><h2>${privacy ? 'トレーニング' : state.mode === 'game' ? 'ゲーム型アバター' : '現実型アバター'}</h2></div>
+        <div class="stage-caption"><h2>${privacy ? 'トレーニング' : 'ホーム'}</h2></div>
         ${privacy ? '' : '<div class="avatar" aria-hidden="true"></div>'}
       </div>
     </section>
@@ -50,9 +50,13 @@ function home(state) {
       <div id="operations-dashboard"></div>
       ${button('クエストを確認', 'go', 'クエスト')}
       </section>
-      ${privacy ? '' : `<section class="home-display"><h2>アバターとシーン</h2>
-        ${button('現実型 / ゲーム型', 'mode')}${button('身体とアバター', 'go', '身体とアバター')}
-        <div id="content-host" hidden></div></section>`}
+      ${privacy ? '' : `<section class="home-display">
+        ${button('着せ替え', 'openWardrobe', '', 'home-wardrobe-link')}
+        <details data-detail="scene-settings" id="home-scene-settings"><summary>シーン設定</summary>
+          <div class="home-scene-actions">${button('身体とアバター', 'go', '身体とアバター')}
+          ${button('背景変更', 'openWardrobe', 'background')}</div>
+          <div id="content-host" hidden></div>
+        </details></section>`}
     </div></div>`;
 }
 
@@ -289,6 +293,9 @@ function settings(state, backTo) {
       ${button('試聴', 'voiceSample')}${button('試聴を停止', 'stopPreview')}${button('速度を保存', 'voiceRate')}
       <label class="field"><input id="voice-cue-tones" type="checkbox">音声オフ時にガイドの補助音を鳴らす</label>
       <small>VOICEVOX:玄野武宏 (CV:ガロ)</small></div></section>` : ''}
+    ${state && !socialOf(state).privacy ? `<details data-detail="legacy-avatar"><summary>以前のアバター画像</summary>
+      <p>保存済みの画像の表示元を切り替えます。成長履歴にもアクセスできます。</p>
+      ${button('以前の画像セットに切り替える', 'mode')}</details>` : ''}
     ${state ? `<section id="game-presentation"><h3>ゲームの音と演出</h3>
       <label class="field">効果音<select name="effects">${soundLevels()}</select></label>
       <label class="field">BGM<select name="music">${soundLevels()}</select></label>
@@ -296,6 +303,9 @@ function settings(state, backTo) {
         <option value="still">オフ</option></select></label>
       <label class="field">戦闘演出の速度<select name="battle"><option value="normal">通常</option>
         <option value="fast">高速</option><option value="instant">即時表示</option></select></label>
+      <label class="field"><input type="checkbox" name="reactions">ホームのリアクション</label>
+      <label class="field"><input type="checkbox" name="idle">ホームの待機演出</label>
+      <label class="field"><input type="checkbox" name="dialogue">ホームの台詞</label>
       <small>この端末の設定です。効果音・BGMは初期状態でオフです。</small></section>` : ''}
     <section><h3>一般設定</h3>
     ${state ? button(socialOf(state).privacy ? 'プライバシーモードを解除' : 'プライバシーモードを有効にする', 'privacy') : ''}

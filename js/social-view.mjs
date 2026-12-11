@@ -1,4 +1,4 @@
-import { chooseReaction, motionAllowed, playEffect, sceneReveal } from './experience.mjs';
+import { chooseReaction, homeEffects, motionAllowed, playEffect, sceneReveal } from './experience.mjs';
 import { dialogueArtContext } from './character-art.mjs';
 import { gameDay } from './game-clock.mjs';
 import { positionImage } from './avatar-visual.mjs';
@@ -27,11 +27,11 @@ export const publicContent = (entries, entry, state) => {
 
 const reactions = new Map();
 
-export function mountTouchReaction(picture, caption, entries, character, player, paint) {
+export function mountTouchReaction(picture, caption, entries, character, player, paint, home = false) {
   const label = character.name + 'に声をかける';
   const trigger = button(picture, label, () => {
     const state = player();
-    if (!publicContent(entries, character, state)) return;
+    if (!publicContent(entries, character, state) || home && !homeEffects().reactions) return;
     const date = gameDay();
     const now = performance.now();
     let history = reactions.get(character.id);
@@ -43,11 +43,11 @@ export function mountTouchReaction(picture, caption, entries, character, player,
     history.last = now;
     const line = chooseReaction(entries, state, character.id, history.seen, date);
     if (!line) {
-      caption.textContent = '続きは交流で話せます。';
+      if (!home || homeEffects().dialogue) caption.textContent = '続きは交流で話せます。';
       return;
     }
     history.seen.add(line.id);
-    caption.textContent = line.data.text;
+    if (!home || homeEffects().dialogue) caption.textContent = line.data.text;
     paint(line);
     if (motionAllowed() && !commerceOf(state).settings.simple) {
       picture.querySelector('img')?.animate?.([{ opacity: .8 }, { opacity: 1 }], { duration: 280 });
@@ -59,7 +59,7 @@ export function mountTouchReaction(picture, caption, entries, character, player,
 
 export function mountHomeSocial(host, library, player, save, refresh) {
   const media = createMedia(library);
-  const modes = ['自分のアバター', 'パートナー', 'ツーショット', 'イベントイラスト'];
+  const modes = ['主人公アバター', 'パートナー', 'ツーショット', 'イベントイラスト'];
   const { entries } = library;
   const area = node('div', undefined, host);
   function draw() {
@@ -83,6 +83,7 @@ export function mountHomeSocial(host, library, player, save, refresh) {
         const picture = node('div', undefined, stage ?? area);
         picture.className = 'home-social-picture avatar-figure';
         function paint(line) {
+          if (line && Object.hasOwn(picture.dataset, 'fixedArt')) return;
           picture.querySelector('img')?.remove();
           const style = line?.data ?? {};
           const context = line ? dialogueArtContext(style.contexts?.[0]) : 'home';
@@ -93,9 +94,9 @@ export function mountHomeSocial(host, library, player, save, refresh) {
         }
         paint();
         if (p.home === 'pair') stage?.classList.add('stage-pair');
-        const greeting = node('p', home?.greeting ?? '', caption ?? area);
+        const greeting = node('p', homeEffects().dialogue ? home?.greeting ?? '' : '', caption ?? area);
         greeting.className = 'reaction-caption';
-        mountTouchReaction(picture, greeting, entries, partner, player, paint);
+        mountTouchReaction(picture, greeting, entries, partner, player, paint, true);
       } else node('p', 'パートナーを選択すると表示できます。', area);
     }
     if (p.home === 'illustration') {

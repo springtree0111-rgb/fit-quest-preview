@@ -481,12 +481,6 @@ button, input:not([type=checkbox],[type=radio],[type=range]), select { min-heigh
 .settings-page > section h3 { margin-top: 0; }
 
 .home-layout .hero { position: relative; }
-.home-layout .hero:has(.avatar-angle-grid[hidden]) .avatar-angle-controls {
-  position: absolute; bottom: .4rem; right: .4rem; z-index: 3; margin: 0;
-}
-.home-layout .hero:has(.avatar-angle-grid[hidden]) .avatar-angle-controls button {
-  padding-inline: .5rem; font-size: .78rem; background: #111827f5; border-color: #c3a877;
-}
 .guild .rpg-encounter .battle-avatar, .guild .rpg-encounter .battle-enemy {
   z-index: 1; width: min(42%, 11rem); margin: 0; object-fit: contain; object-position: bottom;
 }
@@ -805,6 +799,9 @@ button, input:not([type=checkbox],[type=radio],[type=range]), select { min-heigh
 
 .home-layout .hero .home-avatar-dock .avatar-angle-controls { position: static; margin: 0; }
 .home-avatar-dock .avatar-angle-grid { width: 100%; }
+@media (max-width: 420px) {
+  .home-avatar-dock button { padding-inline: .35rem; font-size: .77rem; }
+}
 #studio-host > [role="status"]:empty { display: none; }
 
 #studio-host .wardrobe-scene img.wardrobe-layer { position: absolute; inset: 0; }

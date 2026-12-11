@@ -205,6 +205,7 @@ function projectedPlayer() {
   return projected;
 }
 
+let homeBestDay;
 function show(preserveDetails = false) {
   unmountReceipt?.();
   unmountReceipt = undefined;
@@ -405,13 +406,13 @@ function show(preserveDetails = false) {
           presentation(entry, player()) === 'full' && playable(entry, player()));
         if (message) host.textContent = message.data.text;
         host.hidden = false;
-        const socialCleanup = mountHomeSocial(host, contentLibrary, player, saveContent, show);
+        const socialCleanup = mountHomeSocial(host, contentLibrary, player, saveContent, () => show(true));
         unmountContent = socialCleanup;
         const studio = await homeStudio;
         if (revision !== viewRevision) return;
         if (studio) {
           questStudio = studio;
-          const avatarCleanup = mountAvatarHome(document.querySelector('.hero'), studio, player(), contentLibrary);
+          const avatarCleanup = mountAvatarHome(document.querySelector('.hero'), studio, player(), contentLibrary, homeBestDay === gameDay());
           unmountContent = () => { socialCleanup(); avatarCleanup(); };
         }
       }
@@ -530,7 +531,7 @@ async function update(action, id) {
       return;
     case 'openWardrobe':
       if (socialOf(state).privacy) return;
-      studioPanel = '着せ替え';
+      studioPanel = id === 'background' ? '背景変更' : '着せ替え';
       returnScreen = tab;
       lastScreen = tab;
       tab = '身体とアバター';
@@ -784,7 +785,10 @@ async function update(action, id) {
         prizes: gainedIds(after.commerce?.acquired, state.commerce?.acquired),
         dialogue: after.social?.lastEvent?.dialogue !== state.social?.lastEvent?.dialogue ? after.social?.lastEvent?.dialogue : undefined,
       };
-      if (workoutReceipt.best) notify('自己ベストを更新しました。今日の記録を保存しました。');
+      if (workoutReceipt.best) {
+        homeBestDay = row.rpgDate;
+        notify('自己ベストを更新しました。今日の記録を保存しました。');
+      }
       guide.stop();
       tab = 'コレクション';
       break;

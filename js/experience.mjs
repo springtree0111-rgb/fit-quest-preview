@@ -4,12 +4,12 @@ import { gameDay } from './game-clock.mjs';
 import { socialOf } from './social-state.mjs';
 
 const key = 'fitquest-preview:presentation';
-const defaults = { effects: 0, music: 0, motion: 'auto', battle: 'normal' };
+const defaults = { effects: 0, music: 0, motion: 'auto', battle: 'normal', reactions: true, idle: true, dialogue: true };
 const levels = new Set([0, 25, 50, 75, 100]);
 const options = { motion: ['auto', 'still'], battle: ['normal', 'fast', 'instant'] };
 const scores = {
   tap: [392], travel: [294, 392], finish: [330, 440, 523], level: [392, 523, 659, 784],
-  bond: [440, 554, 659], chest: [294, 440, 587], reward: [523, 659, 784],
+  bond: [440, 554, 659], outfit: [392, 587], chest: [294, 440, 587], reward: [523, 659, 784],
   encounter: [247, 294], skill: [330, 494], victory: [330, 392, 523, 659], quest: [392, 494, 587],
 };
 let settings;
@@ -19,6 +19,7 @@ settings = {
   music: levels.has(settings?.music) ? settings.music : defaults.music,
   motion: options.motion.includes(settings?.motion) ? settings.motion : defaults.motion,
   battle: options.battle.includes(settings?.battle) ? settings.battle : defaults.battle,
+  reactions: settings?.reactions !== false, idle: settings?.idle !== false, dialogue: settings?.dialogue !== false,
 };
 
 let context;
@@ -110,11 +111,13 @@ export function initPresentation(quiet) {
 }
 
 export function mountPresentation(host) {
-  for (const field of host.querySelectorAll('select')) {
+  for (const field of host.querySelectorAll('select, input[type=checkbox]')) {
     const name = field.name;
-    field.value = String(settings[name]);
+    if (field.type === 'checkbox') field.checked = settings[name];
+    else field.value = String(settings[name]);
     field.onchange = event => {
-      settings[name] = name === 'effects' || name === 'music' ? Number(event.target.value) : event.target.value;
+      settings[name] = field.type === 'checkbox' ? field.checked :
+        name === 'effects' || name === 'music' ? Number(event.target.value) : event.target.value;
       try { localStorage.setItem(key, JSON.stringify(settings)); } catch {}
       stopSound();
       if (!suppressed()) unlocked();
@@ -128,6 +131,7 @@ export function mountPresentation(host) {
 }
 
 export const gameVolume = kind => settings[kind] / 100;
+export const homeEffects = () => ({ reactions: settings.reactions, idle: settings.idle, dialogue: settings.dialogue });
 
 export function useSceneMusic(active) {
   if (sceneMusic === active) return;

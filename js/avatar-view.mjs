@@ -1,10 +1,11 @@
+import { playEffect } from './experience.mjs';
 import { officialAvatar } from './official-avatar.mjs';
 import { avatarSprites as images } from './avatar-sprites.mjs';
 import { assetEditor } from './avatar-image-editor.mjs';
 import { cutoutAsset, defaultPlacement, extraAsset, placementFor, positionImage, saveCutout, validPlacement, writableVisuals } from './avatar-visual.mjs';
 import { playable } from './content-game.mjs';
 import { publicContent } from './social-view.mjs';
-import { commerceOf } from './commerce-state.mjs';
+import { commerce, commerceOf } from './commerce-state.mjs';
 import { applyBase, baseAsset, faceKeys, restoreBase } from './avatar-base.mjs';
 import { buildBasePackage, readBasePackage } from './avatar-base-files.mjs';
 import { dayStart } from './game-clock.mjs';
@@ -17,6 +18,8 @@ import { clearUnused } from './avatar-store.mjs';
 import { choose, comparison, filePicker, input, measurementsPanel, photosPanel, readingDetails } from './body-view.mjs';
 import { button, createMedia, field, jsonDownload, node } from './content-view.mjs';
 import { canMeet } from './social.mjs';
+import { mountProtagonist } from './home-presence.mjs';
+import { festivalPhase } from './operations.mjs';
 import { socialOf, writableSocial } from './social-state.mjs';
 import { availableGarments, dress, garmentImage, homeGarmentImage, ownedGarment, purchaseGarment, wearingForHome } from './wardrobe.mjs';
 
@@ -99,7 +102,7 @@ export function mountHomePreview(host, studio, state) {
   image.src = officialAvatar(view, true);
 }
 
-export function mountAvatarHome(host, studio, state, library) {
+export function mountAvatarHome(host, studio, state, library, best = false) {
   if (!host || socialOf(state).privacy) return () => {};
   const media = createMedia(library);
   const painter = images(() => studio);
@@ -107,6 +110,8 @@ export function mountAvatarHome(host, studio, state, library) {
   stage.querySelector('.home-preview')?.remove();
   host.dataset.sceneTheme = commerceOf(state).settings.theme;
   const selected = socialOf(state).home;
+  const warnings = node('div', undefined, host);
+  warnings.className = 'home-avatar-warnings';
   const allow = item => publicContent(library.entries, item, state);
   const place = (image, key) => positionImage(image, studio.visuals?.placement['image-' + key] ?? placementFor(studio, selected));
   const background = extraAsset(studio, 'background');
@@ -127,66 +132,138 @@ export function mountAvatarHome(host, studio, state, library) {
   const outfit = library.entries.find(entry => entry.id === wearingForHome(studio, state, selected) &&
     entry.enabled && !entry.deleted && ownedGarment(entry, state));
   const combination = garmentImage(outfit, studio.style);
-
-  function ownPicture() {
-    const { view } = studio.style;
-    const mode = state.mode;
-    const { asset, styleFallback } = displayedImage(studio, mode, view, true);
-    const variant = homeVariant(studio);
+  let clearPresence;
+  const viewAtStart = studio.style.view;
+  let direction = viewAtStart;
+  const level = Math.max(...Object.values(levelsFor(state, studio.thresholds ?? undefined)));
+  function appearance(view) {
+    const style = { ...studio.style, view };
+    const { asset, styleFallback } = displayedImage(studio, state.mode, view, true);
+    const variant = studio.visuals?.variant === 'base' ? baseAsset(studio, view) :
+      view === viewAtStart ? homeVariant(studio) : undefined;
     const official = studio.visuals?.variant === 'official';
     const id = official ? undefined : variant || asset;
-    const tailored = mode === 'game' && !studio.visuals?.variant && outfit?.data.wardrobe?.gameBase &&
-      approvedGarmentAsset(studio, view, outfit.id);
-    const level = Math.max(...Object.values(levelsFor(state, studio.thresholds ?? undefined)));
-    const shown = homeGarmentImage(outfit, studio.style, { mode, customImage: id, level });
-    const compatible = outfit?.data.wardrobe?.gameBase || !official;
-    const figure = node('div', undefined, stage);
-    figure.className = 'avatar-figure home-own-picture';
+    const tailored = state.mode === 'game' && !studio.visuals?.variant && outfit?.data.wardrobe?.gameBase &&
+      approvedGarmentAsset(studio, view, outfit.id, style);
+    const shown = selected === 'avatar' && (outfit?.data.wardrobe?.gameBase || !official) ?
+      homeGarmentImage(outfit, style, { mode: state.mode, customImage: id, level }) : undefined;
+    return { id, variant, official, tailored, shown, styleFallback };
+  }
+  const original = appearance(viewAtStart);
+  const available = ['front', 'side', 'back'].filter(view => {
+    if (view === viewAtStart) return true;
+    if (studio.visuals?.variant && !['official', 'base'].includes(studio.visuals.variant)) return false;
+    const next = appearance(view);
+    if (Boolean(original.tailored) !== Boolean(next.tailored) || original.shown?.method !== next.shown?.method) return false;
+    if (next.shown?.method === 'full' && !original.tailored) return true;
+    const source = (variant, key) => studio.images.findLast(image =>
+      image.asset === (variant.tailored || variant.id) && image.mode === state.mode && image.view === key);
+    const from = source(original, viewAtStart);
+    const to = source(next, view);
+    if (from || to) return Boolean(from && to && from.design === to.design && from.outfit === to.outfit &&
+      from.pose === to.pose && from.expression === to.expression && from.background === to.background &&
+      muscles.every(part => to.levels[part] === from.levels[part] && (to.xp?.[part] ?? null) === (from.xp?.[part] ?? null)));
+    return (!original.id && !next.id) || Boolean(studio.base &&
+      original.id === studio.base.assets[viewAtStart] && next.id === studio.base.assets[view]);
+  });
+
+  function ownPicture(figure, view = viewAtStart) {
+    const mode = state.mode;
+    const { id, variant, official, tailored, shown, styleFallback } = appearance(view);
+    const initial = !figure;
+    if (!figure) {
+      figure = node('div', undefined, stage);
+      figure.className = 'avatar-figure home-own-picture';
+    }
+    const currentImages = [...figure.querySelectorAll('img:not([data-retiring])')];
     stage.querySelector('.avatar')?.remove();
-    const clothing = compatible && selected === 'avatar' && shown?.method === 'full' && media.show(figure, shown.asset, allow);
-    place(clothing || painter.paint(figure, tailored || id, modes[mode] + 'アバター ' + views[view], view, true),
-      clothing ? shown.asset : tailored || id || view);
-    if (compatible && selected === 'avatar' && shown?.method === 'layer') {
+    const clothing = shown?.method === 'full' && media.show(figure, shown.asset, allow);
+    const body = clothing || painter.paint(figure, tailored || id, modes[mode] + 'アバター ' + views[view], view, true);
+    if (body && (clothing || tailored)) body.dataset.homeOutfit = '';
+    place(body, clothing ? shown.asset : tailored || id || view);
+    if (shown?.method === 'layer') {
       const layer = media.show(figure, shown.asset, allow);
       place(layer, id ?? view);
-      layer?.classList.add('avatar-layer');
+      if (layer) { layer.classList.add('avatar-layer'); layer.dataset.homeOutfit = ''; }
     }
-    if (selected !== 'avatar') return;
+    if (currentImages.length) {
+      const replacements = [...figure.querySelectorAll('img')].filter(image => !currentImages.includes(image) && !image.hasAttribute('data-retiring'));
+      for (const image of currentImages) image.dataset.retiring = '';
+      void Promise.allSettled(replacements.map(image => image.decode())).then(() => {
+        for (const old of currentImages) old.remove();
+      });
+    }
+    if (selected !== 'avatar' || !initial) return figure;
     if (studio.visuals?.variant && !official && !variant) node('small', 'この視点に登録済みの差分はありません。', host);
     if (!official && !variant && styleFallback) node('small', '選択したポーズ・表情・背景の画像がないため、同じ視点の最新画像を表示しています。', host);
     if (outfit?.data.wardrobe?.gameBase) {
       const stateLabel = tailored || clothing ? '着用中' : 'プレビューのみ · ホームは身体画像を表示中';
-      node('small', outfit.name + ' · ' + stateLabel, host);
-    } else if (outfit && !combination) node('small', '選択した衣装の対応画像はありません。', host);
+      node('small', outfit.name + ' · ' + stateLabel, warnings);
+    } else if (outfit && !combination) node('small', '選択した衣装の対応画像はありません。', warnings);
     if (mode === 'game' && shown?.level !== undefined && level > shown.level) {
       node('small', '衣装画像の更新が可能です。現在の画像を表示しています。', host);
     }
     if (mode === 'game' && updateStatus(studio, state, view).due) node('p', '週間アバター更新を作成できます。', host);
+    return figure;
   }
 
   if (selected === 'avatar') {
-    ownPicture();
-    bodyAngles(host, [stage], painter, studio, state.mode, studio.style.view);
+    const figure = ownPicture();
+    const caption = node('p', '', stage.querySelector('.stage-caption'));
+    caption.className = 'reaction-caption';
+    caption.setAttribute('aria-live', 'polite');
+    const trigger = node('button', '', figure);
+    trigger.type = 'button';
+    trigger.className = 'home-protagonist-touch';
+    trigger.setAttribute('aria-label', '主人公に声をかける');
+    const dock = node('div', undefined, host);
+    dock.className = 'home-avatar-dock';
+    const display = node('span', views[direction], dock);
+    display.setAttribute('aria-live', 'polite');
+    const settings = host.closest('.home-layout').querySelector('#home-scene-settings');
+    const openSettings = () => { settings.open = true; settings.querySelector('summary').focus(); };
+    const turn = delta => {
+      if (available.length < 2) return;
+      direction = available[(available.indexOf(direction) + delta + available.length) % available.length];
+      ownPicture(figure, direction);
+      display.textContent = views[direction];
+    };
+    button(dock, '左へ向く', () => turn(-1)).disabled = available.length < 2;
+    button(dock, '右へ向く', () => turn(1)).disabled = available.length < 2;
+    button(dock, 'アバター設定', openSettings);
+    bodyAngles(dock, [stage], painter, studio, state.mode, studio.style.view);
+    const festival = library.entries.some(entry => entry.type === 'festival' && publicContent(library.entries, entry, state) &&
+      festivalPhase(entry, state) === 'active');
+    const actualOutfit = figure.querySelector('img[data-home-outfit]') ? outfit?.id : undefined;
+    clearPresence = mountProtagonist({ figure, caption, menu: openSettings, turn, state, outfit: actualOutfit, best, festival });
   }
   else if (selected === 'partner' || selected === 'pair') {
     const partner = stage.querySelector('.home-social-picture');
     if (partner) {
       const id = extraAsset(studio, selected);
       if (id && Object.hasOwn(studio.assets, id)) {
-        partner.replaceChildren();
+        partner.querySelectorAll('img').forEach(image => image.remove());
+        partner.dataset.fixedArt = '';
         place(painter.paint(partner, id, selected === 'pair' ? 'ツーショット画像' : 'パートナー全身画像'), id);
         if (selected === 'pair') stage.classList.remove('stage-pair');
       } else {
         if (combination?.method === 'full') {
           const image = media.show(partner, combination.asset, allow);
-          if (image) { partner.replaceChildren(image); place(image, combination.asset); }
+          if (image) {
+            for (const old of partner.querySelectorAll('img')) if (old !== image) old.remove();
+            partner.dataset.fixedArt = '';
+            place(image, combination.asset);
+          }
         } else if (studio.visuals?.placement[selected]) {
           place(partner.querySelector('img'), selected);
         }
-        if (combination?.method === 'layer') place(media.show(partner, combination.asset, allow), selected);
+        if (combination?.method === 'layer') {
+          const layer = media.show(partner, combination.asset, allow);
+          if (layer) { partner.dataset.fixedArt = ''; place(layer, selected); }
+        }
         if (selected === 'pair') ownPicture();
       }
-      if (outfit && !combination) node('small', '選択した衣装の対応画像はありません。', host);
+      if (outfit && !combination) node('small', '選択した衣装の対応画像はありません。', warnings);
     }
   } else if (selected === 'illustration') {
     const id = extraAsset(studio, 'illustration');
@@ -200,14 +277,17 @@ export function mountAvatarHome(host, studio, state, library) {
       place(painter.paint(figure, id, '端末内のイベントイラスト'), id);
     } else if (studio.visuals?.placement.illustration) place(figure?.querySelector('img'), selected);
   }
-  return () => { painter.clear(); media.clear(); };
+  return () => { clearPresence?.(); painter.clear(); media.clear(); };
 }
 
 export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onChange = () => {}, initialPanel = '成長・画像更新') {
   let studio;
   let busy = false;
   let disposed = false;
-  let tab = initialPanel;
+  let tab = initialPanel === '背景変更' ? '着せ替え' : initialPanel;
+  let openBackdrop = initialPanel === '背景変更';
+  const directlyOpened = initialPanel === '着せ替え' || openBackdrop;
+  let wardrobeFilter = '';
   let mode = getPlayer().mode;
   let view = 'front';
   let simDate = todayKey();
@@ -226,6 +306,10 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
   const media = createMedia(library);
   const tabs = node('div', undefined, host);
   tabs.className = 'studio-tabs';
+  if (directlyOpened) {
+    tabs.hidden = true;
+    host.closest('section').querySelector('h2').textContent = '着せ替え';
+  }
   const status = node('p', '読み込み中…', host);
   status.setAttribute('role', 'status');
   const panel = node('div', undefined, host);
@@ -561,18 +645,22 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
   }
 
   function wardrobe() {
-    node('h3', '着せ替え', panel);
+    if (!directlyOpened) node('h3', '着せ替え', panel);
     const state = getPlayer();
     const characters = library.entries.filter(entry => entry.type === 'character' && canMeet(library.entries, entry, state));
     const subject = choose(panel, '衣装の対象', [['self', '自分のアバター'], ...characters.flatMap(entry =>
       [[entry.id, entry.name], ['pair-' + entry.id, entry.name + 'とのペア']])], studio.style.subject);
     if (!subject.value) subject.value = 'self';
     const angle = choose(panel, 'ホームの視点', angles, studio.style.view);
-    const pose = input(panel, 'ポーズ', studio.style.pose);
-    const expression = input(panel, '表情', studio.style.expression);
-    const background = input(panel, '背景', studio.style.background);
+    const appearance = node('details', undefined, panel);
+    node('summary', 'ポーズ・表情の詳細設定', appearance);
+    const pose = input(appearance, 'ポーズ', studio.style.pose);
+    const expression = input(appearance, '表情', studio.style.expression);
+    const background = input(appearance, '背景', studio.style.background);
     const detail = node('details', undefined, panel);
     node('summary', '背景・画角・位置', detail);
+    detail.open = openBackdrop;
+    openBackdrop = false;
     const backdrop = choose(detail, 'ホーム背景', [['', 'テーマの背景'],
       ...(extraAsset(studio, 'background') ? [['local-image', '端末内の背景']] : []),
       ...homeBackgrounds(library.entries, state).map(item => [item.id, item.name])], studio.visuals?.backdrop ?? '');
@@ -599,6 +687,35 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
         visuals.variant = variant.value || null;
       }, '背景と画角を保存しました。');
     }));
+    const preview = node('figure', undefined, panel);
+    preview.className = 'wardrobe-preview';
+    const scene = node('div', undefined, preview);
+    scene.className = 'wardrobe-scene';
+    const previewStatus = node('figcaption', '', preview);
+    previewStatus.setAttribute('aria-live', 'polite');
+    let trying;
+    const filter = choose(panel, '衣装の表示', [['', 'すべて'], ['owned', '所持済み'], ['favorite', 'お気に入り']], wardrobeFilter);
+    function previewOutfit() {
+      scene.replaceChildren();
+      const paper = backdrop.value === 'local-image' ? painter.paint(scene, extraAsset(studio, 'background'), '') :
+        media.show(scene, backdrop.value || 'official-background-' + (state.mode === 'game' ? 'guild' : 'gym'),
+          entry => publicContent(library.entries, entry, state));
+      paper?.classList.add('wardrobe-backdrop');
+      const style = { view: angle.value, pose: pose.value, expression: expression.value, background: background.value };
+      const entry = trying ?? library.entries.find(item => item.id === studio.wardrobe[subject.value] && ownedGarment(item, state));
+      const self = subject.value === 'self';
+      const combination = garmentImage(entry, style);
+      const tailored = self && state.mode === 'game' && !studio.visuals?.variant && approvedGarmentAsset(studio, style.view, entry?.id, style);
+      const canLayer = self && combination?.method === 'layer';
+      if (canLayer) painter.body(scene, state.mode, style.view, '現在のアバター');
+      const image = tailored ? painter.paint(scene, tailored, entry.name) :
+        media.show(scene, combination?.asset, item => publicContent(library.entries, item, state));
+      if (canLayer) image?.classList.add('wardrobe-layer');
+      if (!image && !canLayer && self) painter.body(scene, state.mode, style.view, '現在のアバター');
+      previewStatus.textContent = trying ? trying.name + (image ? ' · 試着中' : ' · この条件の画像はありません') :
+        '衣装を選ぶと試着できます。背景の変更もここで確認できます。';
+    }
+    backdrop.addEventListener('change', previewOutfit);
     const list = node('div', undefined, panel);
     list.className = 'wardrobe-items';
     function saveStyle() {
@@ -609,16 +726,26 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
     button(panel, '表示設定を保存', () => run(saveStyle));
     function draw() {
       media.clear();
+      previewOutfit();
       list.replaceChildren();
       const garments = availableGarments(library.entries, state, subject.value, id => characters.some(entry => entry.id === id));
       if (studio.wardrobe[subject.value]) button(list, '衣装を外す', () => run(() => commit(draft => {
         delete draft.wardrobe[subject.value];
         if (subject.value === 'self') draft.style.outfit = null;
       }, '衣装を外しました。')));
-      for (const entry of garments) {
+      const favorites = commerceOf(state).favorites;
+      const filtered = garments.filter(entry => !filter.value || (filter.value === 'owned' ? ownedGarment(entry, state) : favorites.includes(entry.id)));
+      if (!filtered.length) node('p', '条件に当てはまる衣装はありません。', list);
+      for (const entry of filtered) {
         const card = node('article', undefined, list);
         node('h4', entry.name, card);
-        if (entry.data.wardrobe) node('p', entry.data.wardrobe.category, card);
+        if (entry.data.wardrobe?.category) node('p', entry.data.wardrobe.category, card);
+        const rarity = commerceOf(state).acquired[entry.id]?.rarity ?? entry.data.rarity;
+        if (rarity) {
+          const label = node('small', rarity, card);
+          label.className = 'rarity-' + rarity;
+        }
+        if (entry.data.wardrobe?.source) node('p', entry.data.wardrobe.source, card);
         const style = { view: angle.value, pose: pose.value, expression: expression.value, background: background.value };
         const combination = garmentImage(entry, style);
         const level = Math.max(...Object.values(levelsFor(state, studio.thresholds ?? undefined)));
@@ -634,9 +761,26 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
         else node('p', 'このポーズ・視点の対応画像はありません。', card);
         if (!fitting) node('p', 'プレビューのみ · この身体画像・視点に対応する衣装差分が必要です。', card);
         if (ownedGarment(entry, state)) {
+          button(card, '試着する', () => {
+            trying = entry;
+            previewOutfit();
+            preview.scrollIntoView({ block: 'nearest' });
+          });
+          button(card, favorites.includes(entry.id) ? 'お気に入り解除' : 'お気に入り登録', () => run(async () => {
+            if (await savePlayer(draft => {
+              const collection = commerce(draft).favorites;
+              const index = collection.indexOf(entry.id);
+              if (index === -1) collection.push(entry.id);
+              else collection.splice(index, 1);
+              return true;
+            })) render();
+          }));
           if (studio.wardrobe[subject.value] === entry.id) node('p', fitting ? '着用中' : '衣装選択済み · ホームには未適用', card);
-          else button(card, fitting ? '着用する' : 'プレビュー用に選ぶ', () => run(() => commit(draft =>
-            dress(draft, entry, getPlayer(), subject.value), fitting ? '衣装を変更しました。' : 'プレビュー用の衣装を選択しました。')));
+          else button(card, fitting ? '着用する' : 'プレビュー用に選ぶ', () => run(async () => {
+            await commit(draft => dress(draft, entry, getPlayer(), subject.value),
+              fitting ? '衣装を変更しました。' : 'プレビュー用の衣装を選択しました。');
+            if (fitting) playEffect('outfit');
+          }));
           if (!fitting && state.mode === 'game' && entry.data.wardrobe?.gameBase) {
             button(card, '成長画像用の衣装差分を依頼', () => run(() => commit(draft => {
               dress(draft, entry, getPlayer(), 'self');
@@ -648,6 +792,7 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
               mode = 'game';
               view = style.view;
               tab = '成長・画像更新';
+              tabs.hidden = false;
             }, '差分の依頼を保存しました。画像の取り込みと承認後にホームで使えます。')));
           }
         } else if (entry.data.wardrobe?.price !== undefined) {
@@ -659,7 +804,9 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
         }
       }
     }
-    for (const control of [subject, angle, pose, expression]) control.addEventListener('change', draw);
+    subject.addEventListener('change', () => { trying = undefined; draw(); });
+    filter.addEventListener('change', () => { wardrobeFilter = filter.value; draw(); });
+    for (const control of [angle, pose, expression]) control.addEventListener('change', draw);
     draw();
   }
 
@@ -772,7 +919,7 @@ export function mountStudio(host, repo, getPlayer, library, savePlayer, lab, onC
   run(async () => {
     studio = await repo.read();
     view = studio.style.view;
-    report(lab ? '検証データはページ移動後に破棄されます。' : BODY_CAPTION);
+    report(lab ? '検証データはページ移動後に破棄されます。' : directlyOpened ? '' : BODY_CAPTION);
     render();
   });
   return () => { disposed = true; clearEditors(); painter.clear(); media.clear(); };

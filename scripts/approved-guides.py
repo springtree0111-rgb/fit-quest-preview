@@ -93,7 +93,10 @@ def validate_record(root, record, file, catalog):
     require(record['muscles']['primary'] and
             g['muscles'] == record['muscles']['primary'] + record['muscles']['support'], 'Muscle list mismatch')
     require(tempo_valid(g['tempo']), 'Invalid tempo')
-    require(g['equipment'].strip() and g['quickWarning'].strip() and g['overview'] and g['quick'] and
+    require(g['overview'] and all(len(block) == 2 and block[0] in ('text', 'heading') and
+                                isinstance(block[1], str) and block[1].strip() for block in g['overview']),
+            'The overview must contain prose, not additional illustrations')
+    require(g['equipment'].strip() and g['quickWarning'].strip() and g['quick'] and
             all(item['title'].strip() and item['text'].strip() for item in g['quick']), 'Missing overview or quick guide')
     require(all(re.fullmatch(r'#[a-fA-F0-9]{6}', item['color']) and item['muscles'] and item['role'].strip()
                 for item in g['legend']), 'Invalid muscle legend')
@@ -153,7 +156,8 @@ def protect(root, base, records):
         if not path.endswith('.json'):
             continue
         require(Path(path) in records, f'Previously approved guide removed: {path}')
-        require(json_object(git(root, 'show', f'{base}:{path}')) == records[Path(path)],
+        published = json_object(git(root, 'show', f'{base}:{path}'))
+        require(json.dumps(published, sort_keys=True) == json.dumps(records[Path(path)], sort_keys=True),
                 f'Previously approved revision was modified: {path}; register a new version')
 
 
@@ -182,9 +186,14 @@ def registry(root, base=None):
         revisions = sorted(record['version'] for record in records.values() if record['exerciseId'] == exercise)
         require(revisions == list(range(1, len(revisions) + 1)), f'Non-consecutive guide revisions: {exercise}')
         ordered = sorted((record['version'], record) for record in records.values() if record['exerciseId'] == exercise)
-        for (_, prior), (_, current) in zip(ordered, ordered[1:]):
-            require(current['approvedOn'] >= prior['approvedOn'] and current['source']['sha256'] != prior['source']['sha256'],
-                    f'Missing new approval source for exercise {exercise} v{current["version"]}')
+        seen_sources = set()
+        previous_date = ''
+        for version, record in ordered:
+            fingerprint = record['source']['sha256']
+            require(record['approvedOn'] >= previous_date and fingerprint not in seen_sources,
+                    f'Missing new approval source for exercise {exercise} v{version}')
+            seen_sources.add(fingerprint)
+            previous_date = record['approvedOn']
     require(len({r['guide']['voice']['pack'] for r in active.values()}) == len(active), 'Duplicate active audio pack')
     protect(root, base, records)
     return active, records, files

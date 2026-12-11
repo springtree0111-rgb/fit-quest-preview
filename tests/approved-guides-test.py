@@ -42,6 +42,7 @@ class GuideRegistryTest(unittest.TestCase):
             lambda data: data['images'].update(start='0' * 64),
             lambda data: data['audio'].pop('finish'),
             lambda data: data['guide']['tabs'][0]['sections'][0]['blocks'].append(['poses']),
+            lambda data: data['guide']['overview'].append(['image', 'start']),
         ):
             with self.subTest(modify=modify):
                 data = deepcopy(self.record)

@@ -19,19 +19,6 @@
     </header>
     <p class="preview-banner">テスト環境 · 記録はテスト専用に保存されます</p>
     <div id="notice" class="notice" role="alert" hidden></div>
-    <span id="timerbar-anchor" hidden></span>
-    <div id="timerbar" hidden>
-      <progress id="guide-progress" aria-label="現在の動作の進捗" hidden></progress>
-      <span id="clock" role="timer" aria-label="ガイド・休憩タイマー">ガイド・休憩タイマー</span>
-      <button type="button" data-action="stop">停止</button>
-      <button type="button" data-action="rest" data-id="60">60秒</button>
-      <button type="button" data-action="rest" data-id="90">90秒</button>
-      <div class="guide-actions">
-        <button type="button" id="guide-pause" data-action="pauseGuide" hidden>一時停止</button>
-        <button type="button" id="guide-skip" data-action="skipGuide" hidden>準備説明をスキップ</button>
-        <button type="button" id="guide-sound" data-action="toggleGuideSound" aria-pressed="true">音声オン</button>
-      </div>
-    </div>
     <div id="offline-status" aria-live="polite"></div>
     <div id="view"></div>
   </main>
@@ -54,7 +41,16 @@
       <div class="guide-footer">
         <p id="guide-detail"></p>
         <p id="guide-audio-error" role="status"></p>
-        <div id="guide-controls-slot"></div>
+        <div id="timerbar">
+          <progress id="guide-progress" aria-label="現在の動作の進捗" hidden></progress>
+          <span id="clock" role="timer" aria-label="音声ガイドの進行">ガイド・休憩タイマー</span>
+          <button type="button" data-action="stop">ガイドを終了</button>
+          <div class="guide-actions">
+            <button type="button" id="guide-pause" data-action="pauseGuide" hidden>一時停止</button>
+            <button type="button" id="guide-skip" data-action="skipGuide" hidden>準備説明をスキップ</button>
+            <button type="button" id="guide-sound" data-action="toggleGuideSound" aria-pressed="true">音声オン</button>
+          </div>
+        </div>
       </div>
     </div>
   </dialog>

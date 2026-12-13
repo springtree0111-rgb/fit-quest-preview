@@ -83,13 +83,13 @@ export function createGuide(display, voice) {
         return;
       }
       const seconds = Math.max(0, Math.ceil((countdownLength - elapsed) / 1000));
+      frame(seconds ? '開始まで ' + seconds + ' 秒' : voiceLines.start, { kind: 'prepare',
+        instruction: seconds ? '開始まで' : voiceLines.start, seconds: seconds || '', elapsed: Math.min(elapsed, countdownLength),
+        duration: countdownLength });
       if (run.previous !== seconds) {
         run.previous = seconds;
         cue(seconds || 'start', seconds ? countdownLength - elapsed - (seconds - 1) * 1000 : totalCountdown - elapsed);
       }
-      frame(seconds ? '開始まで ' + seconds + ' 秒' : voiceLines.start, { kind: 'prepare',
-        instruction: seconds ? '開始まで' : voiceLines.start, seconds: seconds || '', elapsed: Math.min(elapsed, countdownLength),
-        duration: countdownLength });
       return;
     }
     if (stage === 'finish') {
@@ -117,14 +117,14 @@ export function createGuide(display, voice) {
     const remaining = run.ends[phase] - offset;
     const seconds = Math.ceil(remaining / 1000);
     const key = rep * run.ends.length + phase;
-    if (run.previous !== key) {
-      run.previous = key;
-      cue(run.cues[phase], remaining);
-    }
     const instruction = (run.approved?.lines ?? voiceLines)[run.cues[phase]];
     frame(rep + 1 + ' / ' + run.reps + ' レップ · ' + instruction + ' · 残り ' + seconds + ' 秒',
       { kind: ['effort', 'hold', 'return', 'hold'][phase], instruction, seconds, rep: rep + 1,
         elapsed: run.times[phase] - remaining, duration: run.times[phase] });
+    if (run.previous !== key) {
+      run.previous = key;
+      cue(run.cues[phase], remaining);
+    }
   }
 
   function transition(stage, duration = 0) {

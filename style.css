@@ -25,13 +25,11 @@ input[type=number]{width:85px}
  .danger{color:#ffb4b4}
 textarea{width:100%;background:#18212e;color:white;border:1px solid #52617a;border-radius:8px;padding:10px;font:inherit}
 summary{font-size:13px;color:#aab5c8;white-space:pre-wrap;cursor:pointer}
-#timerbar{position:sticky;top:0;z-index:2;background:#202735;padding:8px;border-radius:10px}
 section section{background:#1d2532}
 
 [hidden]{display:none!important}
 label.field{display:inline-flex;align-items:center;gap:6px;margin:4px}
 .notice{background:#362c32;padding:12px;border-radius:9px;overflow-wrap:anywhere}
-#timerbar{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
 dialog{max-width:calc(100% - 32px);background:#252d3b;color:inherit;border:1px solid #52617a;border-radius:16px}
 dialog::backdrop{background:#0009}
 .preview-banner{
@@ -112,7 +110,6 @@ main {
   padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
   min-height: 100dvh;
 }
-#timerbar { top: env(safe-area-inset-top, 0px); }
 nav {
   z-index: 5;
   padding: 5px max(2px, env(safe-area-inset-right, 0px)) calc(5px + env(safe-area-inset-bottom, 0px)) max(2px, env(safe-area-inset-left, 0px));
@@ -283,10 +280,8 @@ nav button.active { color: var(--signal); }
 .workout-tools { display: flex; flex-wrap: wrap; gap: .35rem; margin-block: .35rem; }
 .workout-tools button { margin: 0; padding: .3rem .5rem; font-size: .81rem; }
 .workout-exercise summary { padding-block: .3rem; }
-#timerbar { display: flex; align-items: center; padding: .45rem; gap: .3rem; border: 1px solid var(--line); box-shadow: 0 4px 12px #080d1980; }
+#timerbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3rem; }
 #timerbar button { margin: 0; padding: .35rem .45rem; min-width: 44px; font-size: .85rem; }
-#clock { flex: 1 1 min(100%, 6rem); font-size: .82rem; font-variant-numeric: tabular-nums; }
-#clock.is-counting { font-size: 1.05rem; font-weight: 700; color: var(--warm); }
 @media (max-width: 360px) {
   section { padding: .75rem; }
   .workout-exercise-head h3 { font-size: 1.07rem; }
@@ -352,8 +347,6 @@ main > header h1 { font-size: clamp(1rem, 4.4vw, 1.4rem); }
 .workout-exercise { scroll-margin-top: 11rem; }
 .guide-actions { display: flex; flex-wrap: wrap; gap: .3rem; }
 .guide-actions button[hidden] { display: none; }
-#timerbar[data-guiding] button[data-action="rest"] { display: none; }
-#timerbar[data-guiding] #clock { order: 1; flex-basis: 100%; max-width: 100%; }
 .cutout-canvas { display: block; width: 100%; height: auto; margin: .5rem 0; touch-action: none; }
 #app-update-info { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .35rem; }
 #app-update-info dd { margin: 0; overflow-wrap: anywhere; }
@@ -361,7 +354,6 @@ main > header h1 { font-size: clamp(1rem, 4.4vw, 1.4rem); }
 .recorded-sets h4 { margin: .25rem 0; }
 .recorded-sets details { margin: .15rem 0; }
 .recorded-sets .set-pending { font-size: .84rem; margin: .3rem 0; }
-#timerbar:not([data-show-rest]) button[data-action="rest"] { display: none; }
 .avatar-angle-controls { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; margin-block: .4rem; }
 .avatar-angle-controls > div:not([hidden]) { display: flex; flex-wrap: wrap; gap: .3rem; }
 .avatar-angle-controls button { margin: 0; }
@@ -675,7 +667,6 @@ button, input:not([type=checkbox],[type=radio],[type=range]), select { min-heigh
 .guide-footer { width: 100%; }
 .guide-footer p { margin: .18rem 0; font-size: .86rem; }
 #guide-audio-error { color: #ffd29f; }
-#workout-guide #timerbar { position: relative; top: auto; justify-content: center; background: transparent; border: 0; box-shadow: none; }
 #workout-guide #clock, #workout-guide #guide-progress {
   position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%);
 }
@@ -691,6 +682,11 @@ button, input:not([type=checkbox],[type=radio],[type=range]), select { min-heigh
 
 /* Approved exercise guides use the original 4:3 frames. */
 .approved-guide { min-width: 0; overflow-wrap: anywhere; }
+.workout-session .mobile-rest:not([hidden]) { display: grid; justify-items: center; gap: .2rem; padding: .35rem; background: #263448; border-radius: .6rem; }
+.workout-session .mobile-rest p { margin: 0; font-size: .83rem; }
+.workout-session .mobile-rest-clock { color: #ffe2a6; font-size: 1.25rem; }
+.workout-session .mobile-rest div { display: flex; gap: .3rem; flex-wrap: wrap; justify-content: center; }
+.workout-exercise[data-current]:has(.mobile-rest:not([hidden])) [data-action="rest"] { display: none; }
 .guide-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; margin-block: .7rem; }
 .guide-tabs button { width: 100%; min-height: 44px; padding-inline: .2rem; }
 .guide-tabs [aria-selected="true"] { border-color: var(--fit-gold); color: var(--fit-gold); }
@@ -817,7 +813,6 @@ button, input:not([type=checkbox],[type=radio],[type=range]), select { min-heigh
   :root:has(.workout-session) main > header { padding-block: .25rem; }
   :root:has(.workout-session) .preview-banner { padding-block: .08rem; margin-block: .15rem; }
   :root:has(.workout-session) #offline-status { margin-block: 0; }
-  :root:has(.workout-session) > body > main > #timerbar { display: none; }
   .workout-session .mobile-workout, .workout-session .mobile-poses { display: block; }
   .workout-session .workout-session-head, .workout-session .workout-exercise:not([data-current]),
   .workout-session #workout-end, .workout-session .workout-exercise .workout-form-preview,
@@ -866,10 +861,6 @@ button, input:not([type=checkbox],[type=radio],[type=range]), select { min-heigh
   .workout-session .workout-more { order: 6; font-size: .83rem; }
   .workout-session .workout-more ~ :is(.recorded-sets, .set-adjust, [data-detail^="more-"]) { order: 7; }
   .workout-session .mobile-session-end { margin: .4rem .5rem; font-size: .85rem; }
-  .workout-session .mobile-rest { display: grid; justify-items: center; gap: .2rem; padding: .35rem; background: #263448; border-radius: .6rem; }
-  .workout-session .mobile-rest p { margin: 0; font-size: .83rem; }
-  .workout-session .mobile-rest-clock { color: #ffe2a6; font-size: 1.25rem; }
-  .workout-session .mobile-rest div { display: flex; gap: .3rem; flex-wrap: wrap; justify-content: center; }
 }
 
 #workout-sheet .field:has(textarea) { display: grid; gap: .3rem; }
@@ -886,3 +877,18 @@ button, input:not([type=checkbox],[type=radio],[type=range]), select { min-heigh
   main[data-training-screen] { padding-top: max(.25rem, env(safe-area-inset-top, 0px)); }
   main[data-training-screen] > header { display: none; }
 }
+
+main[data-screen="form"] { padding-top: max(.25rem, env(safe-area-inset-top, 0px)); }
+main[data-screen="form"] > header { display: none; }
+.form-toolbar { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
+.form-toolbar button { flex: none; margin: 0; padding-inline: .55rem; }
+.form-toolbar h2 { flex: 1; margin: 0; font-size: clamp(1rem, 4vw, 1.23rem); overflow-wrap: anywhere; }
+.compact-form > .guide-tabs {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 2;
+  padding-block: .25rem; margin-block: .3rem; background: var(--fit-surface, #202735);
+}
+.compact-form > .guide-tabs button { margin: 0; font-size: clamp(.82rem, 3.5vw, 1rem); }
+.compact-form [role="tabpanel"] section:first-child { margin-top: 0; }
+.form-reference-dialog { width: min(44rem, calc(100% - 1rem)); max-height: 82dvh; overflow: auto; }
+.form-reference-dialog header { display: flex; align-items: center; justify-content: space-between; gap: .35rem; }
+.form-reference-dialog header h2 { font-size: 1.08rem; }

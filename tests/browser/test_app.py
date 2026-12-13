@@ -532,10 +532,8 @@ class BrowserTests(unittest.TestCase):
                     page.locator("#rest-enabled").check()
                     page.wait_for_function("(key) => JSON.parse(localStorage.getItem(key))?.restTimer", arg=SAVE_KEY)
                     self.navigate("筋トレ", page)
-                    mobile = page.evaluate("matchMedia('(max-width: 599px)').matches")
-                    control = page.locator('[data-current] [data-action="rest"]') if mobile else self.action("rest", 60, page)
-                    control.tap()
-                    expect(page.locator('.mobile-rest-clock:visible' if mobile else '#clock')).to_contain_text("休憩")
+                    page.locator('[data-current] [data-action="rest"]').tap()
+                    expect(page.locator('.mobile-rest-clock:visible')).to_contain_text("休憩")
                     self.navigate("交流", page)
                     story = page.locator("#content-host article").filter(has=page.get_by_role(
                         "heading", name="ダミーノベル 1", exact=True))
@@ -682,13 +680,13 @@ class BrowserTests(unittest.TestCase):
         self.start()
         self.record("10", "10", 1)
         expect(self.page.locator("#clock")).to_have_text("ガイド・休憩タイマー")
-        self.action("rest", 60).click()
+        self.action("rest", 0).click()
         self.navigate("交流")
         expect(self.page.locator("#timerbar")).to_be_hidden()
         self.page.clock.fast_forward(12000)
         self.navigate("筋トレ")
-        remaining = int(self.page.locator("#clock").inner_text().split()[1].removesuffix("秒"))
-        self.assertIn(remaining, range(45, 49))
+        remaining = int(self.page.locator(".mobile-rest-clock:visible").inner_text().split()[1].removesuffix("秒"))
+        self.assertIn(remaining, range(75, 79))
         self.finish()
         expect(self.page.locator("#timerbar")).to_be_hidden()
         self.page.clock.fast_forward(60000)
@@ -706,10 +704,51 @@ class BrowserTests(unittest.TestCase):
         expect(self.action("openReward", 0)).to_have_count(0)
         self.assertEqual(self.save()["pt"], after)
 
+    def test_form_tabs_hide_rest_controls_without_interrupting_rest(self):
+        page = self.page
+        page.set_viewport_size({"width": 375, "height": 667})
+        self.mock_local_voice()
+        page.reload()
+        page.clock.install()
+        self.start()
+        current = page.locator("#exercise-0")
+        current.locator("#w0").fill("20")
+        current.locator("#r0").fill("4")
+        self.action("record", 0).click()
+        clock = current.locator(".mobile-rest-clock")
+        expect(clock).to_have_text("休憩 90秒")
+        before = self.save()
+        self.action("exerciseGuide", 0).click()
+        form = page.locator(".compact-form")
+        expect(page.locator("main > header")).to_be_hidden()
+        expect(page.locator("#timerbar")).to_be_hidden()
+        expect(page.get_by_role("button", name="休憩終了")).to_have_count(0)
+        self.assertEqual(form.get_by_role("tab").all_text_contents(), ["フォーム", "器具調節", "筋肉", "注意点"])
+        expect(form.get_by_role("tab", name="フォーム")).to_have_attribute("aria-selected", "true")
+        for tab in form.get_by_role("tab").all():
+            self.assertLess(tab.bounding_box()["y"] + tab.bounding_box()["height"], 230)
+        form.get_by_role("tab", name="注意点").click()
+        expect(form.get_by_role("tabpanel", name="注意点")).to_be_visible()
+        expect(form.get_by_role("dialog", name="参考資料・科学的根拠")).to_be_hidden()
+        page.clock.fast_forward(12000)
+        self.action("backExercise").click()
+        expect(clock).to_have_text(re.compile(r"休憩 7[78]秒"))
+        expect(current.locator(".compact-progress")).to_contain_text("1 / 3")
+        expect(current.locator("#w0")).to_have_value("20")
+        self.assertEqual(self.save(), before)
+        self.action("exerciseGuide", 0).click()
+        page.clock.fast_forward(90000)
+        expect(page.locator("#timerbar")).to_be_hidden()
+        self.assertEqual(page.evaluate("speechLog.filter(line => line !== 'cancel')").count("休憩終了"), 1)
+        self.action("backExercise").click()
+        expect(clock).to_be_hidden()
+        expect(current.locator("#r0")).to_have_value("4")
+        self.assertEqual(self.save(), before)
+
     def test_stop_during_pending_set_save(self):
         self.enable_manual_rest()
         self.start()
-        self.action("rest", 60).click()
+        self.action("rest", 0).click()
         self.page.evaluate(
             """key => navigator.locks.request(key, () => new Promise(resolve => {
                 window.releaseSaveLock = resolve;
@@ -1225,10 +1264,15 @@ class BrowserTests(unittest.TestCase):
         self.assertIsNone(saved['session'])
         self.assertEqual(saved['history'][-1]['details'], [{'i': 0, 'w': 11, 'r': 3}])
 
-    def test_offline_approved_voice_uses_one_unlocked_player_without_web_audio(self):
+    def test_offline_approved_voice_keeps_speech_on_one_unlocked_player(self):
         self.page.wait_for_function("navigator.serviceWorker.controller !== null")
-        self.page.add_init_script("""Object.defineProperty(window, 'AudioContext', {value: undefined});
-          Object.defineProperty(window, 'webkitAudioContext', {value: undefined});
+        self.page.add_init_script("""window.webAudioSources = 0;
+          window.AudioContext = class {
+            state = 'running';
+            addEventListener() {}
+            decodeAudioData() { return Promise.resolve({}); }
+            createBufferSource() { webAudioSources++; throw Error('AudioContext output route unavailable'); }
+          };
           window.clipPlayback = [];
           window.Audio = class {
             constructor() {
@@ -1285,8 +1329,16 @@ class BrowserTests(unittest.TestCase):
         self.page.evaluate('window.endClip()')
         expect(self.page.locator('#workout-guide')).to_be_hidden()
         self.assertEqual(self.save(), before)
-        self.assertEqual(self.page.evaluate('clipPlayback'),
-                         ['unlock', 'preparation', '3', '2', '1', 'close', 'open', 'finish'])
+        once = ['preparation', '3', '2', '1', 'close', 'open', 'finish']
+        self.assertEqual(self.page.evaluate('clipPlayback'), ['unlock', *once])
+        self.action('tempo', 1).click()
+        self.page.wait_for_function("clipPlayback.filter(key => key === 'preparation').length === 2")
+        self.page.evaluate('window.endClip()')
+        self.page.wait_for_function("clipPlayback.filter(key => key === 'finish').length === 2")
+        self.page.evaluate('window.endClip()')
+        expect(self.page.locator('#workout-guide')).to_be_hidden()
+        self.assertEqual(self.page.evaluate('clipPlayback'), ['unlock', *once, *once])
+        self.assertEqual(self.page.evaluate('webAudioSources'), 0)
 
     def test_offline_form_audio_draft_and_rest_survive_navigation(self):
         self.page.add_init_script("""window.voicePlayback = [];
@@ -1635,11 +1687,11 @@ class BrowserTests(unittest.TestCase):
                            dialog.locator('.guide-image-viewport').bounding_box()['width'])
         dialog.get_by_role('button', name='閉じる').click()
         expect(pictures.first.get_by_role('button')).to_be_focused()
-        for tab, roles in [('器具調整', ('adjustment', 'grip')), ('筋肉', ('muscles',)), ('注意点', ())]:
+        for tab, roles in [('器具調節', ('adjustment', 'grip')), ('筋肉', ('muscles',)), ('注意点', ())]:
             form.get_by_role('tab', name=tab).click()
             panel = form.get_by_role('tabpanel', name=tab)
             expect(panel.locator('figure')).to_have_count(len(roles))
-            if tab == '器具調整':
+            if tab == '器具調節':
                 expect(panel.locator('figure + p').first).to_contain_text('画像は調整箇所の案内図です。')
             for image, role in zip(panel.locator('img').all(), roles, strict=True):
                 expect(image).to_have_attribute('src', f'./content/forms/guide-chest-press-{role}.png')
@@ -1651,7 +1703,12 @@ class BrowserTests(unittest.TestCase):
                 dialog.get_by_role('button', name='閉じる').click()
             self.assert_no_horizontal_overflow(self.page, tab)
         expect(form.get_by_text('画像は調整箇所の案内図です。', exact=False)).to_have_count(1)
-        expect(form.locator('a', has_text=re.compile(r'R0[1-6] 参考資料'))).to_have_count(7)
+        references = form.get_by_role('dialog', name='参考資料・科学的根拠')
+        expect(references).to_be_hidden()
+        form.get_by_role('button', name='参考資料', exact=True).click()
+        expect(references).to_be_visible()
+        expect(references.locator('a', has_text=re.compile(r'R0[1-6] 参考資料'))).to_have_count(7)
+        references.get_by_role('button', name='閉じる').click()
         self.page.set_viewport_size({'width': 650, 'height': 568})
         self.action('backExercise').first.click()
         expect(lower_weight).to_have_value('25.5')
@@ -1733,7 +1790,7 @@ class BrowserTests(unittest.TestCase):
             [f'./content/forms/guide-cable-fly-{role}.png' for role in ('start','end','adjustment','grip','muscles')])
         expect(article.locator('.form-illustrations + p')).to_contain_text('動作の概要を示したイラスト')
         self.page.set_viewport_size({'width': 320, 'height': 568})
-        for name in ('器具調整', '対象筋肉', '注意事項', 'フォーム'):
+        for name in ('器具調節', '筋肉', '注意点', 'フォーム'):
             article.get_by_role('tab', name=name, exact=True).click()
             panel = article.get_by_role('tabpanel', name=name, exact=True)
             for picture in panel.locator('img').all():
@@ -1781,8 +1838,8 @@ class BrowserTests(unittest.TestCase):
         self.page.evaluate('lastUtterance.onend()')
         expect(self.page.locator('#workout-guide')).to_be_hidden()
         self.assertEqual(self.save(), before)
-        self.action('rest', 60).click()
-        expect(self.page.locator('#clock')).to_have_text('休憩 60秒')
+        self.action('rest', 1).click()
+        expect(self.page.locator('.mobile-rest-clock:visible')).to_have_text('休憩 90秒')
         self.action('stop').click()
         self.page.locator('[data-detail="tempo-1"] summary').click()
         self.page.locator('#tempo-1-1').fill('1')

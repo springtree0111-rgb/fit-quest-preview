@@ -1008,10 +1008,12 @@ class BrowserTests(unittest.TestCase):
                 expect(page.locator("#workout-guide")).to_be_hidden()
                 self.assertEqual(len(self.save()["session"]["sets"]), number - 1)
             self.action("record", 0).click()
-            page.locator(".compact-progress").filter(visible=True).wait_for()
+            expect(page.locator("#exercise-0 .compact-progress")).to_have_text(f"{number} / 3 セット")
             stop_rest = page.get_by_role("button", name="休憩終了")
-            if stop_rest.is_visible():
+            if number < 3:
+                expect(stop_rest).to_be_visible()
                 stop_rest.click()
+            expect(page.locator("#w0")).to_be_visible()
         page.reload()
         self.navigate("筋トレ")
         self.assertEqual(page.evaluate("key => JSON.parse(localStorage.getItem(key))", prefs), before_prefs)

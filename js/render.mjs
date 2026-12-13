@@ -35,17 +35,8 @@ function home(state) {
         ${privacy ? '' : '<div class="avatar" aria-hidden="true"></div>'}
       </div>
     </section>
-    <section class="home-entry">
-      <h2>${state.session ? '記録中のトレーニング' : state.visits ? '今日のトレーニング' : '最初のトレーニング'}</h2>
-      ${button(state.session ? '筋トレに戻る' : '筋トレを始める', 'go', '筋トレ', 'primary home-start')}
-      <div class="home-quick home-actions">
-        ${privacy ? '' : button('会話する', 'go', '交流')}
-        ${button('冒険に出る', 'go', '冒険')}
-        ${button(unopened ? '報酬 ' + unopened + '件' : '報酬を見る', 'go', 'コレクション')}
-      </div>
-      ${state.visits ? '' : '<details data-detail="tutorial"><summary>はじめての使い方</summary><p>メニューを選び、重量と回数を記録します。最後に「終了・報酬確定」を押します。</p></details>'}
-    </section>
     <div class="home-controls">
+      ${unopened ? '<p class="home-rewards">未開封の報酬 ' + unopened + '件</p>' : ''}
       <section class="home-training"><h2>今日の目標</h2>
       <div id="operations-dashboard"></div>
       ${button('クエストを確認', 'go', 'クエスト')}
@@ -379,7 +370,9 @@ export function render(state, tab, notice, preserveDetails = false, entries = []
     .map(element => [element.dataset.detail, element.open])) : new Map();
   $('notice').textContent = notice;
   $('notice').hidden = !notice;
-  document.querySelector('main').dataset.screen = tab === 'ホーム' ? 'home' : ['筋トレ', '種目解説'].includes(tab) && state?.session ? 'workout' : 'other';
+  const main = document.querySelector('main');
+  main.toggleAttribute('data-training-screen', ['筋トレ', '種目解説', '本日の筋トレ'].includes(tab));
+  main.dataset.screen = tab === 'ホーム' ? 'home' : ['筋トレ', '種目解説'].includes(tab) && state?.session ? 'workout' : 'other';
   document.body.dataset.theme = state ? commerceOf(state).settings.theme : 'standard';
   const encounter = state?.session?.encounter;
   const privacy = state && socialOf(state).privacy;

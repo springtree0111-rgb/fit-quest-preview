@@ -19,6 +19,7 @@ import { choose, comparison, filePicker, input, measurementsPanel, photosPanel, 
 import { button, createMedia, field, jsonDownload, node } from './content-view.mjs';
 import { canMeet } from './social.mjs';
 import { mountProtagonist } from './home-presence.mjs';
+import { homeReactions } from './home-reactions.mjs';
 import { festivalPhase } from './operations.mjs';
 import { socialOf, writableSocial } from './social-state.mjs';
 import { availableGarments, dress, garmentImage, homeGarmentImage, ownedGarment, purchaseGarment, wearingForHome } from './wardrobe.mjs';
@@ -219,23 +220,59 @@ export function mountAvatarHome(host, studio, state, library, best = false) {
     const dock = node('div', undefined, host);
     dock.className = 'home-avatar-dock';
     const display = node('span', views[direction], dock);
+    const hint = node('span', available.length > 1 ? 'タップで反応・左右スワイプで向きを変更' : 'タップで反応', dock);
+    hint.id = 'home-avatar-gesture-hint';
+    trigger.setAttribute('aria-describedby', hint.id);
+    trigger.setAttribute('aria-keyshortcuts', 'ArrowLeft ArrowRight');
+    let reaction, reactionTimer, pending, previousReaction;
+    const clearReaction = () => {
+      pending = undefined;
+      clearTimeout(reactionTimer);
+      reaction?.remove();
+      reaction = undefined;
+      delete figure.dataset.reacting;
+    };
+    const showReaction = async animate => {
+      const { id, tailored, shown } = appearance(direction);
+      // A stock expression must never replace custom, growth, or wardrobe artwork.
+      if (id || tailored || shown || outfit || level !== 0) return;
+      const availableReactions = homeReactions.filter(item =>
+        item.avatar === 'official-base' && item.outfit === 'base' && item.view === direction);
+      const alternatives = availableReactions.filter(item => item.id !== previousReaction);
+      const choices = alternatives.length ? alternatives : availableReactions;
+      let roll = Math.random() * choices.reduce((total, item) => total + item.weight, 0);
+      const choice = choices.find(item => (roll -= item.weight) < 0);
+      if (!choice) return;
+      const image = new Image();
+      image.alt = '主人公 · ' + choice.label;
+      image.className = 'home-avatar-reaction';
+      place(image, direction);
+      pending = image;
+      image.src = choice.src;
+      try { await image.decode(); } catch { return; }
+      if (pending !== image || !figure.isConnected || document.hidden) return;
+      clearReaction();
+      reaction = image;
+      previousReaction = choice.id;
+      figure.dataset.reacting = choice.id;
+      figure.prepend(image);
+      if (animate) image.animate?.([{ opacity: .78 }, { opacity: 1 }], { duration: 150 });
+      reactionTimer = setTimeout(clearReaction, choice.durationMs);
+    };
     display.setAttribute('aria-live', 'polite');
     const settings = host.closest('.home-layout').querySelector('#home-scene-settings');
     const openSettings = () => { settings.open = true; settings.querySelector('summary').focus(); };
     const turn = delta => {
       if (available.length < 2) return;
+      clearReaction();
       direction = available[(available.indexOf(direction) + delta + available.length) % available.length];
       ownPicture(figure, direction);
       display.textContent = views[direction];
     };
-    button(dock, '左へ向く', () => turn(-1)).disabled = available.length < 2;
-    button(dock, '右へ向く', () => turn(1)).disabled = available.length < 2;
-    button(dock, 'アバター設定', openSettings);
-    bodyAngles(dock, [stage], painter, studio, state.mode, studio.style.view);
     const festival = library.entries.some(entry => entry.type === 'festival' && publicContent(library.entries, entry, state) &&
       festivalPhase(entry, state) === 'active');
     const actualOutfit = figure.querySelector('img[data-home-outfit]') ? outfit?.id : undefined;
-    clearPresence = mountProtagonist({ figure, caption, menu: openSettings, turn, state, outfit: actualOutfit, best, festival });
+    clearPresence = mountProtagonist({ figure, caption, menu: openSettings, turn, showReaction, clearReaction, state, outfit: actualOutfit, best, festival });
   }
   else if (selected === 'partner' || selected === 'pair') {
     const partner = stage.querySelector('.home-social-picture');

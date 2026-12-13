@@ -113,6 +113,8 @@ class BrowserTests(unittest.TestCase):
                 scene = page.locator("#home-scene-settings")
                 if scene.get_attribute("open") is None:
                     scene.locator("summary").click()
+            if name == "設定" and not self.action("go", name, page).first.is_visible():
+                self.navigate("ホーム", page)
             self.action("go", name, page).first.click()
 
     def save(self):
@@ -157,7 +159,8 @@ class BrowserTests(unittest.TestCase):
         quests = self.page.locator('#guild-host')
         expect(quests.get_by_role('button', name='クエスト', exact=True)).to_have_attribute('aria-pressed', 'true')
         self.navigate('ホーム')
-        home.get_by_role('button', name='筋トレを始める').click()
+        expect(home.get_by_role('button', name='筋トレを始める')).to_have_count(0)
+        self.navigate('筋トレ')
         self.action('start', '上半身').click()
         self.enter_workout(self.page)
         self.record('40', '10', 1)
@@ -960,6 +963,63 @@ class BrowserTests(unittest.TestCase):
         expect(page.locator('#r1')).to_have_value('1')
         self.assertEqual(self.save(),before)
 
+    def test_mobile_training_header_and_migrated_briefing_each_set_offline(self):
+        page = self.page
+        page.set_viewport_size({"width": 375, "height": 667})
+        page.wait_for_function("navigator.serviceWorker.controller !== null")
+        self.mock_local_voice(preparation_seconds=None)
+        prefs = 'fitquest-preview:trainer-voice:settings'
+        page.evaluate("""key => localStorage.setItem(key, JSON.stringify({
+          briefing: 'first', preparationSeconds: 5, restSeconds: 30, volume: .7, previous: 'trainer'
+        }))""", prefs)
+        StaticHandler.unavailable = True
+        self.addCleanup(setattr, StaticHandler, "unavailable", False)
+        page.reload()
+        expect(page.locator("main > header")).to_be_visible()
+        self.navigate("筋トレ")
+        expect(page.locator("main > header")).to_be_hidden()
+        self.start()
+        expect(page.locator("main > header")).to_be_hidden()
+        self.assertLess(page.locator(".workout-exercise[data-current]").bounding_box()["y"], 140)
+        page.clock.install()
+        before_prefs = page.evaluate("key => JSON.parse(localStorage.getItem(key))", prefs)
+        self.assertEqual(before_prefs, {"briefing": "always", "briefingVersion": 1,
+                                        "preparationSeconds": 5, "restSeconds": 30,
+                                        "volume": .7, "previous": "trainer"})
+        for number in range(1, 5):
+            page.locator("#w0").fill("20")
+            page.locator("#r0").fill("1")
+            for attempt in range(2 if number == 2 else 1):
+                page.evaluate("speechLog.length = 0")
+                self.action("tempo", 0).click()
+                expect(page.locator("#guide-set")).to_contain_text(f"第{number}セット")
+                expect(page.locator("#guide-instruction")).to_have_text("準備")
+                self.assertIn("グリップが胸の中央", page.evaluate("speechLog.filter(line => line !== 'cancel')[0]"))
+                if number == 2 and attempt == 0:
+                    self.action("stop").click()
+                else:
+                    page.evaluate("lastUtterance.onend()")
+                    expect(page.locator("#guide-instruction")).to_have_text("姿勢を整えてください")
+                    page.clock.run_for(11000)
+                    expect(page.locator("#guide-instruction")).to_have_text("セット終了")
+                    cues = page.evaluate("speechLog.filter(line => line !== 'cancel')")
+                    self.assertEqual(cues[1:-1], ["3", "2", "1", "押して", "戻して"])
+                    page.evaluate("lastUtterance.onend()")
+                expect(page.locator("#workout-guide")).to_be_hidden()
+                self.assertEqual(len(self.save()["session"]["sets"]), number - 1)
+            self.action("record", 0).click()
+            page.locator(".compact-progress").filter(visible=True).wait_for()
+            stop_rest = page.get_by_role("button", name="休憩終了")
+            if stop_rest.is_visible():
+                stop_rest.click()
+        page.reload()
+        self.navigate("筋トレ")
+        self.assertEqual(page.evaluate("key => JSON.parse(localStorage.getItem(key))", prefs), before_prefs)
+        self.assertEqual(len(self.save()["session"]["sets"]), 4)
+        self.action("tempo", 0).click()
+        expect(page.locator("#guide-instruction")).to_have_text("準備")
+        self.action("stop").click()
+
     def test_guide_preparation_frequency_and_saved_wait_options(self):
         self.mock_local_voice()
         self.page.reload()
@@ -1115,9 +1175,10 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(cues[-1], 'お疲れさまでした。')
 
     def mock_local_voice(self, preparation_seconds=0):
-        self.page.add_init_script(
-            "localStorage.setItem('fitquest-preview:trainer-voice:settings', JSON.stringify({preparationSeconds: "
-            + str(preparation_seconds) + "}));")
+        if preparation_seconds is not None:
+            self.page.add_init_script(
+                "localStorage.setItem('fitquest-preview:trainer-voice:settings', JSON.stringify({preparationSeconds: "
+                + str(preparation_seconds) + "}));")
         self.page.add_init_script(
             """localStorage.setItem('fitquest-preview:trainer-voice', 'local:test-ichiro');
             const fakeSpeech = new EventTarget();
@@ -1383,7 +1444,9 @@ class BrowserTests(unittest.TestCase):
         expect(info).not_to_contain_text("未確認")
 
     def test_rc3_avatar_angles_and_guild_use_transparent_stock(self):
-        stage = self.page.locator(".hero")
+        expect(self.page.locator(".hero").get_by_role("button", name="身体の三面図")).to_have_count(0)
+        self.navigate("身体とアバター")
+        stage = self.page.locator("#studio-host")
         body = stage.get_by_role("button", name="身体の三面図")
         expect(body).to_be_visible()
         body.click()
@@ -2895,8 +2958,18 @@ class BrowserTests(unittest.TestCase):
         tapped = caption.inner_text()
         target.press("Enter")
         expect(caption).to_have_text(tapped)
+        figure = stage.locator(".home-own-picture")
+        reaction = figure.locator(".home-avatar-reaction")
+        expect(reaction).to_be_visible()
+        first = reaction.get_attribute("src")
+        expect(reaction).to_have_count(0)
         expect(stage.get_by_alt_text("ゲームアバター 正面", exact=True)).to_be_visible()
-        self.page.get_by_role("button", name="右へ向く").click()
+        target.press("Enter")
+        expect(reaction).to_be_visible()
+        self.assertNotEqual(first, reaction.get_attribute("src"))
+        expect(self.page.get_by_role("button", name="右へ向く")).to_have_count(0)
+        target.press("ArrowRight")
+        expect(reaction).to_have_count(0)
         side = stage.get_by_alt_text("ゲームアバター 側面", exact=True)
         expect(side).to_be_visible()
         self.assertTrue(side.evaluate("img => img.decode().then(() => img.naturalWidth > 0)"))

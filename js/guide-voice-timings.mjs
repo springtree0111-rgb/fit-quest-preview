@@ -9,5 +9,15 @@ export const guideVoiceTimings = {
     "pause": 0.4373,
     "return": 0.512,
     "finish": 4.192
+  },
+  "guide-cable-fly": {
+    "1": 0.3627,
+    "2": 0.2027,
+    "3": 0.352,
+    "preparation": 27.488,
+    "close": 0.4693,
+    "hold": 0.4373,
+    "open": 0.544,
+    "finish": 8.9493
   }
 };

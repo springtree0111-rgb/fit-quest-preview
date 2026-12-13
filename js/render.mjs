@@ -123,6 +123,7 @@ function workoutExercise(state, id) {
   const savedMemo = state.memos[id] ?? '';
   const memo = escape(savedMemo);
   const approved = exerciseGuides[id];
+  const memoFields = approved?.memoFields ?? ['座面', '背もたれ'];
   const equipmentMemo = label => {
     const line = savedMemo.split(/\r?\n/).map(value => value.trim()).find(value =>
       value.startsWith(label + '：') || value.startsWith(label + ':'));
@@ -166,10 +167,9 @@ function workoutExercise(state, id) {
     ${button('この種目の推奨値を適用', 'recommendTempo', id)}${button('テンポを保存', 'saveTempo', id)}</details>
     <details data-detail="memo-${id}"${approved ? ' open' : ''}><summary>${approved ? 'マシン設定・固定メモ' : '固定メモ：' + (memo || '未登録')}</summary>
     ${approved ? `<dl class="form-facts guide-equipment-memo">
-      <div><dt>座面</dt><dd>${equipmentMemo('座面')}</dd></div>
-      <div><dt>背もたれ</dt><dd>${equipmentMemo('背もたれ')}</dd></div>
+      ${memoFields.map(label => `<div><dt>${escape(label)}</dt><dd>${equipmentMemo(label)}</dd></div>`).join('')}
       <div><dt>標準グリップ</dt><dd>${escape(approved.equipment)}</dd></div></dl>
-      <small>設定を一覧で確認するには、固定メモに「座面：」「背もたれ：」で始まる行を追加できます。</small>` : ''}
+      <small>設定を一覧で確認するには、固定メモに${memoFields.map(label => '「' + escape(label) + '：」').join('・')}で始まる行を追加できます。</small>` : ''}
     <textarea id="m${id}" rows="3" aria-label="${exercise.name}の固定メモ">
 ${memo}</textarea>
     ${button('メモ保存', 'memo', id)}</details></section>`;

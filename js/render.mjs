@@ -151,10 +151,10 @@ function workoutExercise(state, id) {
     ${button('セット記録', 'record', id, 'primary')}</div>
     <small class="workout-best">推定1RM最高：${best === null ? '記録なし' : best.toFixed(2) + ' kg'}</small>
     <div class="workout-tools">${button('音声ガイド開始', 'tempo', id, 'primary')}${button('詳細・フォーム', 'exerciseGuide', id)}
-    ${state.restTimer !== false ? button('休憩', 'rest', 0, 'mobile-workout') : ''}
+    ${state.restTimer !== false ? button('休憩', 'rest', id, state.restTimer ? '' : 'mobile-workout') : ''}
     ${nextId === undefined ? '' : button('次の種目へ', 'jumpExercise', nextId)}</div>
     <div class="workout-art">${socialOf(state).privacy ? '' : workoutFormIllustrations(id)}</div>
-    <div class="mobile-workout workout-live">
+    <div class="workout-live">
       <div class="mobile-rest" hidden><p>次は第${count + 1}セット · ${next.w} kg × ${next.r}回</p>
         <strong role="timer" class="mobile-rest-clock"></strong>
         <div>${button('−15秒', 'adjustRest', -15)}${button('＋15秒', 'adjustRest', 15)}${button('休憩終了', 'stop')}</div>
@@ -305,7 +305,7 @@ function settings(state, backTo) {
     <button type="button" id="app-update-check" class="primary">最新版に更新する</button>
     <p id="app-update-message" role="status"></p>
     <details data-detail="app-info"><summary>バージョン・オフライン準備</summary><dl id="app-update-info"></dl></details></section>
-    ${state ? `<section><h3>筋トレ設定</h3><label class="field"><input id="rest-enabled" type="checkbox"${state.restTimer ? ' checked' : ''}>補助機能の休憩タイマーを表示</label>` : ''}
+    ${state ? `<section><h3>筋トレ設定</h3><label class="field"><input id="rest-enabled" type="checkbox"${state.restTimer ? ' checked' : ''}>セット間の休憩タイマーを使う</label>` : ''}
     ${state ? `<div id="voice-settings"><h4>トレーナー音声</h4>
       <label class="field">使用する音声<select id="trainer-voice"></select></label>
       <p id="voice-choices-status"></p>
@@ -372,12 +372,11 @@ export function render(state, tab, notice, preserveDetails = false, entries = []
   $('notice').hidden = !notice;
   const main = document.querySelector('main');
   main.toggleAttribute('data-training-screen', ['筋トレ', '種目解説', '本日の筋トレ'].includes(tab));
-  main.dataset.screen = tab === 'ホーム' ? 'home' : ['筋トレ', '種目解説'].includes(tab) && state?.session ? 'workout' : 'other';
+  main.dataset.screen = tab === 'ホーム' ? 'home' : tab === '種目解説' ? 'form' : tab === '筋トレ' && state?.session ? 'workout' : 'other';
   document.body.dataset.theme = state ? commerceOf(state).settings.theme : 'standard';
   const encounter = state?.session?.encounter;
   const privacy = state && socialOf(state).privacy;
   const meeting = tab === '筋トレ' && encounter?.pending && !privacy;
-  $('timerbar').toggleAttribute('data-available', ['筋トレ', '種目解説', '本日の筋トレ'].includes(tab) && !!state?.session && !meeting);
   $('balance').textContent = state ? state.pt + ' PT' : '';
   const pendingRewards = state && (state.rewards.some(reward => !reward.open) ||
     commerceOf(state).chests.some(row => row.opened === null) ||

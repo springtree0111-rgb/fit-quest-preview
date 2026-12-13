@@ -1,7 +1,6 @@
 import { voiceTimings } from './voice-timings.mjs';
 import { guideVoiceTimings } from './guide-voice-timings.mjs';
 
-const trainerURL = new URL('../content/voice/rc21-trainer.mp3', import.meta.url).href;
 const guideClip = (pack, key) => new URL('../content/voice/' + pack + '-' + key + '.wav', import.meta.url).href;
 const settingsKey = 'fitquest-preview:trainer-voice';
 const maleNames = /^(?:Microsoft )?(?:Ichiro|Keita|Otoya|Hattori)(?:\b|$)/i;
@@ -35,11 +34,7 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
     if (typeof settings.previous === 'string' && settings.previous !== 'off') previousChoice = settings.previous;
   } catch {}
   let audio;
-  let cueBuffer;
-  let loadingCues;
-  const guideBuffers = new Map();
   const guideMedia = new Map();
-  const guideLoads = new Set();
   let tones = false;
   try { tones = localStorage.getItem(settingsKey + ':tones') === 'true'; } catch {}
   let active;
@@ -125,8 +120,7 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
 
   function prepareCues(pack) {
     preloadGuide(pack);
-    if (choice !== 'trainer' && !tones) return;
-    if (!AudioContext) return;
+    if (!tones || choice !== 'off' || !AudioContext) return;
     try {
       if (!audio) {
         audio = new AudioContext();
@@ -135,54 +129,28 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
         });
       }
       if (audio.state !== 'running') audio.resume().catch(() => {});
-      if (choice === 'trainer' && guideVoiceTimings[pack]) {
-        for (const key of Object.keys(guideVoiceTimings[pack])) {
-          if (key === 'preparation' || key === 'finish') continue;
-          const url = guideClip(pack, key);
-          if (guideBuffers.has(url) || guideLoads.has(url)) continue;
-          guideLoads.add(url);
-          Promise.resolve(loadGuideClip(pack, key)).then(clip => clip.blob.arrayBuffer())
-            .then(bytes => audio.decodeAudioData(bytes)).then(decoded => guideBuffers.set(url, decoded))
-            .catch(() => {}).finally(() => guideLoads.delete(url));
-        }
-      } else if (choice === 'trainer' && !cueBuffer && !loadingCues) {
-        loadingCues = fetch(trainerURL).then(response => {
-          if (!response.ok) throw new Error('Audio fetch failed');
-          return response.arrayBuffer();
-        }).then(bytes => audio.decodeAudioData(bytes)).then(decoded => { cueBuffer = decoded; })
-          .catch(() => {}).finally(() => { loadingCues = undefined; });
-      }
-    } catch { /* The media element is also available for clip playback. */ }
+    } catch { /* Visual timing remains available. */ }
   }
 
   function cue(key, text, rate, remaining, pack = 'trainer') {
     if (remaining < 120) return;
-    if (choice === 'off' && (!tones || audio?.state !== 'running')) return;
-    const dedicated = guideVoiceTimings[pack]?.[key];
-    const buffer = dedicated ? guideBuffers.get(guideClip(pack, key)) : cueBuffer;
-    if (choice !== 'off' && (choice !== 'trainer' || !buffer || audio?.state !== 'running')) {
+    // Keep speech on the same unlocked player as preparation and finish,
+    // even when Web Audio reports "running" after an interruption.
+    if (choice !== 'off') {
       play(pack, key, text, rate, undefined, remaining);
       return;
     }
+    if (!tones || audio?.state !== 'running') return;
     stop();
     const ticket = serial;
-    const tone = choice === 'off';
-    const source = tone ? audio.createOscillator() : audio.createBufferSource();
+    const source = audio.createOscillator();
     const gain = audio.createGain();
     const startAt = audio.currentTime;
-    const [offset, length] = dedicated ? [0, dedicated] : voiceTimings.trainer[key];
-    const duration = tone ? Math.min(.105, remaining / 1000) : Math.min(length / rate, remaining / 1000);
-    if (tone) {
-      source.frequency.value = key === 'start' || key === 'finish' ? 660 : typeof key === 'number' ? 440 : 520;
-    } else {
-      source.buffer = buffer;
-      source.playbackRate.value = rate;
-    }
-    gain.gain.value = tone ? .055 : volume;
-    if (gain.gain.value > 0) {
-      gain.gain.setValueAtTime(gain.gain.value, startAt + Math.max(0, duration - .015));
-      gain.gain.linearRampToValueAtTime(0, startAt + duration);
-    }
+    const duration = Math.min(.105, remaining / 1000);
+    source.frequency.value = key === 'start' || key === 'finish' ? 660 : typeof key === 'number' ? 440 : 520;
+    gain.gain.setValueAtTime(.055, startAt);
+    gain.gain.setValueAtTime(.055, startAt + Math.max(0, duration - .015));
+    gain.gain.linearRampToValueAtTime(0, startAt + duration);
     source.connect(gain);
     gain.connect(audio.destination);
     const disconnect = () => { source.disconnect(); gain.disconnect(); };
@@ -198,14 +166,12 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
       onPlayback();
     };
     try {
-      if (tone) source.start(startAt);
-      else source.start(startAt, offset);
+      source.start(startAt);
       source.stop(startAt + duration);
       onPlayback();
     } catch {
       active = undefined;
       disconnect();
-      if (!tone) play(pack, key, text, rate, undefined, remaining);
     }
   }
 
@@ -214,13 +180,16 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
     const ticket = serial;
     function done(error) {
       if (ticket !== serial) return;
-      if (error) onStatus('音声を再生できません。画面の案内をご利用ください。');
+      if (error) {
+        console.warn('FIT QUEST voice playback:', pack, key, error);
+        onStatus('音声を再生できません（' + key + '）。画面の案内をご利用ください。');
+      }
       finish?.(error);
     }
     if (choice === 'off') { done(); return; }
     if (choice.startsWith('local:')) {
       const voice = maleJapaneseVoices(speech?.getVoices() ?? []).find(item => item.voiceURI === choice.slice(6));
-      if (!voice || !window.SpeechSynthesisUtterance) { done(true); return; }
+      if (!voice || !window.SpeechSynthesisUtterance) { done('local voice unavailable'); return; }
       const utterance = new SpeechSynthesisUtterance(text);
       Object.assign(utterance, { lang: voice.lang, voice, rate, volume });
       const end = error => {
@@ -233,7 +202,7 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
         if (ticket === serial) stop();
       }, remaining);
       utterance.onend = () => { clearTimeout(limit); end(false); };
-      utterance.onerror = () => { clearTimeout(limit); end(true); };
+      utterance.onerror = event => { clearTimeout(limit); end(event.error || 'speech error'); };
       active = () => { clearTimeout(limit); speech.cancel(); };
       onPlayback();
       speech.speak(utterance);
@@ -241,7 +210,7 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
     }
     const dedicated = guideVoiceTimings[pack]?.[key];
     const segment = dedicated ? [0, dedicated] : voiceTimings[pack]?.[key];
-    if (!media || !segment) { done(true); return; }
+    if (!media || !segment) { done('audio clip unavailable'); return; }
     const isolated = pack === 'trainer' && (remaining !== undefined || key === 'launch');
     const [offset, duration] = segment;
     const start = isolated ? 0 : offset;
@@ -251,6 +220,7 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
     let interval;
     let cutoff;
     let started = false;
+    let advanced = false;
 
     function cleanup() {
       clearTimeout(startup);
@@ -269,7 +239,12 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
       if (ticket === serial) serial++;
     }
     function checkPosition() {
-      if (started && !media.seeking && media.currentTime >= end - 0.02) endPlayback();
+      if (!started || media.seeking) return;
+      if (media.currentTime > start + .01 && !advanced) {
+        advanced = true;
+        clearTimeout(startup);
+      }
+      if (media.currentTime >= end - .02) endPlayback();
     }
 
     function begin(url) {
@@ -284,30 +259,41 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
         media.currentTime = start;
         media.ontimeupdate = checkPosition;
         media.onended = () => endPlayback();
-        media.onerror = () => endPlayback(true);
+        media.onerror = () => endPlayback('media error ' + (media.error?.code ?? 'unknown'));
         continueMedia = () => {
           if (ticket !== serial || held) return;
+          clearTimeout(startup);
+          if (!advanced) {
+            startup = setTimeout(() => {
+              if (!held) endPlayback('playback position did not advance');
+            }, 4500);
+          }
           media.play().then(() => {
             if (ticket !== serial) return;
             started = true;
             primed = true;
-            clearTimeout(startup);
             clearInterval(interval);
             interval = setInterval(checkPosition, 35);
             if (held) media.pause();
-          }).catch(error => { if (!held && error.name !== 'AbortError') endPlayback(true); });
+          }).catch(error => {
+            if (ticket !== serial || held) return;
+            if (error.name === 'NotAllowedError') primed = false;
+            endPlayback(error.name || 'play rejected');
+          });
         };
         if (held) clearTimeout(startup);
         continueMedia();
-      } catch {
-        endPlayback(true);
+      } catch (error) {
+        endPlayback(error.name || 'media initialization failed');
       }
     }
 
     active = cleanup;
     onPlayback();
-    startup = setTimeout(() => endPlayback(true), 4500);
-    if (remaining !== undefined) cutoff = setTimeout(() => endPlayback(!started && !held), remaining);
+    startup = setTimeout(() => endPlayback('playback did not start'), 4500);
+    if (remaining !== undefined) cutoff = setTimeout(() => {
+      endPlayback(!advanced && !held && 'playback position did not advance');
+    }, remaining);
     if (dedicated) {
       // Some WebKit builds open the media URL outside the worker. The cached Blob stays in this document.
       if (clip.url) begin(clip.url);

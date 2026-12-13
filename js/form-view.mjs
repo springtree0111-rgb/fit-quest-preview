@@ -72,11 +72,42 @@ export function workoutQuickGuide(guide, id) {
     text(guide.quickWarning) + '</details>';
 }
 
+const categoryLabels = { form: 'フォーム', setup: '器具調節', muscles: '筋肉', safety: '注意点' };
+
+function guideTabs(id, contents) {
+  const keys = Object.keys(categoryLabels);
+  const tabId = key => 'guide-tab-' + id + '-' + key;
+  const panelId = key => 'guide-panel-' + id + '-' + key;
+  const tablist = '<div class="guide-tabs" role="tablist" aria-label="フォームのカテゴリ">' +
+    keys.map((key, i) => '<button type="button" role="tab" id="' + tabId(key) +
+      '" aria-controls="' + panelId(key) + '" aria-selected="' + (i === 0) + '" tabindex="' +
+      (i === 0 ? '0' : '-1') + '">' + categoryLabels[key] + '</button>').join('') + '</div>';
+  const panels = keys.map((key, i) => '<div role="tabpanel" id="' + panelId(key) +
+    '" aria-labelledby="' + tabId(key) + '" tabindex="0"' + (i ? ' hidden' : '') + '>' +
+    contents[key] + '</div>').join('');
+  return { tablist, panels };
+}
+
+function guidePage(id, { active, review, approved, contents, references }) {
+  const name = escape(catalog[id].name);
+  const refId = 'guide-references-' + id;
+  const className = 'form-page' + (approved ? ' approved-guide' : '') + (review ? '' : ' compact-form');
+  const { tablist, panels } = guideTabs(id, contents);
+  const back = active ? '筋トレ記録に戻る' : '種目一覧に戻る';
+  return '<article class="' + className + '" data-exercise-id="' + id + '">' +
+    (review ? '<h2 id="review-' + id + '">' + name + '</h2>' + (approved ? tablist : '') :
+      '<div class="form-toolbar"><button type="button" data-action="backExercise" aria-label="' + back + '">戻る</button>' +
+      '<h2 id="form-heading" tabindex="-1">' + name + '</h2><button type="button" data-form-reference="' + refId +
+      '" aria-haspopup="dialog">参考資料</button></div>' + tablist) +
+    (review && !approved ? Object.values(contents).join('') : panels) +
+    (review ? '<details id="' + refId + '"><summary>参考資料・科学的根拠</summary>' + references + '</details>' :
+      '<dialog class="form-reference-dialog" id="' + refId + '" aria-labelledby="form-reference-title">' +
+      '<header><h2 id="form-reference-title">参考資料・科学的根拠</h2><form method="dialog"><button>閉じる</button></form></header>' +
+      references + '<p><a href="./forms.html" target="_blank" rel="noopener noreferrer">全種目のフォーム比較（別タブ）</a></p></dialog>') +
+    '</article>';
+}
+
 function renderApprovedGuide(id, guide, { active, tempo, memo, review }) {
-  const titleId = review ? 'review-' + id : 'form-heading';
-  const { name } = catalog[id];
-  const back = '<button type="button" data-action="backExercise">' +
-    (active ? '筋トレ記録に戻る' : '種目一覧に戻る') + '</button>';
   const refsId = 'guide-references-' + id;
   const renderBlocks = blocks => blocks.map(([type, value]) => {
     switch (type) {
@@ -94,37 +125,26 @@ function renderApprovedGuide(id, guide, { active, tempo, memo, review }) {
             '<th scope="row">' + escape(cell) + '</th>' : '<td>' + escape(cell) + '</td>').join('') + '</tr>').join('') +
           '</tbody></table>';
       }
-      default: return text(value).replace('references.md', '<a href="#' + refsId + '">references.md</a>');
+      default: return text(value).replace('references.md', '<a href="#' + refsId + '" data-form-reference="' + refsId + '">references.md</a>');
     }
   }).join('');
   const currentTempo = tempo ? text('現在の設定 ' + tempo.join(' / ') + ' 秒') : '';
   const legend = '<p class="form-legend">' + guide.legend.map(({ color, muscles, role }) =>
     '<span class="guide-swatch" style="--guide-swatch:' + escape(color) + '">' +
     escape(muscles.join('・') + '（' + role + '）') + '</span>').join('') + '</p>';
-  const references = guide.references;
-  return '<article class="form-page approved-guide" data-exercise-id="' + id + '">' +
-    '<section class="form-intro">' + (review ? '' : back) +
-    '<h2 id="' + titleId + '" tabindex="-1">' + escape(name) + (review ? '' : 'の詳細・フォーム') + '</h2>' +
-    renderBlocks(guide.overview) + (active ? '<small>セッションと入力中の値を保持しています。</small>' : '') + '</section>' +
-    '<div class="guide-tabs" role="tablist" aria-label="詳細・フォーム">' +
-    guide.tabs.map(({ key, label }, index) => '<button type="button" role="tab" id="guide-tab-' + id + '-' + key +
-      '" aria-controls="guide-panel-' + id + '-' + key + '" aria-selected="' + (index === 0) + '" tabindex="' +
-      (index === 0 ? '0' : '-1') + '">' + escape(label) + '</button>').join('') + '</div>' +
-    guide.tabs.map(({ key, sections }, index) => '<div role="tabpanel" id="guide-panel-' + id + '-' + key +
-      '" aria-labelledby="guide-tab-' + id + '-' + key + '" tabindex="0"' + (index === 0 ? '' : ' hidden') + '>' +
-      sections.map(({ title, blocks }) =>
-        section(escape(title), renderBlocks(blocks) +
-          (key === 'form' && title.startsWith('動作テンポ') ? currentTempo : '') +
-          (key === 'setup' && memo ? '<p class="form-personal-note"><strong>固定メモ</strong> ' + escape(memo) + '</p>' : '') +
-          (key === 'muscles' ? legend : ''))).join('') + '</div>').join('') +
-    section('参考資料・科学的根拠', text('確認日 ' + references.date) +
-      guideList(references.entries, 'ul', ref => '<strong>' + escape(ref.id + ' ' + ref.title) + '</strong>' +
-        ref.citation.map(text).join('') + text(ref.note) +
-        ref.urls.map((href, i) => '<a href="' + escape(href) + '" target="_blank" rel="noopener noreferrer">' +
-          escape(ref.id + ' 参考資料' + (i ? '（別の掲載先）' : '')) + '</a>').join(' ')) +
-      '<h4>資料とイラストの限界</h4>' + guideList(references.limits, 'ul') +
-      (review ? '' : '<a href="./forms.html" target="_blank" rel="noopener noreferrer">全種目のフォーム比較を開く（別タブ）</a> ' + back), refsId) +
-    '</article>';
+  const contents = Object.fromEntries(guide.tabs.map(({ key, sections }) => [key,
+    sections.map(({ title, blocks }) => section(escape(title), renderBlocks(blocks) +
+      (key === 'form' && title.startsWith('動作テンポ') ? currentTempo : '') +
+      (key === 'setup' && memo ? '<p class="form-personal-note"><strong>固定メモ</strong> ' + escape(memo) + '</p>' : '') +
+      (key === 'muscles' ? legend : ''))).join('')]));
+  const { date, entries, limits } = guide.references;
+  const references = renderBlocks(guide.overview) + text('確認日 ' + date) +
+    guideList(entries, 'ul', ref => '<strong>' + escape(ref.id + ' ' + ref.title) + '</strong>' +
+      ref.citation.map(text).join('') + text(ref.note) +
+      ref.urls.map((href, i) => '<a href="' + escape(href) + '" target="_blank" rel="noopener noreferrer">' +
+        escape(ref.id + ' 参考資料' + (i ? '（別の掲載先）' : '')) + '</a>').join(' ')) +
+    '<h3>資料とイラストの限界</h3>' + guideList(limits, 'ul');
+  return guidePage(id, { active, review, approved: true, contents, references });
 }
 
 function selectGuideTab(tab) {
@@ -134,7 +154,8 @@ function selectGuideTab(tab) {
     item.tabIndex = item === tab ? 0 : -1;
     document.getElementById(item.getAttribute('aria-controls')).hidden = item !== tab;
   }
-  tab.focus();
+  tab.focus({ preventScroll: true });
+  if (tab.closest('.compact-form')) window.scrollTo(0, 0);
 }
 
 
@@ -143,8 +164,6 @@ export function renderFormGuide(id, { active = false, tempo, memo, review = fals
   if (exerciseGuides[id]) return renderApprovedGuide(id, exerciseGuides[id], { active, tempo, memo, review });
   const form = formGuides[id];
   const { name } = catalog[id];
-  const target = review ? 'review-' + id : 'form-heading';
-  const back = `<button type="button" data-action="backExercise">${active ? '筋トレ記録に戻る' : '種目一覧に戻る'}</button>`;
   const renderPose = (end, description) => {
     const label = poseLabel(id, end);
     const src = poseImage(id, end);
@@ -168,43 +187,36 @@ export function renderFormGuide(id, { active = false, tempo, memo, review = fals
     '参照資料の構造をもとにした主人公の姿勢例です。現地の操作図で器具の設定を確認してください。' :
     '支持面・身体の位置・負荷を動かす方向を示す模式図')) :
     '使用器具の形式を確認中です。姿勢の画像が利用可能になるまで、使う器具の表示と手順を照合してください。';
-  return `<article class="form-page" data-exercise-id="${id}">
-    <section class="form-intro">
-      ${review ? '' : back}
-      <h2 id="${target}" tabindex="-1">${escape(name)}${review ? '' : 'の詳細・フォーム'}</h2>
-      <p class="form-status">${escape(form.status)}${form.model ? ' ・ ' + escape(form.model) : ''}</p>
+  const contents = {
+    form: section('正しいフォーム', `
+      <div class="form-illustrations">${renderPose(false, form.start)}${renderPose(true, form.end)}</div>
+      <p class="form-picture-note">${escape(note)}</p>
       <p class="form-cue">${escape(form.cue)}</p>
-      ${active ? '<small>セッションと入力中の値を保持しています。</small>' : ''}
-    </section>
-    ${section('使用器具と対象筋肉', `
-      <dl class="form-facts"><div><dt>器具</dt><dd>${escape(form.equipment)}</dd></div>
-      <div><dt>目的</dt><dd>${escape(form.purpose)}</dd></div>
+      <dl class="form-facts"><div><dt>負荷を動かす</dt><dd>${escape(form.effort)}</dd></div>
+      <div><dt>元に戻す</dt><dd>${escape(form.returnMotion)}</dd></div>
+      <div><dt>呼吸</dt><dd>${escape(form.breath)}</dd></div></dl>
+      ${supplement}${hasPoses && !avatarFormPairs[id] ? '<small>濃い青は身体、茶色は支持面・握り・ローラー、緑の矢印は主な動きの方向です。</small>' : ''}`) +
+      section('動作テンポ', '<p>フォームを保ちやすいアプリの推奨例です。</p>' + phaseList(form.tempo) +
+        (tempo ? '<details><summary>現在設定されているテンポ</summary>' + phaseList(tempo) + '</details>' : '')) +
+      section('意識するポイント', text(form.technique)),
+    setup: section('マシン・器具の調整', text(form.equipment) + text(form.setup) +
+      (memo ? '<p class="form-personal-note"><strong>固定メモ</strong> ' + escape(memo) + '</p>' : '')),
+    muscles: section('対象筋肉', `
+      <dl class="form-facts"><div><dt>目的</dt><dd>${escape(form.purpose)}</dd></div>
       <div><dt>主働筋</dt><dd>${escape(form.primary)}</dd></div>
       <div><dt>補助・安定</dt><dd>${escape(form.support)}</dd></div></dl>
       <details class="form-muscles"><summary>対象筋肉の図解</summary>
       ${figure(muscleDiagram(form.mainMuscles, form.helperMuscles), name + 'の対象筋肉の正面・背面図', 'rc51-' + id + '-muscles')}
       <p class="form-legend"><span class="form-main">主働筋の領域</span><span class="form-support">補助筋の領域</span></p>
-      <small>左が正面、右が背面です。深い位置にある筋肉を含む名称は上の一覧を参照してください。</small></details>`)}
-    ${section('マシン・器具の調整', text(form.setup) +
-      (memo ? '<p class="form-personal-note"><strong>固定メモ</strong> ' + escape(memo) + '</p>' : ''))}
-    ${section('正しいフォーム', `
-      <p class="form-picture-note">${escape(note)}</p>
-      <p class="form-art-status">${formArtStatus(id)}</p>
-      <div class="form-illustrations">${renderPose(false, form.start)}${renderPose(true, form.end)}</div>
-      <dl class="form-facts"><div><dt>負荷を動かす</dt><dd>${escape(form.effort)}</dd></div>
-      <div><dt>元に戻す</dt><dd>${escape(form.returnMotion)}</dd></div>
-      <div><dt>呼吸</dt><dd>${escape(form.breath)}</dd></div></dl>
-      ${supplement}${hasPoses && !avatarFormPairs[id] ? '<small>濃い青は身体、茶色は支持面・握り・ローラー、緑の矢印は主な動きの方向です。</small>' : ''}`)}
-    ${section('動作テンポ', '<p>フォームを保ちやすいアプリの推奨例です。</p>' + phaseList(form.tempo) +
-      (tempo ? '<details><summary>現在設定されているテンポ</summary>' + phaseList(tempo) + '</details>' : ''))}
-    ${section('意識するポイント', text(form.technique))}
-    ${section('よくある間違いと直し方', text(form.errors))}
-    ${section('安全上の注意点', text(form.safety) +
-      '<p>鋭い痛み、しびれ、めまい、胸の圧迫感、強い息苦しさがあれば運動を中止してください。</p>')}
-    ${section('確認状況と参考資料', '<p>資料確認日 ' + formReviewDate + '</p>' +
-      '<p>現地で確認する箇所　' + escape(form.photoRequest) + '</p><ul>' + sources + '</ul>' +
-      (review ? '' : '<a href="./forms.html" target="_blank" rel="noopener noreferrer">全種目のフォーム比較を開く（別タブ）</a>' + back))}
-  </article>`;
+      <small>左が正面、右が背面です。深い位置にある筋肉を含む名称は上の一覧を参照してください。</small></details>`),
+    safety: section('よくある間違いと直し方', text(form.errors)) +
+      section('安全上の注意点', text(form.safety) +
+        '<p>鋭い痛み、しびれ、めまい、胸の圧迫感、強い息苦しさがあれば運動を中止してください。</p>'),
+  };
+  const references = text(form.status + (form.model ? ' ・ ' + form.model : '')) +
+    text('資料確認日 ' + formReviewDate) +
+    text('現地で確認する箇所　' + form.photoRequest) + '<ul>' + sources + '</ul>';
+  return guidePage(id, { active, review, contents, references });
 }
 
 export function installFormZoom() {
@@ -266,6 +278,20 @@ export function installFormZoom() {
   });
   document.body.append(dialog);
   document.addEventListener('click', event => {
+    const reference = event.target.closest('[data-form-reference]');
+    if (reference) {
+      const info = document.getElementById(reference.dataset.formReference);
+      if (info) {
+        event.preventDefault();
+        if (info instanceof HTMLDialogElement) {
+          if (!info.open) info.showModal();
+        } else {
+          info.open = true;
+          info.scrollIntoView({ block: 'start' });
+        }
+      }
+      return;
+    }
     const tab = event.target.closest('.guide-tabs > [role="tab"]');
     if (tab) selectGuideTab(tab);
     const button = event.target.closest('button.form-zoom');

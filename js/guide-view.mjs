@@ -1,8 +1,6 @@
 export function createGuideView(document, stop, pause) {
   const get = id => document.getElementById(id);
   const dialog = get('workout-guide');
-  const timerbar = get('timerbar');
-  const anchor = get('timerbar-anchor');
   const clock = get('clock');
   const progress = get('guide-progress');
   const ring = get('guide-ring-fill');
@@ -48,13 +46,10 @@ export function createGuideView(document, stop, pause) {
 
   function show(active) {
     if (active && !dialog.open) {
-      get('guide-controls-slot').append(timerbar);
-      timerbar.hidden = false;
       dialog.showModal();
       document.documentElement.classList.add('guide-open');
       void holdScreen();
     } else if (!active && dialog.open) {
-      anchor.after(timerbar);
       dialog.close();
       document.documentElement.classList.remove('guide-open');
       releaseScreen();

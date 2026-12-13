@@ -60,10 +60,8 @@ function updateGuideControls() {
   const pause = $('guide-pause');
   const sound = $('guide-sound');
   const playing = voice.mode() !== 'off';
-  const bar = $('timerbar');
-  const rest = snapshot.state?.restTimer === true;
   const active = guide.running() === 'tempo';
-  const current = tab === '筋トレ' && compactWorkout.matches ? document.querySelector('[data-workout-id][data-current]') : null;
+  const current = tab === '筋トレ' ? document.querySelector('[data-workout-id][data-current]') : null;
   const session = current?.closest('.workout-session');
   const resting = guide.running() === 'rest';
   if (session) {
@@ -76,13 +74,6 @@ function updateGuideControls() {
     }
   }
   guideView.show(active);
-  bar.toggleAttribute('data-guiding', active);
-  bar.toggleAttribute('data-show-rest', rest);
-  const stop = bar.querySelector('[data-action=stop]');
-  const endLabel = active ? 'ガイドを終了' : '停止';
-  if (stop.textContent !== endLabel) stop.textContent = endLabel;
-  bar.hidden = !active && (!bar.hasAttribute('data-available') || !rest && !guide.running() &&
-    !['停止', 'ガイド終了・実績を記録'].includes($('clock').textContent));
   pause.hidden = guide.running() !== 'tempo';
   const pauseLabel = guide.paused() ? '再開' : '一時停止';
   if (pause.textContent !== pauseLabel) pause.textContent = pauseLabel;
@@ -612,7 +603,6 @@ async function update(action, id) {
       operationsPanel = undefined;
       guildPanel = undefined;
       if (tab === '種目解説') {
-        if (guide.running() !== 'tempo') voice.stop();
         exercisePage = undefined;
       }
       if (['運営メニュー', '身体とアバター'].includes(id) && tab !== id) {
@@ -642,7 +632,6 @@ async function update(action, id) {
     case 'backExercise': {
       if (!exercisePage) return;
       const { id, scroll, opened } = exercisePage;
-      if (guide.running() !== 'tempo') voice.stop();
       exercisePage = undefined;
       tab = '筋トレ';
       show();
@@ -713,10 +702,11 @@ async function update(action, id) {
       backup();
       return;
     case 'rest':
-      if (guide.running() === 'tempo' || !state ||
+      if (tab !== '筋トレ' || guide.running() || !state?.session?.ids.includes(id) ||
           !(state.restTimer ?? compactWorkout.matches)) return;
+      selectWorkoutExercise(id);
       void voice.unlock().catch(() => {});
-      guide.rest(id || voice.workoutSettings().restSeconds, state.voiceRate);
+      guide.rest(voice.workoutSettings().restSeconds, state.voiceRate);
       return;
     case 'tempo': {
       if (tab !== '筋トレ' || !state?.session?.ids.includes(id) || guide.running() === 'tempo') return;
@@ -785,6 +775,8 @@ async function update(action, id) {
       writeWorkoutInputs();
       if (guide.running() || $('clock').textContent.startsWith('ガイド終了')) guide.stop();
       if (autoRest) {
+        activeExercise = id;
+        markCurrentExercise();
         guide.rest(voice.workoutSettings().restSeconds, snapshot.state.voiceRate);
       }
       break;

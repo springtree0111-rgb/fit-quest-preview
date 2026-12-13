@@ -38,7 +38,8 @@ import { exerciseGuides } from './exercise-guides.mjs';
 import { voiceLines } from './voice-lines.mjs';
 import { catalog, outfits, phases, programs, supplementalPrograms } from './catalog.mjs';
 import { buyOutfit, finishWorkout, openReward } from './progression.mjs';
-import { render } from './render.mjs';
+import { equipmentFields, render } from './render.mjs';
+import { compactWorkout, installWorkoutSwipe, openWorkoutList, openWorkoutSheet } from './workout-mobile.mjs';
 import { createStore, decode, fresh, SAVE_KEY, validRate, validTempo } from './storage.mjs';
 import { addExercise, changeRecordedSet, recordSet, removeExercise, setPlannedSets, startWorkout } from './workout.mjs';
 import { MAX_TRANSFER_BYTES } from './transfer.mjs';
@@ -62,7 +63,19 @@ function updateGuideControls() {
   const bar = $('timerbar');
   const rest = snapshot.state?.restTimer === true;
   const active = guide.running() === 'tempo';
-  guideView.show(active);
+  const current = tab === '筋トレ' && compactWorkout.matches ? document.querySelector('[data-workout-id][data-current]') : null;
+  const session = current?.closest('.workout-session');
+  const resting = guide.running() === 'rest';
+  if (session) {
+    session.dataset.workoutMode = active ? 'guide' : resting ? 'rest' : 'record';
+    const panel = current.querySelector('.mobile-rest');
+    panel.hidden = !resting;
+    if (resting) {
+      const timer = panel.querySelector('.mobile-rest-clock');
+      if (timer.textContent !== $('clock').textContent) timer.textContent = $('clock').textContent;
+    }
+  }
+  guideView.show(active, current?.querySelector('.mobile-guide-slot'));
   bar.toggleAttribute('data-guiding', active);
   bar.toggleAttribute('data-show-rest', rest);
   const stop = bar.querySelector('[data-action=stop]');
@@ -108,6 +121,45 @@ let studioReady;
 const workoutInputs = new Map();
 const inputStorage = 'fitquest-preview:workout-inputs';
 let inputSession;
+let activeExercise;
+let activeSession;
+
+function markCurrentExercise() {
+  const session = snapshot.state?.session;
+  const key = session && (session.key ?? snapshot.state.history.length + ':' + session.program);
+  if (key !== activeSession) {
+    activeSession = key;
+    activeExercise = undefined;
+    try {
+      const remembered = JSON.parse(sessionStorage.getItem('fitquest-preview:active-exercise'));
+      if (key && remembered?.key === key) activeExercise = remembered.id;
+    } catch {}
+  }
+  if (!session?.ids.includes(activeExercise)) activeExercise = session?.ids[0];
+  for (const row of document.querySelectorAll('[data-workout-id]')) {
+    row.toggleAttribute('data-current', Number(row.dataset.workoutId) === activeExercise);
+  }
+}
+
+function selectWorkoutExercise(id) {
+  if (guide.running() === 'tempo' || !snapshot.state?.session?.ids.includes(id)) return;
+  activeExercise = id;
+  try { sessionStorage.setItem('fitquest-preview:active-exercise', JSON.stringify({ key: activeSession, id })); } catch {}
+  if (tab !== '筋トレ') { tab = '筋トレ'; show(true); }
+  else markCurrentExercise();
+  $('workout-sheet').close();
+  updateGuideControls();
+  if (compactWorkout.matches) {
+    window.scrollTo(0, 0);
+    $('exercise-' + id)?.querySelector('h3')?.focus({ preventScroll: true });
+  } else $('exercise-' + id)?.scrollIntoView({ block: 'start' });
+}
+
+installWorkoutSwipe(() => activeExercise, (id, delta) => {
+  const ids = snapshot.state?.session?.ids ?? [];
+  selectWorkoutExercise(ids[ids.indexOf(id) + delta]);
+}, () => guide.running() === 'tempo' || Boolean(document.querySelector('dialog[open]')));
+compactWorkout.addEventListener('change', updateGuideControls);
 function writeWorkoutInputs() {
   try {
     if (inputSession && workoutInputs.size) localStorage.setItem(inputStorage,
@@ -142,8 +194,13 @@ const visual = window.visualViewport;
 function adjustForKeyboard() {
   const target = document.activeElement;
   const editing = visual && visual.scale === 1 && innerHeight - visual.height > 100 &&
-    target?.matches('#view input:not([type=file]), #view textarea');
+    target?.matches('#view input:not([type=file]), #view textarea, #workout-sheet input, #workout-sheet textarea');
   document.body.toggleAttribute('data-keyboard', Boolean(editing));
+  if (visual && visual.scale === 1) {
+    const style = document.documentElement.style;
+    style.setProperty('--workout-visible-height', Math.round(visual.height) + 'px');
+    style.setProperty('--workout-keyboard-offset', (editing ? Math.max(0, innerHeight - visual.height - visual.offsetTop) : 0) + 'px');
+  }
   if (editing && target.getBoundingClientRect().bottom + 16 > visual.offsetTop + visual.height) {
     target.scrollIntoView({ block: 'center' });
   }
@@ -228,8 +285,10 @@ function show(preserveDetails = false) {
   unmountOperations?.();
   unmountOperations = undefined;
   const revision = ++viewRevision;
+  guideView.beforeRender();
   render(snapshot.state, tab, notice, preserveDetails, contentLibrary.entries, workoutHistoryLimit, exercisePage?.id,
     returnScreen, workoutReceipt);
+  markCurrentExercise();
   updateGuideControls();
   syncPresentation();
   if (tab === '筋トレ') {
@@ -263,6 +322,7 @@ function show(preserveDetails = false) {
   }
   const voiceSettings = $('voice-settings');
   if (voiceSettings) voice.mount(voiceSettings);
+  if ($('rest-enabled') && snapshot.state?.restTimer === undefined && compactWorkout.matches) $('rest-enabled').checked = true;
   const info = $('app-update-info');
   if (info) mountOfflineInfo?.($('app-update-panel'));
   syncWorkoutInputs(snapshot.state);
@@ -588,14 +648,40 @@ async function update(action, id) {
       tab = '筋トレ';
       show();
       for (const element of $('view').querySelectorAll('details[data-detail]')) element.open = opened.includes(element.dataset.detail);
-      document.querySelector(`button[data-action="exerciseGuide"][data-id="${id}"]`)?.focus({ preventScroll: true });
+      [...document.querySelectorAll('button[data-action="exerciseGuide"]')].find(button =>
+        Number(button.dataset.id) === id && button.getClientRects().length)?.focus({ preventScroll: true });
       window.scrollTo(0, scroll);
       return;
     }
     case 'jumpExercise':
-      if (!state?.session?.ids.includes(id)) return;
-      if (tab !== '筋トレ') { tab = '筋トレ'; show(true); }
-      $('exercise-' + id)?.scrollIntoView({ block: 'start' });
+      selectWorkoutExercise(id);
+      return;
+    case 'workoutList':
+      if (state?.session && guide.running() !== 'tempo') openWorkoutList(state, activeExercise);
+      return;
+    case 'workoutSheet':
+      if (!state?.session?.ids.includes(id) || guide.running() === 'tempo') return;
+      openWorkoutSheet({ state, id, memoFields: equipmentFields(id), preferences: voice.workoutSettings(),
+        onSave: async settings => {
+          if (!validTempo(settings.tempo) || !await save(draft => {
+            if (!draft.session?.ids.includes(id)) return false;
+            if (settings.memo !== (draft.memos[id] ?? '')) draft.memos[id] = settings.memo;
+            if (settings.tempo.some((seconds, i) => seconds !== (draft.tempo[id] ?? catalog[id].tempo)[i])) draft.tempo[id] = settings.tempo;
+            if (settings.weightStep !== (draft.weightSteps?.[id] ?? 2.5)) (draft.weightSteps ??= {})[id] = settings.weightStep;
+            draft.restTimer = settings.restEnabled;
+            setPlannedSets(draft, id, settings.planned);
+            return true;
+          })) return false;
+          voice.setWorkoutSettings(settings);
+          if (!settings.restEnabled && guide.running() === 'rest') guide.stop();
+          $('workout-sheet').close();
+          show(true);
+          document.querySelector('.workout-exercise[data-current] .workout-heading-actions [data-action="workoutSheet"]')?.focus({ preventScroll: true });
+          return true;
+        } });
+      return;
+    case 'adjustRest':
+      guide.adjustRest(id);
       return;
     case 'pauseGuide':
       guide.togglePause();
@@ -628,12 +714,14 @@ async function update(action, id) {
       backup();
       return;
     case 'rest':
-      if (!state?.restTimer) return;
+      if (guide.running() === 'tempo' || !state ||
+          !(state.restTimer ?? compactWorkout.matches)) return;
       void voice.unlock().catch(() => {});
-      guide.rest(id, state.voiceRate);
+      guide.rest(id || voice.workoutSettings().restSeconds, state.voiceRate);
       return;
     case 'tempo': {
-      if (tab !== '筋トレ' || !state?.session?.ids.includes(id)) return;
+      if (tab !== '筋トレ' || !state?.session?.ids.includes(id) || guide.running() === 'tempo') return;
+      if (compactWorkout.matches && id !== activeExercise) return;
       const reps = Number(value('r' + id));
       if (!Number.isInteger(reps) || reps < 1 || reps > 100) return alert('ガイドの回数は1〜100回で入力してください。');
       const skip = voice.briefing() === 'never' || voice.briefing() === 'first' && state.session.sets.some(set => set.i === id);
@@ -645,7 +733,7 @@ async function update(action, id) {
       void voice.unlock().catch(() => {});
       guide.tempo(id, reps, state.tempo[id] ?? catalog[id].tempo, state.voiceRate,
         approved?.preparation ?? fallback.preparation, skip,
-        approved ? approved.preparation.split('\n')[0] : fallback.cue, approved);
+        approved ? approved.preparation.split('\n')[0] : fallback.cue, approved, voice.workoutSettings().preparationSeconds);
       return;
     }
     case 'startWith':
@@ -681,8 +769,12 @@ async function update(action, id) {
       guide.stop();
       break;
     case 'record': {
+      if (guide.running() === 'tempo' || compactWorkout.matches && guide.running() === 'rest') return;
       const weight = value('w' + id);
       const reps = value('r' + id);
+      const autoRest = compactWorkout.matches && state.restTimer !== false &&
+        state.session.sets.filter(set => set.i === id).length + 1 < (state.session.planned?.[id] ?? catalog[id].plannedSets);
+      if (autoRest) void voice.unlock().catch(() => {});
       const recorded = await save(draft => {
         if (recordSet(draft, id, weight, reps)) return true;
         alert('重量と回数を確認してください。0 kgの場合は0を入力してください。');
@@ -693,6 +785,9 @@ async function update(action, id) {
       workoutInputs.delete('r' + id);
       writeWorkoutInputs();
       if (guide.running() || $('clock').textContent.startsWith('ガイド終了')) guide.stop();
+      if (autoRest) {
+        guide.rest(voice.workoutSettings().restSeconds, snapshot.state.voiceRate);
+      }
       break;
     }
     case 'editSet': {

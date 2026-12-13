@@ -23,10 +23,16 @@ export function formArtStatus(id) {
 export function workoutFormIllustrations(id) {
   const guide = exerciseGuides[id];
   if (guide) return '<div class="guide-workout-poses form-illustrations">' +
-    ['start', 'end'].map(role => guideFigure(guide.images[role], 'guide-workout-' + id)).join('') + '</div>';
-  if (!avatarFormPairs[id]) return '';
+    ['start', 'end'].map(role => guideFigure({ ...guide.images[role], caption: role === 'start' ? '開始姿勢' : '終了姿勢' }, 'guide-workout-' + id)).join('') + '</div>';
+  const mobile = '<div class="mobile-poses form-illustrations">' + [false, true].map(end => {
+    const url = poseImage(id, end);
+    const title = end ? '終了姿勢' : '開始姿勢';
+    return url ? figure(url, title, 'mobile-' + id + '-' + Number(end), undefined, 'mobile-' + id) :
+      '<figure class="mobile-pose-placeholder"><figcaption>' + title + '</figcaption><small>画像なし</small></figure>';
+  }).join('') + '</div>';
+  if (!avatarFormPairs[id]) return mobile;
   const { name } = catalog[id];
-  return `<details class="workout-form-preview" data-detail="form-art-${id}">
+  return mobile + `<details class="workout-form-preview" data-detail="form-art-${id}">
     <summary>姿勢イラストを見る</summary>
     <div class="form-illustrations">${[false, true].map(end => figure(poseImage(id, end),
       name + 'の' + poseLabel(id, end), 'workout-' + id + (end ? '-end' : '-start'))).join('')}</div>
@@ -35,11 +41,11 @@ export function workoutFormIllustrations(id) {
 
 const poseLabel = (id, end) => end ? id === 11 ? '下げた姿勢' : '負荷を動かした姿勢' : '開始姿勢';
 
-function figure(url, title, id, dimensions, group) {
+function figure(url, title, id, dimensions, group, caption = title) {
   return `<figure data-form-asset="${escape(id)}"${group ? ' data-form-group="' + escape(group) + '"' : ''}>
     <button type="button" class="form-zoom" aria-label="${escape(title)}を拡大">
       <img src="${escape(url)}" alt="${escape(title)}"${dimensions ? ' width="' + dimensions.width + '" height="' + dimensions.height + '"' : ''} loading="lazy" decoding="async">
-    </button><figcaption>${escape(title)}</figcaption></figure>`;
+    </button><figcaption>${escape(caption)}</figcaption></figure>`;
 }
 
 function section(label, content, id) {
@@ -55,7 +61,7 @@ const pictureTypes = {
 };
 
 export const guideFigure = (image, id) => figure('./content/forms/' + image.filename, image.alt,
-  image.filename, image, id);
+  image.filename, image, id, image.caption);
 
 const guideList = (values, tag, item = escape) =>
   '<' + tag + '>' + values.map(value => '<li>' + item(value) + '</li>').join('') + '</' + tag + '>';

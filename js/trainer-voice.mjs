@@ -20,12 +20,16 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
   try { choice = localStorage.getItem(settingsKey); } catch {}
   choice ||= 'trainer';
   let volume = 1;
-  let briefing = 'first';
+  let briefing = 'always';
+  let preparationSeconds = 5;
+  let restSeconds = 90;
   let previousChoice = choice === 'off' ? 'trainer' : choice;
   try {
     const settings = JSON.parse(localStorage.getItem(settingsKey + ':settings') ?? '{}');
     if (Number.isFinite(settings.volume) && settings.volume >= 0 && settings.volume <= 1) volume = settings.volume;
     if (['first', 'always', 'never'].includes(settings.briefing)) briefing = settings.briefing;
+    if (Number.isInteger(settings.preparationSeconds) && settings.preparationSeconds >= 0 && settings.preparationSeconds <= 30) preparationSeconds = settings.preparationSeconds;
+    if (Number.isInteger(settings.restSeconds) && settings.restSeconds >= 15 && settings.restSeconds <= 600) restSeconds = settings.restSeconds;
     if (typeof settings.previous === 'string' && settings.previous !== 'off') previousChoice = settings.previous;
   } catch {}
   let audio;
@@ -44,7 +48,7 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
   let continueMedia;
 
   function saveSettings() {
-    try { localStorage.setItem(settingsKey + ':settings', JSON.stringify({ volume, briefing, previous: previousChoice })); } catch {}
+    try { localStorage.setItem(settingsKey + ':settings', JSON.stringify({ volume, briefing, preparationSeconds, restSeconds, previous: previousChoice })); } catch {}
   }
 
   function hold() {
@@ -326,6 +330,15 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
       if (media) media.volume = volume;
       saveSettings();
     };
+    const seconds = host.querySelector('#voice-preparation-seconds');
+    seconds.value = preparationSeconds;
+    seconds.onchange = () => {
+      if (seconds.checkValidity() && seconds.value !== '') {
+        preparationSeconds = seconds.valueAsNumber;
+        saveSettings();
+      }
+      seconds.value = preparationSeconds;
+    };
     prep.onchange = () => { briefing = prep.value; saveSettings(); };
     const status = host.querySelector('#voice-choices-status');
     const fill = () => {
@@ -349,5 +362,10 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
   }
 
   return { mount, play, cue, prepareCues, preloadGuide, stop, unlock, hold, resume, playing: () => Boolean(active), briefing: () => briefing,
+    workoutSettings: () => ({ briefing, preparationSeconds, restSeconds }),
+    setWorkoutSettings: settings => {
+      ({ briefing, preparationSeconds, restSeconds } = settings);
+      saveSettings();
+    },
     mode: () => choice, toggle: () => setMode(choice === 'off' ? previousChoice : 'off') };
 }

@@ -290,5 +290,115 @@
     ],
     "patches": [],
     "confidence": "reviewed"
+  },
+  {
+    "id": "official-self-motivated-cutout",
+    "source": "6624297a424fbe9ff29b475d2574729d2d1982c4124d0d10707003adc57c2c7e",
+    "file": "official-self-motivated-cutout.webp",
+    "status": "adopted",
+    "size": [
+      584,
+      1536
+    ],
+    "bytes": 143300,
+    "alpha": true,
+    "category": "expression",
+    "reference": "home-motivated",
+    "crop": [
+      220,
+      0,
+      804,
+      1536
+    ],
+    "patches": [],
+    "confidence": "reviewed"
+  },
+  {
+    "id": "official-self-shy-cutout",
+    "source": "14fae7ce582b968a87ff5e184e8d55eb7f0d9e14a7afdd04ab6d5f1a42e6e6b9",
+    "file": "official-self-shy-cutout.webp",
+    "status": "adopted",
+    "size": [
+      584,
+      1536
+    ],
+    "bytes": 127448,
+    "alpha": true,
+    "category": "expression",
+    "reference": "home-shy",
+    "crop": [
+      220,
+      0,
+      804,
+      1536
+    ],
+    "patches": [],
+    "confidence": "reviewed"
+  },
+  {
+    "id": "official-self-smile-cutout",
+    "source": "9088fed27c657cd028f45ccd6f530751ff67cec6ce7d2bdfd50ee82d743e711c",
+    "file": "official-self-smile-cutout.webp",
+    "status": "adopted",
+    "size": [
+      584,
+      1536
+    ],
+    "bytes": 128070,
+    "alpha": true,
+    "category": "expression",
+    "reference": "home-smile",
+    "crop": [
+      220,
+      0,
+      804,
+      1536
+    ],
+    "patches": [],
+    "confidence": "reviewed"
+  },
+  {
+    "id": "official-self-surprised-cutout",
+    "source": "0e1696b09367e28b13cc0a801728fac84b5de248e016ee4cda0e76f2a5dff36c",
+    "file": "official-self-surprised-cutout.webp",
+    "status": "adopted",
+    "size": [
+      584,
+      1536
+    ],
+    "bytes": 129476,
+    "alpha": true,
+    "category": "expression",
+    "reference": "home-surprised",
+    "crop": [
+      220,
+      0,
+      804,
+      1536
+    ],
+    "patches": [],
+    "confidence": "reviewed"
+  },
+  {
+    "id": "official-self-thinking-cutout",
+    "source": "8e102e55b85910f1903eb29cc395ac0c287d081e58d81a88ef1bf86cf42cdc7b",
+    "file": "official-self-thinking-cutout.webp",
+    "status": "adopted",
+    "size": [
+      584,
+      1535
+    ],
+    "bytes": 131584,
+    "alpha": true,
+    "category": "expression",
+    "reference": "home-thinking",
+    "crop": [
+      220,
+      0,
+      804,
+      1535
+    ],
+    "patches": [],
+    "confidence": "reviewed"
   }
 ]

@@ -233,9 +233,10 @@ export function mountAvatarHome(host, studio, state, library, best = false) {
       delete figure.dataset.reacting;
     };
     const showReaction = async animate => {
-      const { id, tailored, shown } = appearance(direction);
-      // A stock expression must never replace custom, growth, or wardrobe artwork.
-      if (id || tailored || shown || outfit || level !== 0) return;
+      const body = figure.querySelector('img.studio-image:not([data-retiring])');
+      // Test the rendered art, including legacy official art resolved to the current sprite.
+      // Growth XP or an unequipped outfit must not suppress expressions for this same sprite.
+      if (body?.src !== officialAvatar(direction, true) || figure.querySelector('img[data-home-outfit]:not([data-retiring])')) return;
       const availableReactions = homeReactions.filter(item =>
         item.avatar === 'official-base' && item.outfit === 'base' && item.view === direction);
       const alternatives = availableReactions.filter(item => item.id !== previousReaction);
@@ -246,7 +247,7 @@ export function mountAvatarHome(host, studio, state, library, best = false) {
       const image = new Image();
       image.alt = '主人公 · ' + choice.label;
       image.className = 'home-avatar-reaction';
-      place(image, direction);
+      place(image, appearance(direction).id ?? direction);
       pending = image;
       image.src = choice.src;
       try { await image.decode(); } catch { return; }

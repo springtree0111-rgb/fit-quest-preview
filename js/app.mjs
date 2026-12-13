@@ -180,6 +180,16 @@ const contentReady = Promise.all([loadPackage('demo-v04.json'), loadPackage('dem
     contentLibrary = await store.seed(shots, { checkpoint: false });
     return store;
   }).catch(() => null);
+// A stalled optional content import must not block recording or finishing a workout.
+async function waitForWorkoutContent() {
+  let timeout;
+  try {
+    await Promise.race([contentReady, new Promise(resolve => { timeout = setTimeout(resolve, 2000); })]);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 const startupIndex = Promise.resolve().then(() =>
   navigator.onLine && localStorage.getItem('fitquest-preview:content-auto-check') !== 'off' ? fetchIndex() : null
 ).catch(() => null);
@@ -632,6 +642,7 @@ async function update(action, id) {
       guideView.configure({ name: catalog[id].name, weight: value('w' + id), reps,
         set: state.session.sets.filter(set => set.i === id).length + 1,
         planned: state.session.planned?.[id] ?? catalog[id].plannedSets });
+      void voice.unlock().catch(() => {});
       guide.tempo(id, reps, state.tempo[id] ?? catalog[id].tempo, state.voiceRate,
         approved?.preparation ?? fallback.preparation, skip,
         approved ? approved.preparation.split('\n')[0] : fallback.cue, approved);
@@ -643,7 +654,7 @@ async function update(action, id) {
       const program = single ? Object.keys(programs).find(name =>
         programs[name].includes(id) || supplementalPrograms[name].includes(id)) : id;
       if (!program) return;
-      await contentReady;
+      await waitForWorkoutContent();
       if (await save((draft, now) => {
         if (!startWorkout(draft, program, crypto.randomUUID())) return false;
         draft.session.startedAt = now;
@@ -730,7 +741,7 @@ async function update(action, id) {
       break;
     }
     case 'finish': {
-      await contentReady;
+      await waitForWorkoutContent();
       if (!state.session.sets.length) return alert('セットを記録してください。');
       const note = value('daily');
       if (!await save((draft, now) => {

@@ -109,7 +109,7 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
   }
 
   function preloadGuide(pack) {
-    if (!AudioContext || choice !== 'trainer' || !guideVoiceTimings[pack]) return;
+    if (choice !== 'trainer' || !guideVoiceTimings[pack]) return;
     for (const key of Object.keys(guideVoiceTimings[pack])) loadGuideClip(pack, key);
   }
 
@@ -235,8 +235,7 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
     const isolated = pack === 'trainer' && (remaining !== undefined || key === 'launch');
     const [offset, duration] = segment;
     const start = isolated ? 0 : offset;
-    const clip = dedicated && AudioContext ? loadGuideClip(pack, key) : undefined;
-    if (clip && !clip.url) void unlock().catch(() => {});
+    const clip = dedicated ? loadGuideClip(pack, key) : undefined;
     const end = start + duration;
     let startup;
     let interval;
@@ -301,9 +300,8 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
     if (remaining !== undefined) cutoff = setTimeout(() => endPlayback(!started && !held), remaining);
     if (dedicated) {
       // Some WebKit builds open the media URL outside the worker. The cached Blob stays in this document.
-      if (!clip) begin(guideClip(pack, key));
-      else if (clip.url) begin(clip.url);
-      else Promise.resolve(clip).then(result => begin(result?.url ?? guideClip(pack, key)));
+      if (clip.url) begin(clip.url);
+      else clip.then(result => begin(result?.url ?? guideClip(pack, key)));
     } else {
       const name = isolated ? 'rc61-cue-' + key : 'rc21-' + pack;
       begin(new URL('../content/voice/' + name + '.mp3', import.meta.url).href);

@@ -116,14 +116,20 @@ function workoutToday(state) {
     }).join('')}</details>`).join('') : '<p>完了したセッションはありません。</p>'}</section>`;
 }
 
+export function equipmentFields(id) {
+  return exerciseGuides[id]?.memoFields ?? ({ 0: ['座面', '背もたれ'], 10: ['座面', '背もたれ'] })[id] ?? [];
+}
+
 function workoutExercise(state, id) {
   const exercise = catalog[id];
-  const nextId = state.session.ids[state.session.ids.indexOf(id) + 1];
+  const position = state.session.ids.indexOf(id);
+  const nextId = state.session.ids[position + 1];
+  const previousId = state.session.ids[position - 1];
   const { count, planned, previous, next, best, recorded } = exerciseStats(state, id);
   const savedMemo = state.memos[id] ?? '';
   const memo = escape(savedMemo);
   const approved = exerciseGuides[id];
-  const memoFields = approved?.memoFields ?? ['座面', '背もたれ'];
+  const memoFields = equipmentFields(id);
   const equipmentMemo = label => {
     const line = savedMemo.split(/\r?\n/).map(value => value.trim()).find(value =>
       value.startsWith(label + '：') || value.startsWith(label + ':'));
@@ -132,19 +138,45 @@ function workoutExercise(state, id) {
   const tempo = state.tempo[id] ?? exercise.tempo;
   const tempoFields = phases.map((phase, index) => field(phase + '（秒）',
     `tempo-${id}-${index}`, tempo[index], `min="${index % 2 ? 0 : TEMPO_MIN}" max="${TEMPO_MAX}" step="any"`)).join('');
-  return `<section class="workout-exercise" id="exercise-${id}"><div class="workout-exercise-head">
-    <h3>${exercise.name}</h3><p>${exercise.muscle} ／ ${count} / ${planned} セット</p></div>
+  const setting = button('種目設定', 'workoutSheet', id);
+  const compactMemo = savedMemo.split(/\r?\n/).find(line => line.trim() &&
+    !memoFields.some(label => line.trim().startsWith(label + '：') || line.trim().startsWith(label + ':')));
+  return `<section class="workout-exercise" id="exercise-${id}" data-workout-id="${id}"><div class="workout-exercise-head">
+    <div><h3 tabindex="-1">${exercise.name}</h3><small class="mobile-workout">${position + 1} / ${state.session.ids.length} 種目</small></div>
+    <p>${exercise.muscle} ／ ${count} / ${planned} セット</p>
+    <div class="mobile-workout workout-heading-actions">${button('種目一覧', 'workoutList')}${setting}</div></div>
+    <div class="mobile-workout workout-compact-context">
+      ${memoFields.length || compactMemo ? `<button type="button" class="compact-equipment" data-action="workoutSheet" data-id="${id}">
+        ${memoFields.map(label => escape(label) + ' ' + equipmentMemo(label)).join(' · ')}
+        ${compactMemo ? `<span>${escape(compactMemo)}</span>` : ''}</button>` : ''}
+      <small>前回 ${previous.length ? previous.at(-1).w + ' kg × ' + previous.at(-1).r + '回' : '記録なし'}</small>
+      <p class="compact-progress">${count} / ${planned} セット<progress aria-label="セット進捗" value="${Math.min(count, planned)}" max="${planned}"></progress></p>
+    </div>
     <div class="workout-context"><small class="workout-previous">前回：${previous.map(set => set.w + 'kg×' + set.r).join(' / ') || '記録なし'}</small>
     ${memo ? `<small class="equipment-memo">器具・固定メモ　${memo}</small>` : ''}</div>
     <div class="workout-set">
     ${field('kg', 'w' + id, next.w, 'min="0" step="any" inputmode="decimal"')}
     ${field('回', 'r' + id, next.r, 'min="1" inputmode="numeric"')}
     ${button('セット記録', 'record', id, 'primary')}</div>
-    <small>推定1RM最高：${best === null ? '記録なし' : best.toFixed(2) + ' kg'}</small>
+    <small class="workout-best">推定1RM最高：${best === null ? '記録なし' : best.toFixed(2) + ' kg'}</small>
     <div class="workout-tools">${button('音声ガイド開始', 'tempo', id, 'primary')}${button('詳細・フォーム', 'exerciseGuide', id)}
+    ${state.restTimer !== false ? button('休憩', 'rest', 0, 'mobile-workout') : ''}
     ${nextId === undefined ? '' : button('次の種目へ', 'jumpExercise', nextId)}</div>
-    ${socialOf(state).privacy ? '' : workoutFormIllustrations(id)}
+    <div class="workout-art">${socialOf(state).privacy ? '' : workoutFormIllustrations(id)}</div>
+    <div class="mobile-workout workout-live">
+      <div class="mobile-guide-slot"></div>
+      <div class="mobile-rest" hidden><p>次は第${count + 1}セット · ${next.w} kg × ${next.r}回</p>
+        <strong role="timer" class="mobile-rest-clock"></strong>
+        <div>${button('−15秒', 'adjustRest', -15)}${button('＋15秒', 'adjustRest', 15)}${button('休憩終了', 'stop')}</div>
+      </div>
+    </div>
+    <div class="mobile-workout workout-mobile-nav">
+      ${previousId === undefined ? '<button type="button" disabled>前の種目</button>' : button('前の種目', 'jumpExercise', previousId)}
+      ${button('詳細・フォーム', 'exerciseGuide', id)}
+      ${nextId === undefined ? '<button type="button" disabled>次の種目</button>' : button('次の種目', 'jumpExercise', nextId)}
+    </div>
     ${approved ? workoutQuickGuide(approved, id) : ''}
+    <details class="mobile-workout workout-more"><summary>記録済みセット・調整</summary></details>
     <div class="set-adjust">
     ${button('重量 −', 'weightDown', id)}${button('重量 ＋', 'weightUp', id)}
     ${button('回数 −', 'repsDown', id)}${button('回数 ＋', 'repsUp', id)}</div>
@@ -185,7 +217,8 @@ function workout(state, historyLimit) {
       button(catalog[id].name + ' ' + exerciseStats(state, id).count + '/' + exerciseStats(state, id).planned, 'jumpExercise', id)).join('')}</div>
     ${button('本日の全体一覧', 'go', '本日の筋トレ')}<a href="#workout-end">種目追加・終了へ</a></section>
     ${session.ids.map(id => workoutExercise(state, id)).join('')}
-    <section id="workout-end"><label>種目 <select id="add">${catalog.map(({ name }, id) =>
+    <details class="mobile-workout mobile-session-end"><summary>種目追加・終了</summary></details>
+    <section id="workout-end">${button('本日の全体一覧', 'go', '本日の筋トレ', 'mobile-workout')}<label>種目 <select id="add">${catalog.map(({ name }, id) =>
       `<option value="${id}">${name}</option>`).join('')}</select></label>
     ${button('追加', 'add')}
     <p>合計 ${session.sets.length}セット${retained ? '（外した種目の実績 ' + retained + 'セットを含む）' : ''}</p>
@@ -287,6 +320,7 @@ function settings(state, backTo) {
       <label class="field">使用する音声<select id="trainer-voice"></select></label>
       <p id="voice-choices-status"></p>
       ${field('読み上げ速度', 'voice-rate', state.voiceRate, `min="${RATE_MIN}" max="${RATE_MAX}" step="0.1"`)}
+      <label class="field">姿勢を整える時間（秒）<input id="voice-preparation-seconds" type="number" min="0" max="30" step="1" inputmode="numeric"></label>
       <label class="field">音量<input id="voice-volume" type="range" min="0" max="100" step="5"></label>
       <label class="field">準備説明<select id="voice-briefing"><option value="first">種目の最初のセットのみ</option>
       <option value="always">毎セット</option><option value="never">省略する</option></select></label>

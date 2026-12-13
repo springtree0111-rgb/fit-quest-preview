@@ -97,7 +97,8 @@ class BrowserTests(unittest.TestCase):
         selector = f'[data-action="{name}"]'
         if item is not None:
             selector += f'[data-id="{item}"]'
-        return (page or self.page).locator(selector)
+        locator = (page or self.page).locator(selector)
+        return locator.filter(visible=True) if name in ("exerciseGuide", "jumpExercise", "stop") else locator
 
     def navigate(self, name, page=None):
         page = page or self.page
@@ -123,11 +124,11 @@ class BrowserTests(unittest.TestCase):
         self.enter_workout(self.page)
 
     def enter_workout(self, page):
-        page.locator('#w0, [data-action="continueWorkout"]').first.wait_for()
+        page.locator('.workout-exercise[data-current] .workout-set input, [data-action="continueWorkout"]').first.wait_for()
         skip = page.get_by_role("button", name="演出をスキップ")
         if skip.count():
             skip.click()
-        expect(page.locator("#w0")).to_be_visible()
+        expect(page.locator('.workout-exercise[data-current] .workout-set input').first).to_be_visible()
 
     def record(self, weight, reps, count, item=0):
         self.page.locator(f"#w{item}").fill(weight)
@@ -522,11 +523,16 @@ class BrowserTests(unittest.TestCase):
                     expect(page.locator("#timerbar")).to_be_hidden()
                     self.assert_no_horizontal_overflow(page, "筋トレ実施中")
                     self.navigate("設定", page)
+                    if page.locator("#rest-enabled").is_checked():
+                        page.locator("#rest-enabled").uncheck()
+                        page.wait_for_function("(key) => JSON.parse(localStorage.getItem(key))?.restTimer === false", arg=SAVE_KEY)
                     page.locator("#rest-enabled").check()
                     page.wait_for_function("(key) => JSON.parse(localStorage.getItem(key))?.restTimer", arg=SAVE_KEY)
                     self.navigate("筋トレ", page)
-                    self.action("rest", 60, page).tap()
-                    expect(page.locator("#clock")).to_contain_text("休憩")
+                    mobile = page.evaluate("matchMedia('(max-width: 599px)').matches")
+                    control = page.locator('[data-current] [data-action="rest"]') if mobile else self.action("rest", 60, page)
+                    control.tap()
+                    expect(page.locator('.mobile-rest-clock:visible' if mobile else '#clock')).to_contain_text("休憩")
                     self.navigate("交流", page)
                     story = page.locator("#content-host article").filter(has=page.get_by_role(
                         "heading", name="ダミーノベル 1", exact=True))
@@ -813,6 +819,139 @@ class BrowserTests(unittest.TestCase):
         other.reload()
         expect(other.locator("#balance")).to_have_text("100 PT")
 
+    def test_mobile_workout_settings_swipe_and_rest(self):
+        self.page.set_viewport_size({'width': 375, 'height': 667})
+        self.start()
+        page = self.page
+        current = page.locator('.workout-exercise[data-current]')
+        expect(current).to_have_attribute('id', 'exercise-0')
+        expect(page.locator('.workout-exercise:visible')).to_have_count(1)
+        page.locator('#w0').fill('21.5')
+        page.locator('#r0').fill('9')
+        current.get_by_role('button', name='種目設定', exact=True).click()
+        sheet = page.locator('#workout-sheet')
+        expect(sheet).to_be_visible()
+        expect(sheet.get_by_label('準備説明')).to_have_value('always')
+        expect(sheet.get_by_label('姿勢を整える時間（秒）')).to_have_value('5')
+        sheet.get_by_label('座面', exact=True).fill('8')
+        sheet.get_by_role('button', name='閉じる').click()
+        expect(page.locator('#w0')).to_have_value('21.5')
+        self.assertNotIn('0', self.save()['memos'])
+        current.get_by_role('button', name='種目設定', exact=True).click()
+        sheet.get_by_label('座面', exact=True).fill('4')
+        sheet.get_by_label('固定メモ').fill('肩を下げる')
+        sheet.get_by_label('今回の予定セット数').fill('2')
+        sheet.get_by_label('休憩時間（秒）').fill('60')
+        sheet.get_by_role('button', name='保存する').click()
+        expect(sheet).to_be_hidden()
+        expect(current.locator('.compact-equipment')).to_contain_text('座面 4')
+        self.assertEqual(self.save()['memos']['0'], '座面：4\n肩を下げる')
+        current.get_by_role('button', name='次の種目', exact=True).click()
+        expect(current).to_have_attribute('id', 'exercise-1')
+        expect(current.locator('.compact-equipment')).to_contain_text('プーリー')
+        current.locator('h3').evaluate("""el => {
+          const touch = (type, x) => {
+            const event = new Event(type, {bubbles:true});
+            const finger = {clientX:x,clientY:200};
+            Object.defineProperties(event,{touches:{value:type==='touchstart'?[finger]:[]},
+              changedTouches:{value:[finger]}});
+            el.dispatchEvent(event);
+          };
+          touch('touchstart', 110); touch('touchend', 192);
+        }""")
+        expect(current).to_have_attribute('id', 'exercise-0')
+        expect(page.locator('#w0')).to_have_value('21.5')
+        expect(page.locator('#r0')).to_have_value('9')
+        current.get_by_role('button', name='種目一覧').click()
+        expect(sheet.get_by_role('button', name=re.compile('チェストプレス'))).to_have_attribute('aria-current','true')
+        sheet.get_by_role('button', name=re.compile('ケーブルフライ')).click()
+        expect(current).to_have_attribute('id', 'exercise-1')
+        current.get_by_role('button', name='前の種目').click()
+        self.action('record',0).click()
+        timer = current.locator('.mobile-rest-clock')
+        expect(timer).to_have_text('休憩 60秒')
+        current.get_by_role('button', name='＋15秒').click()
+        expect(timer).to_have_text(re.compile('休憩 7[45]秒'))
+        current.get_by_role('button', name='−15秒').click()
+        current.get_by_role('button', name='次の種目', exact=True).click()
+        expect(current).to_have_attribute('id', 'exercise-1')
+        expect(timer).to_contain_text('休憩')
+        current.get_by_role('button', name='前の種目').click()
+        current.get_by_role('button', name='休憩終了').click()
+        expect(page.locator('#w0')).to_have_value('21.5')
+        self.action('record',0).click()
+        expect(timer).to_be_hidden()
+        expect(current.locator('.compact-progress')).to_contain_text('2 / 2')
+        self.assertEqual(len(self.save()['session']['sets']), 2)
+        self.assert_no_horizontal_overflow(page, 'mobile workout')
+
+    def test_mobile_guide_settle_and_cancel_without_recording(self):
+        self.mock_local_voice(preparation_seconds=5)
+        self.page.reload()
+        page = self.page
+        page.set_viewport_size({'width':375,'height':667})
+        self.start()
+        page.clock.install(time='2026-12-13T00:00:00Z')
+        page.clock.pause_at('2026-12-13T00:00:01Z')
+        page.locator('#r0').fill('1')
+        before = self.save()
+        self.action('tempo',0).click()
+        expect(page.locator('.mobile-guide-slot #workout-guide')).to_be_visible()
+        expect(page.locator('#w0')).to_be_hidden()
+        page.evaluate('lastUtterance.onend()')
+        expect(page.locator('#guide-instruction')).to_have_text('姿勢を整えてください')
+        expect(page.locator('#guide-seconds')).to_have_text('5')
+        page.clock.run_for(2800)
+        page.locator('#workout-guide [data-action=stop]').click()
+        page.clock.run_for(15000)
+        expect(page.locator('#workout-guide')).to_be_hidden()
+        self.assertEqual(self.save(),before)
+        self.action('tempo',0).click()
+        self.action('skipGuide').click()
+        page.clock.run_for(5024)
+        expect(page.locator('#guide-instruction')).to_have_text('開始まで')
+        page.clock.run_for(3008)
+        expect(page.locator('#guide-instruction')).to_have_text('押して')
+        page.clock.run_for(3800)
+        expect(page.locator('#guide-instruction')).to_have_text('戻して')
+        page.clock.run_for(240)
+        expect(page.locator('#guide-instruction')).to_have_text('セット終了')
+        page.locator('#workout-guide [data-action=stop]').click()
+        page.clock.run_for(12000)
+        expect(page.locator('#w0')).to_be_visible()
+        self.assertEqual(self.save(),before)
+
+    def test_guide_preparation_frequency_and_saved_wait_options(self):
+        self.mock_local_voice()
+        self.page.reload()
+        page = self.page
+        self.start()
+        self.record('20','2',1)
+        self.action('tempo',0).click()
+        expect(page.locator('#clock')).to_contain_text('グリップが胸の中央に来るように')
+        self.action('stop').click()
+        self.navigate('設定')
+        page.locator('#voice-briefing').select_option('first')
+        seconds = page.locator('#voice-preparation-seconds')
+        seconds.fill('7')
+        seconds.blur()
+        self.navigate('筋トレ')
+        self.action('tempo',0).click()
+        expect(page.locator('#guide-instruction')).to_have_text('姿勢を整えてください')
+        expect(page.locator('#guide-seconds')).to_have_text('7')
+        self.action('stop').click()
+        self.navigate('設定')
+        page.locator('#voice-briefing').select_option('never')
+        seconds.fill('0')
+        seconds.blur()
+        self.navigate('筋トレ')
+        self.action('tempo',0).click()
+        expect(page.locator('#guide-instruction')).to_have_text('開始まで')
+        self.action('stop').click()
+        prefs = page.evaluate("JSON.parse(localStorage.getItem('fitquest-preview:trainer-voice:settings'))")
+        self.assertEqual((prefs['briefing'],prefs['preparationSeconds']),('never',0))
+        self.assertEqual(len(self.save()['session']['sets']),1)
+
     def test_countdown_sequence_progress_and_stop(self):
         self.mock_local_voice()
         self.page.reload()
@@ -882,7 +1021,7 @@ class BrowserTests(unittest.TestCase):
         self.page.reload()
         self.page.clock.install(time='2026-12-08T00:00:00Z')
         self.page.clock.pause_at('2026-12-08T00:00:01Z')
-        self.page.set_viewport_size({'width': 320, 'height': 568})
+        self.page.set_viewport_size({'width': 650, 'height': 568})
         self.start()
         self.page.locator('[data-detail="tempo-4"] summary').click()
         for phase, seconds in enumerate(('2', '0', '3', '0')):
@@ -936,7 +1075,10 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(cues.count('上げて'), 9, cues)
         self.assertEqual(cues[-1], 'お疲れさまでした。')
 
-    def mock_local_voice(self):
+    def mock_local_voice(self, preparation_seconds=0):
+        self.page.add_init_script(
+            "localStorage.setItem('fitquest-preview:trainer-voice:settings', JSON.stringify({preparationSeconds: "
+            + str(preparation_seconds) + "}));")
         self.page.add_init_script(
             """localStorage.setItem('fitquest-preview:trainer-voice', 'local:test-ichiro');
             const fakeSpeech = new EventTarget();
@@ -1338,7 +1480,7 @@ class BrowserTests(unittest.TestCase):
         self.page.wait_for_function("navigator.serviceWorker.controller !== null")
         StaticHandler.unavailable = True
         self.addCleanup(setattr, StaticHandler, "unavailable", False)
-        self.page.set_viewport_size({'width': 320, 'height': 568})
+        self.page.set_viewport_size({'width': 650, 'height': 568})
         self.start()
         logging_assets = self.page.locator('#exercise-0 .guide-workout-poses img')
         expect(logging_assets).to_have_count(2)
@@ -1372,6 +1514,7 @@ class BrowserTests(unittest.TestCase):
             [f'./content/forms/guide-chest-press-{role}.png' for role in
              ('start', 'end', 'adjustment', 'grip', 'muscles')],
         )
+        self.page.set_viewport_size({'width': 320, 'height': 568})
         pictures = form.locator('.form-illustrations figure')
         self.assertLess(pictures.nth(0).bounding_box()['y'], pictures.nth(1).bounding_box()['y'])
         self.page.set_viewport_size({'width': 1024, 'height': 768})
@@ -1403,6 +1546,7 @@ class BrowserTests(unittest.TestCase):
             self.assert_no_horizontal_overflow(self.page, tab)
         expect(form.get_by_text('画像は調整箇所の案内図です。', exact=False)).to_have_count(1)
         expect(form.locator('a', has_text=re.compile(r'R0[1-6] 参考資料'))).to_have_count(7)
+        self.page.set_viewport_size({'width': 650, 'height': 568})
         self.action('backExercise').first.click()
         expect(lower_weight).to_have_value('25.5')
         expect(self.page.locator('#r0')).to_have_value('9')
@@ -1440,7 +1584,7 @@ class BrowserTests(unittest.TestCase):
 
 
     def test_approved_cable_fly_tabs_zoom_and_preserves_saved_values(self):
-        self.page.set_viewport_size({'width': 320, 'height': 568})
+        self.page.set_viewport_size({'width': 650, 'height': 568})
         self.navigate('筋トレ')
         self.page.locator('[data-detail="program-上半身"] summary').click()
         self.action('startWith', 1).click()
@@ -1482,6 +1626,7 @@ class BrowserTests(unittest.TestCase):
             article.locator('img').evaluate_all("imgs => imgs.map(img => img.getAttribute('src'))"),
             [f'./content/forms/guide-cable-fly-{role}.png' for role in ('start','end','adjustment','grip','muscles')])
         expect(article.locator('.form-illustrations + p')).to_contain_text('動作の概要を示したイラスト')
+        self.page.set_viewport_size({'width': 320, 'height': 568})
         for name in ('器具調整', '対象筋肉', '注意事項', 'フォーム'):
             article.get_by_role('tab', name=name, exact=True).click()
             panel = article.get_by_role('tabpanel', name=name, exact=True)
@@ -1501,7 +1646,7 @@ class BrowserTests(unittest.TestCase):
     def test_approved_cable_fly_60_seconds_custom_holds_and_rest(self):
         self.mock_local_voice()
         self.page.add_init_script("""localStorage.setItem('fitquest-preview:trainer-voice:settings',
-            JSON.stringify({briefing:'never'}));""")
+            JSON.stringify({briefing:'never',preparationSeconds:0}));""")
         self.page.reload()
         self.navigate('設定')
         expect(self.page.locator('#trainer-voice')).to_have_value('local:test-ichiro')

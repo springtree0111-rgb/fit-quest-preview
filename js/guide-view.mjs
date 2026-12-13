@@ -6,6 +6,7 @@ export function createGuideView(document, stop, pause) {
   const clock = get('clock');
   const progress = get('guide-progress');
   const ring = get('guide-ring-fill');
+  const modalHost = dialog.parentNode;
   let wake;
   let acquiring = false;
 
@@ -46,19 +47,31 @@ export function createGuideView(document, stop, pause) {
   window.addEventListener('blur', () => { if (dialog.open) pause(); });
   dialog.addEventListener('cancel', event => { event.preventDefault(); stop(); });
 
-  function show(active) {
-    if (active && !dialog.open) {
-      get('guide-controls-slot').append(timerbar);
-      timerbar.hidden = false;
-      dialog.showModal();
-      document.documentElement.classList.add('guide-open');
+  function show(active, slot) {
+    const inline = Boolean(slot);
+    if (active) {
+      if (dialog.open && dialog.classList.contains('inline-guide') !== inline) dialog.close();
+      if (dialog.parentNode !== (slot ?? modalHost)) (slot ?? modalHost).append(dialog);
+      if (!dialog.open) {
+        dialog.classList.toggle('inline-guide', inline);
+        get('guide-controls-slot').append(timerbar);
+        timerbar.hidden = false;
+        if (inline) dialog.show();
+        else dialog.showModal();
+      }
+      document.documentElement.classList.toggle('guide-open', !inline);
       void holdScreen();
-    } else if (!active && dialog.open) {
+    } else if (dialog.open || dialog.parentNode !== modalHost) {
       anchor.after(timerbar);
-      dialog.close();
+      if (dialog.open) dialog.close();
+      modalHost.append(dialog);
       document.documentElement.classList.remove('guide-open');
       releaseScreen();
     }
+  }
+
+  function beforeRender() {
+    if (dialog.classList.contains('inline-guide') && dialog.open) modalHost.append(dialog);
   }
 
   function configure({ name, weight, set, planned, reps }) {
@@ -90,5 +103,5 @@ export function createGuideView(document, stop, pause) {
     write('guide-detail', paused ? '再開すると同じ局面から続きます。' : phase.detail);
   }
 
-  return { show, draw, configure, error: message => write('guide-audio-error', message) };
+  return { show, beforeRender, draw, configure, error: message => write('guide-audio-error', message) };
 }

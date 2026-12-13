@@ -50,6 +50,17 @@ export function createGuide(display, voice) {
       }
       return;
     }
+    if (stage === 'settle') {
+      if (elapsed >= run.duration) {
+        transition('countdown');
+        tick();
+      } else {
+        const seconds = Math.ceil((run.duration - elapsed) / 1000);
+        frame('姿勢を整えてください · ' + seconds + '秒', { kind: 'prepare',
+          instruction: '姿勢を整えてください', seconds, elapsed, duration: run.duration });
+      }
+      return;
+    }
     if (stage === 'preparation' || stage === 'announcement') {
       if (elapsed >= run.duration || stage === 'preparation' && run.completed && elapsed >= run.minimumPreparation) {
         advance(stage);
@@ -135,11 +146,19 @@ export function createGuide(display, voice) {
       transition('announcement', 6000 / rate);
       tick();
       if (voice.mode() !== 'off') say('launch', rate, () => advance('announcement'));
-    } else {
-      voice.stop();
-      transition('countdown');
-      tick();
-    }
+    } else settle();
+  }
+
+  function settle() {
+    voice.stop();
+    transition(run.preparationSeconds ? 'settle' : 'countdown', run.preparationSeconds * 1000);
+    tick();
+  }
+
+  function adjustRest(seconds) {
+    if (run?.stage !== 'rest') return;
+    run.deadline = Math.min(Date.now() + 600000, run.deadline + seconds * 1000);
+    tick();
   }
 
   function rest(seconds, rate) {
@@ -149,26 +168,15 @@ export function createGuide(display, voice) {
     tick();
   }
 
-  function tempo(id, reps, durations, rate, preparation, skip = false, tip = preparation, approved) {
+  function tempo(id, reps, durations, rate, preparation, skip = false, tip = preparation, approved, preparationSeconds = 5) {
     stop();
     voice.prepareCues(approved?.pack);
     const times = durations.map(seconds => Math.round(seconds * 1000));
     let total = 0;
     const ends = times.map(duration => (total += duration));
-    run = { reps, times, total, ends, rate, cue: tip, cues: approved?.phaseKeys ?? exerciseCues(id), approved };
+    run = { reps, times, total, ends, rate, preparationSeconds, cue: tip, cues: approved?.phaseKeys ?? exerciseCues(id), approved };
     timer = setInterval(tick, 32);
-    if (skip && approved) {
-      transition('countdown');
-      tick();
-      return;
-    }
-    if (skip) {
-      transition('announcement', 6000 / rate);
-      tick();
-      if (voice.mode() !== 'off') say('launch', rate, () => advance('announcement'));
-      else advance('announcement');
-      return;
-    }
+    if (skip || voice.mode() === 'off') { settle(); return; }
     const pack = approved?.pack ?? 'exercise-' + id;
     const recorded = approved ? guideVoiceTimings[pack].preparation : voiceTimings[pack]?.preparation?.[1];
     const mode = voice.mode();
@@ -183,8 +191,7 @@ export function createGuide(display, voice) {
     if (!run || !['preparation', 'announcement'].includes(run.stage)) return;
     voice.stop();
     pausedAt = null;
-    transition('countdown');
-    tick();
+    settle();
   }
 
   function pause() {
@@ -209,7 +216,7 @@ export function createGuide(display, voice) {
     tick();
   }
 
-  return { stop, rest, tempo, skip, pause, togglePause,
+  return { stop, rest, adjustRest, tempo, skip, pause, togglePause,
     prepareVoice: () => voice.prepareCues(run?.approved?.pack),
     running: () => run?.stage === 'rest' ? 'rest' : run ? 'tempo' : null,
     stage: () => run?.stage, paused: () => pausedAt !== null };

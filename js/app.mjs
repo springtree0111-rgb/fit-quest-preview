@@ -67,7 +67,7 @@ function updateGuideControls() {
   const session = current?.closest('.workout-session');
   const resting = guide.running() === 'rest';
   if (session) {
-    session.dataset.workoutMode = active ? 'guide' : resting ? 'rest' : 'record';
+    session.dataset.workoutMode = resting ? 'rest' : 'record';
     const panel = current.querySelector('.mobile-rest');
     panel.hidden = !resting;
     if (resting) {
@@ -75,7 +75,7 @@ function updateGuideControls() {
       if (timer.textContent !== $('clock').textContent) timer.textContent = $('clock').textContent;
     }
   }
-  guideView.show(active, current?.querySelector('.mobile-guide-slot'));
+  guideView.show(active);
   bar.toggleAttribute('data-guiding', active);
   bar.toggleAttribute('data-show-rest', rest);
   const stop = bar.querySelector('[data-action=stop]');
@@ -285,7 +285,6 @@ function show(preserveDetails = false) {
   unmountOperations?.();
   unmountOperations = undefined;
   const revision = ++viewRevision;
-  guideView.beforeRender();
   render(snapshot.state, tab, notice, preserveDetails, contentLibrary.entries, workoutHistoryLimit, exercisePage?.id,
     returnScreen, workoutReceipt);
   markCurrentExercise();

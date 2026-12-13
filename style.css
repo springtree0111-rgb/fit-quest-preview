@@ -884,12 +884,7 @@ button, input:not([type=checkbox],[type=radio],[type=range]), select { min-heigh
   .workout-session .workout-tools { order: 4; display: flex; flex-wrap: nowrap; gap: .35rem; }
   .workout-session .workout-tools [data-action="tempo"] { flex: 1; }
   .workout-session .workout-live { order: 3; }
-  .workout-session[data-workout-mode="guide"] :is(.workout-set, .workout-tools, .workout-mobile-nav, .workout-more, .mobile-session-end),
   .workout-session[data-workout-mode="rest"] :is(.workout-set, .workout-tools) { display: none; }
-  .workout-session[data-workout-mode="guide"] :is(#workout-end, .recorded-sets, .set-adjust, [data-detail^="more-"]) {
-    display: none;
-  }
-  .workout-session[data-workout-mode="guide"] :is(.workout-heading-actions, .compact-equipment) { pointer-events: none; }
   .workout-session .workout-mobile-nav { order: 5; display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: .25rem; }
   .workout-session .workout-more { order: 6; font-size: .83rem; }
   .workout-session .workout-more ~ :is(.recorded-sets, .set-adjust, [data-detail^="more-"]) { order: 7; }
@@ -898,19 +893,6 @@ button, input:not([type=checkbox],[type=radio],[type=range]), select { min-heigh
   .workout-session .mobile-rest p { margin: 0; font-size: .83rem; }
   .workout-session .mobile-rest-clock { color: #ffe2a6; font-size: 1.25rem; }
   .workout-session .mobile-rest div { display: flex; gap: .3rem; flex-wrap: wrap; justify-content: center; }
-  #workout-guide.inline-guide { position: static; inset: auto; width: 100%; height: auto; padding: .2rem; border-radius: .55rem; }
-  .inline-guide .guide-layout { display: grid; grid-template: auto auto / 1fr; gap: .2rem; }
-  .inline-guide .guide-heading, .inline-guide .guide-dial, .inline-guide .guide-footer { grid-area: auto; }
-  .inline-guide .guide-heading :is(h2, #guide-load, #guide-set) { display: none; }
-  .inline-guide .guide-heading p { margin: 0; font-size: .84rem; }
-  .inline-guide .guide-dial { width: 100%; height: auto; aspect-ratio: auto; }
-  .inline-guide .guide-dial svg { display: none; }
-  .inline-guide .guide-readout { position: static; display: flex; justify-content: center; align-items: baseline; gap: .35rem; }
-  .inline-guide #guide-seconds { font-size: 1.6rem; }
-  .inline-guide #guide-instruction { font-size: 1rem; }
-  .inline-guide #guide-detail { margin: 0; }
-  #workout-guide.inline-guide #timerbar { gap: .2rem; padding: 0; margin: 0; }
-  #workout-guide.inline-guide #timerbar button { white-space: nowrap; font-size: .82rem; padding-inline: .4rem; }
 }
 
 #workout-sheet .field:has(textarea) { display: grid; gap: .3rem; }

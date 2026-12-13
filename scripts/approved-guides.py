@@ -98,6 +98,11 @@ def validate_record(root, record, file, catalog):
             'The overview must contain prose, not additional illustrations')
     require(g['equipment'].strip() and g['quickWarning'].strip() and g['quick'] and
             all(item['title'].strip() and item['text'].strip() for item in g['quick']), 'Missing overview or quick guide')
+    if 'memoFields' in g:
+        fields = g['memoFields']
+        require(isinstance(fields, list) and fields and len(fields) <= 6 and
+                all(isinstance(field, str) and re.fullmatch(r'[^:：\r\n]{1,24}', field) and field == field.strip()
+                    for field in fields) and len(set(fields)) == len(fields), 'Invalid equipment memo fields')
     require(all(re.fullmatch(r'#[a-fA-F0-9]{6}', item['color']) and item['muscles'] and item['role'].strip()
                 for item in g['legend']), 'Invalid muscle legend')
     refs = g['references']['entries']

@@ -954,6 +954,94 @@ class BrowserTests(unittest.TestCase):
             fakeSpeech.cancel = () => speechLog.push('cancel');"""
         )
 
+    def test_offline_workout_can_finish_while_optional_content_stalls(self):
+        self.page.wait_for_function("navigator.serviceWorker.controller !== null")
+        self.page.add_init_script("""const originalFetch = window.fetch.bind(window);
+          window.delayedCollection = false;
+          window.fetch = (input, options) => {
+            if (String(input).endsWith('/official-shots.json')) {
+              window.delayedCollection = true;
+              return new Promise(() => {});
+            }
+            return originalFetch(input, options);
+          };""")
+        StaticHandler.unavailable = True
+        self.addCleanup(setattr, StaticHandler, "unavailable", False)
+        self.page.reload()
+        self.page.wait_for_function("window.delayedCollection && navigator.serviceWorker.controller !== null")
+        self.navigate('筋トレ')
+        self.page.locator('[data-detail="program-下半身"] summary').click()
+        self.action('exerciseGuide', 11).click()
+        self.action('backExercise').first.click()
+        self.action('start', '上半身').click()
+        expect(self.page.locator('#w0')).to_be_visible()
+        self.record('11', '3', 1)
+        self.finish()
+        saved = self.save()
+        self.assertIsNone(saved['session'])
+        self.assertEqual(saved['history'][-1]['details'], [{'i': 0, 'w': 11, 'r': 3}])
+
+    def test_offline_approved_voice_uses_one_unlocked_player_without_web_audio(self):
+        self.page.wait_for_function("navigator.serviceWorker.controller !== null")
+        self.page.add_init_script("""Object.defineProperty(window, 'AudioContext', {value: undefined});
+          Object.defineProperty(window, 'webkitAudioContext', {value: undefined});
+          window.clipPlayback = [];
+          window.Audio = class {
+            constructor() {
+              this.src = '';
+              this.dataset = {};
+              this.unlocked = false;
+            }
+            play() {
+              if (this.src.startsWith('data:audio/wav')) {
+                if (!navigator.userActivation || navigator.userActivation.isActive) {
+                  this.unlocked = true;
+                  clipPlayback.push('unlock');
+                  return Promise.resolve();
+                }
+              } else if (this.unlocked && this.src.startsWith('blob:')) {
+                clipPlayback.push(String(this.dataset.voiceCue));
+                window.endClip = () => this.onended?.();
+                return Promise.resolve();
+              }
+              clipPlayback.push('refused');
+              return Promise.reject(new DOMException('Playback blocked', 'NotAllowedError'));
+            }
+            pause() {}
+            load() {}
+            removeAttribute() { this.src = ''; }
+          };
+          const originalFetch = window.fetch.bind(window);
+          window.fetch = (input, options) => String(input).endsWith('/guide-cable-fly-preparation.wav') ?
+            new Promise(resolve => {
+              window.releasePreparation = () => resolve(originalFetch(input, options));
+            }) : originalFetch(input, options);""")
+        StaticHandler.unavailable = True
+        self.addCleanup(setattr, StaticHandler, "unavailable", False)
+        self.page.reload()
+        self.start()
+        self.page.locator('#r1').fill('1')
+        before = self.save()
+        self.action('tempo', 1).click()
+        self.page.wait_for_function("window.releasePreparation && clipPlayback.includes('unlock')")
+        self.action('stop').click()
+        self.page.evaluate('window.releasePreparation();')
+        expect(self.page.locator('#workout-guide')).to_be_hidden()
+        self.assertEqual(self.page.evaluate('clipPlayback'), ['unlock'])
+        self.action('tempo', 1).click()
+        self.page.wait_for_function("clipPlayback.includes('preparation')")
+        self.page.evaluate('window.endClip()')
+        expect(self.page.locator('#guide-instruction')).to_have_text('閉じて', timeout=5000)
+        expect(self.page.locator('#guide-instruction')).to_have_text('開いて')
+        self.assertNotIn('finish', self.page.evaluate('clipPlayback'))
+        self.page.wait_for_function("clipPlayback.includes('finish')")
+        expect(self.page.locator('#guide-instruction')).to_have_text('セット終了')
+        self.page.evaluate('window.endClip()')
+        expect(self.page.locator('#workout-guide')).to_be_hidden()
+        self.assertEqual(self.save(), before)
+        self.assertEqual(self.page.evaluate('clipPlayback'),
+                         ['unlock', 'preparation', '3', '2', '1', 'close', 'open', 'finish'])
+
     def test_offline_form_audio_draft_and_rest_survive_navigation(self):
         self.page.add_init_script("""window.voicePlayback = [];
           const play = HTMLMediaElement.prototype.play;

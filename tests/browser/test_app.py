@@ -1156,7 +1156,7 @@ class BrowserTests(unittest.TestCase):
         StaticHandler.unavailable = True
         self.addCleanup(setattr, StaticHandler, "unavailable", False)
         self.navigate("筋トレ")
-        for program, count in (("上半身", 5), ("下半身", 5)):
+        for program, count in (("上半身", 6), ("下半身", 5)):
             panel = self.page.locator(f'[data-detail="program-{program}"]')
             panel.locator("summary").click()
             expect(panel.locator(".exercise-choice img")).to_have_count(count)

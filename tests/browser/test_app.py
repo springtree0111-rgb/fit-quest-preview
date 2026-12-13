@@ -3006,6 +3006,13 @@ class BrowserTests(unittest.TestCase):
 
     def test_rc7_home_avatar_touch_turn_and_presentation_preferences(self):
         self.page.set_viewport_size({"width": 375, "height": 667})
+        self.page.evaluate("""async key => {
+          const { fresh } = await import('./js/storage.mjs');
+          const state = fresh();
+          state.xp['胸'] = 60;
+          localStorage.setItem(key, JSON.stringify(state));
+        }""", SAVE_KEY)
+        self.page.reload()
         stage = self.page.locator(".home-stage")
         target = stage.get_by_role("button", name="主人公に声をかける")
         expect(target).to_be_visible()
@@ -3021,6 +3028,16 @@ class BrowserTests(unittest.TestCase):
         reaction = figure.locator(".home-avatar-reaction")
         expect(reaction).to_be_visible()
         first = reaction.get_attribute("src")
+        self.assertTrue(first.endswith("-cutout.webp"))
+        self.assertTrue(reaction.evaluate("""image => {
+          const canvas = document.createElement('canvas');
+          canvas.width = image.naturalWidth;
+          canvas.height = image.naturalHeight;
+          const context = canvas.getContext('2d');
+          context.drawImage(image, 0, 0);
+          return context.getImageData(0, 0, 1, 1).data[3] === 0 &&
+            context.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data[3] > 0;
+        }"""))
         expect(reaction).to_have_count(0)
         expect(stage.get_by_alt_text("ゲームアバター 正面", exact=True)).to_be_visible()
         target.press("Enter")

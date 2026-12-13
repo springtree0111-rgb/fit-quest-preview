@@ -1,6 +1,6 @@
-const art = name => new URL('../content/avatar/official/official-self-' + name + '.webp', import.meta.url).href;
+const art = name => new URL('../content/avatar/official/official-self-' + name + '-cutout.webp', import.meta.url).href;
 
-// These reviewed portraits match the official stage-zero protagonist in the base outfit.
+// These reviewed portraits match the official protagonist in the base outfit.
 export const homeReactions = [
   ['smile', '笑顔', 'expression'],
   ['shy', '照れた表情', 'expression'],

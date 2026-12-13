@@ -23,11 +23,13 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
   let briefing = 'always';
   let preparationSeconds = 5;
   let restSeconds = 90;
+  let storedSettings = {};
   let previousChoice = choice === 'off' ? 'trainer' : choice;
   try {
-    const settings = JSON.parse(localStorage.getItem(settingsKey + ':settings') ?? '{}');
+    const settings = JSON.parse(localStorage.getItem(settingsKey + ':settings') ?? '{}') ?? {};
+    storedSettings = settings;
     if (Number.isFinite(settings.volume) && settings.volume >= 0 && settings.volume <= 1) volume = settings.volume;
-    if (['first', 'always', 'never'].includes(settings.briefing)) briefing = settings.briefing;
+    if (settings.briefing === 'never' || (settings.briefing === 'first' && settings.briefingVersion === 1)) briefing = settings.briefing;
     if (Number.isInteger(settings.preparationSeconds) && settings.preparationSeconds >= 0 && settings.preparationSeconds <= 30) preparationSeconds = settings.preparationSeconds;
     if (Number.isInteger(settings.restSeconds) && settings.restSeconds >= 15 && settings.restSeconds <= 600) restSeconds = settings.restSeconds;
     if (typeof settings.previous === 'string' && settings.previous !== 'off') previousChoice = settings.previous;
@@ -48,8 +50,12 @@ export function createTrainerVoice(onStatus = () => {}, onPlayback = () => {}, o
   let continueMedia;
 
   function saveSettings() {
-    try { localStorage.setItem(settingsKey + ':settings', JSON.stringify({ volume, briefing, preparationSeconds, restSeconds, previous: previousChoice })); } catch {}
+    try { localStorage.setItem(settingsKey + ':settings', JSON.stringify({ ...storedSettings, volume, briefing, briefingVersion: 1,
+      preparationSeconds, restSeconds, previous: previousChoice })); } catch {}
   }
+
+  // The previous default was saved even when only the volume or voice changed.
+  if (storedSettings.briefing === 'first' && storedSettings.briefingVersion !== 1) saveSettings();
 
   function hold() {
     held = true;

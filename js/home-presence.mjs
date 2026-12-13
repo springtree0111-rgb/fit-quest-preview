@@ -17,7 +17,7 @@ const lines = {
 let previous;
 let lastLine;
 
-export function mountProtagonist({ figure, caption, menu, turn, state, outfit, best, festival }) {
+export function mountProtagonist({ figure, caption, menu, turn, showReaction, clearReaction, state, outfit, best, festival }) {
   const controls = new AbortController();
   const options = { signal: controls.signal };
   const trigger = figure.querySelector('button');
@@ -60,6 +60,7 @@ export function mountProtagonist({ figure, caption, menu, turn, state, outfit, b
     if (now - lastTap < 650 || now < suppressedUntil || !settings.reactions) return;
     lastTap = now;
     say(event);
+    showReaction(motion());
     scheduleIdle();
     if (motion()) {
       animation?.cancel();
@@ -69,6 +70,12 @@ export function mountProtagonist({ figure, caption, menu, turn, state, outfit, b
   };
   const cancelPress = () => { clearTimeout(press); point = undefined; };
   trigger.addEventListener('click', touch, options);
+  trigger.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    turn(event.key === 'ArrowRight' ? 1 : -1);
+    scheduleIdle();
+  }, options);
   trigger.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0) return;
     point = { x: event.clientX, y: event.clientY, id: event.pointerId };
@@ -96,9 +103,9 @@ export function mountProtagonist({ figure, caption, menu, turn, state, outfit, b
   trigger.addEventListener('pointerleave', cancelPress, options);
   trigger.addEventListener('contextmenu', event => { if (point) event.preventDefault(); }, options);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { cancelPress(); animation?.cancel(); clearIdle(); }
+    if (document.hidden) { cancelPress(); animation?.cancel(); clearReaction(); clearIdle(); }
     else scheduleIdle();
   }, options);
   scheduleIdle();
-  return () => { controls.abort(); cancelPress(); animation?.cancel(); clearIdle(); };
+  return () => { controls.abort(); cancelPress(); animation?.cancel(); clearReaction(); clearIdle(); };
 }

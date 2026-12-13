@@ -939,18 +939,19 @@ class BrowserTests(unittest.TestCase):
     def mock_local_voice(self):
         self.page.add_init_script(
             """localStorage.setItem('fitquest-preview:trainer-voice', 'local:test-ichiro');
-            window.speechSynthesis ??= new EventTarget();
-            speechSynthesis.getVoices = () => [
+            const fakeSpeech = new EventTarget();
+            Object.defineProperty(window, 'speechSynthesis', {configurable: true, value: fakeSpeech});
+            fakeSpeech.getVoices = () => [
                 {localService: true, lang: 'ja-JP', name: 'Microsoft Haruka', voiceURI: 'test-haruka'},
                 {localService: true, lang: 'ja-JP', name: 'Microsoft Ichiro', voiceURI: 'test-ichiro'}
             ];
             window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
             window.speechLog = [];
-            speechSynthesis.speak = utterance => {
+            fakeSpeech.speak = utterance => {
                 window.lastUtterance = utterance;
                 speechLog.push(utterance.text);
             };
-            speechSynthesis.cancel = () => speechLog.push('cancel');"""
+            fakeSpeech.cancel = () => speechLog.push('cancel');"""
         )
 
     def test_offline_form_audio_draft_and_rest_survive_navigation(self):
@@ -1416,8 +1417,10 @@ class BrowserTests(unittest.TestCase):
         self.page.reload()
         self.navigate('設定')
         expect(self.page.locator('#trainer-voice')).to_have_value('local:test-ichiro')
+        expect(self.page.locator('#trainer-voice option[value="local:test-ichiro"]')).to_contain_text('Microsoft Ichiro')
         expect(self.page.locator('#voice-briefing')).to_have_value('never')
         self.page.locator('#rest-enabled').check()
+        self.page.wait_for_function("(key) => JSON.parse(localStorage.getItem(key))?.restTimer === true", arg=SAVE_KEY)
         self.page.clock.install(time='2026-12-13T00:00:00Z')
         self.page.clock.pause_at('2026-12-13T00:00:01Z')
         self.start()

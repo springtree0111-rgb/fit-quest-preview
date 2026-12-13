@@ -164,7 +164,6 @@ function workoutExercise(state, id) {
     ${nextId === undefined ? '' : button('次の種目へ', 'jumpExercise', nextId)}</div>
     <div class="workout-art">${socialOf(state).privacy ? '' : workoutFormIllustrations(id)}</div>
     <div class="mobile-workout workout-live">
-      <div class="mobile-guide-slot"></div>
       <div class="mobile-rest" hidden><p>次は第${count + 1}セット · ${next.w} kg × ${next.r}回</p>
         <strong role="timer" class="mobile-rest-clock"></strong>
         <div>${button('−15秒', 'adjustRest', -15)}${button('＋15秒', 'adjustRest', 15)}${button('休憩終了', 'stop')}</div>
